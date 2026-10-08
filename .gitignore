@@ -1,6 +1,8 @@
 node_modules/
 dist/
 .env*
+# .env.example files carry variable names only, so they are committed (server/ and P14 root).
+!.env.example
 source_images/
 .DS_Store
 *.log

@@ -1,0 +1,4 @@
+*
+!server/
+!src/domain/
+server/__tests__/
