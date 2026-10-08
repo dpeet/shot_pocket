@@ -49,8 +49,9 @@ function SpikeRow(props: {
   section: 'active' | 'waiting';
   handlers: ItemRowHandlers;
   onLongPress?: () => void;
+  onDebug?: (event: string) => void;
 }): ReactElement {
-  const { item, section, handlers, onLongPress } = props;
+  const { item, section, handlers, onLongPress, onDebug } = props;
   const { t } = useTheme();
   const { width } = useWindowDimensions();
   // State rather than a ref, because the release callback below is handed to a worklet scheduler and the React Compiler lint rejects a ref there.
@@ -136,10 +137,15 @@ function SpikeRow(props: {
               accessibilityLabel={rowAccessibilityLabel(item, section)}
               delayLongPress={LONG_PRESS_MS}
               onPress={() => {
+                onDebug?.(`press ${item.id}`);
                 if (drawerOpen.get()) swipe?.close();
                 else handlers.onTap(item);
               }}
-              onLongPress={onLongPress}
+              onLongPress={() => {
+                onDebug?.(`longpress ${item.id}`);
+                onLongPress?.();
+              }}
+              onPressIn={() => onDebug?.(`in ${item.id}`)}
               style={[styles.content, { backgroundColor: t.bg }]}>
               <View style={[styles.ring, { borderColor: done ? t.accent : item.status === 'later' ? t.later : t.ringIdle, backgroundColor: done ? t.accent : t.bg }]} />
               <Text style={[styles.label, { color: done ? t.textMuted : t.text }, done && styles.struck]} numberOfLines={2}>
@@ -153,9 +159,9 @@ function SpikeRow(props: {
   );
 }
 
-function ActiveRow(props: { item: ItemView; handlers: ItemRowHandlers }): ReactElement {
+function ActiveRow(props: { item: ItemView; handlers: ItemRowHandlers; onDebug: (event: string) => void }): ReactElement {
   const drag = useReorderableDrag();
-  return <SpikeRow item={props.item} section="active" handlers={props.handlers} onLongPress={drag} />;
+  return <SpikeRow item={props.item} section="active" handlers={props.handlers} onLongPress={drag} onDebug={props.onDebug} />;
 }
 
 export function CustomChecklistList(props: {
@@ -172,6 +178,7 @@ export function CustomChecklistList(props: {
   // Spike only: counts Later/Restore executions so the flow can prove a full swipe runs exactly once (setStatus is idempotent, so the
   // state alone cannot show a double run).
   const [executions, setExecutions] = useState(0);
+  const [debug, setDebug] = useState('');
   const counted = useMemo(
     () => ({
       ...handlers,
@@ -208,12 +215,12 @@ export function CustomChecklistList(props: {
 
   return (
     <View testID="custom-list" style={styles.list}>
-      <Text testID="spike-executions" style={[styles.spikeCount, { color: t.textMuted }]}>{`exec:${executions}`}</Text>
+      <Text testID="spike-executions" style={[styles.spikeCount, { color: t.textMuted }]}>{`exec:${executions} ${debug}`}</Text>
       <ReorderableList
         ref={listRef}
         data={visible}
         keyExtractor={(item: ItemView) => item.id}
-        renderItem={({ item }: { item: ItemView }) => <ActiveRow item={item} handlers={counted} />}
+        renderItem={({ item }: { item: ItemView }) => <ActiveRow item={item} handlers={counted} onDebug={setDebug} />}
         onReorder={onReorder}
         panGesture={listPan}
         ListFooterComponent={
