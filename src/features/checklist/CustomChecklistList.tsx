@@ -113,7 +113,7 @@ export function CustomChecklistList(props: {
   }, [onDragStartJs]);
 
   // Vertical-only list pan (todo 1.x tuning, Devon D7): see the todo's 0.4/1.x notes for what each knob did.
-  const listPan = useMemo(() => Gesture.Pan().activateAfterLongPress(LIST_PAN_AFTER_MS), []);
+  const listPan = useMemo(() => Gesture.Pan().activateAfterLongPress(LIST_PAN_AFTER_MS).activeOffsetY([-10, 10]).failOffsetX([-20, 20]), []);
 
   if (visible.length === 0 && waitingCount === 0) {
     return (
