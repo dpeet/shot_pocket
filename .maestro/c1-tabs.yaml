@@ -1,0 +1,12 @@
+# C1 live verification: the P1 scaffold launches (scene lifecycle) and switches between its two tabs in both directions.
+appId: com.devonpeet.shotpocket
+---
+- launchApp
+- assertVisible: "Scaffold · built in P7"
+- takeScreenshot: c1-poses
+- tapOn: "Checklist"
+- assertVisible: "Scaffold · built in P8"
+- takeScreenshot: c1-checklist
+- tapOn: "Poses"
+- assertVisible: "Scaffold · built in P7"
+- takeScreenshot: c1-poses-again

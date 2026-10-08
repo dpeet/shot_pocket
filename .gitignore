@@ -6,3 +6,14 @@ source_images/
 *.log
 pack/
 .verify/
+
+.expo/
+ios/
+android/
+web-build/
+expo-env.d.ts
+*.tsbuildinfo
+.metro-health-check*
+__pycache__/
+.pytest_cache/
+.ruff_cache/
