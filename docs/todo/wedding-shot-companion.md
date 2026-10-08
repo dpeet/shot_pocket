@@ -1,6 +1,6 @@
 # Wedding shot companion — PRD
 
-**Status:** design approved (canvas v13), build plan ready · **First event:** the the couple (Guest) wedding, Saturday the wedding date · **Build spec:** [plan](wedding-shot-companion-plan.md) · **Screens:** [design canvas v13](https://claude.ai/artifact/canvas-id) is the approved screen spec; this PRD does not restate layouts.
+**Status:** built 2026-10-07/08 (every area live-verified in the iOS Simulator); the device install, phone review and rehearsal are open in [INDEX](INDEX.md) · **First event:** the the couple (Guest) wedding, Saturday the wedding date · **Spec:** [architecture, contracts and design rules](wedding-shot-companion-plan.md) · **Screens:** [design canvas v13](https://claude.ai/artifact/canvas-id) is the approved screen spec; this PRD does not restate layouts.
 
 ## Who it's for and the problem
 
@@ -33,14 +33,14 @@ A phone companion that stays in flow during the day: an offline pose book plus a
 - Each schedule section is a first-class list (A Bride side, B Groom side, C Combined family, X Details & moments); focus mode shows one list and its progress, so shooting bride-side shows only A.
 - Fast check-off that survives lock → pocket → unlock without losing place.
 - Defer a shot to later and bring it back; add, edit, reorder and delete shots offline, with undo instead of confirms for single items.
-- Optional example pose images per item.
+- ~~Optional example pose images per item.~~ Cut for Saturday (Devon D5, 2026-10-07): no v1 screen can set them.
 - Content: family groupings and the detail and moment shots the couple cares about, seeded from the [the couple schedule](../reference/the couple%20Wedding%20Schedule%20and%20Shots.md).
 
 ### Two-phone sync
 
 - Checks, list and item edits, used marks, tag overrides and device names sync between Devon's and Guest's phones automatically: no sync button, no pending count.
 - Phones not syncing while neither has signal is expected; they merge correctly when either gets signal, with the later tap winning per field.
-- Each phone shows who checked a row (D or W).
+- Each phone shows who checked a row (D or W): on first launch each phone asks "Name this phone" once, the first letter of the name is its marker, and the name stays editable on the Event screen.
 
 ### Offline and intake
 
@@ -59,7 +59,10 @@ A phone companion that stays in flow during the day: an offline pose book plus a
 - **No peer-to-peer sync**, because server-only meets the need and iOS suspends local P2P sessions when the app backgrounds.
 - **Homelab is the only server; no user accounts.**
 - **One event in v1, keyed by event id** (`sample-event`), with per-event used marks and checklist and a shared pose pool, because Saturday needs one event and keying by id avoids a migration later.
-- **Design (canvas v13, approved):** black-and-gold dark-first theme, thumb-zone controls, gestures G1–G5, confirms only for whole-event resets with Undo everywhere else, VoiceOver row actions as the accessible path; the rules code must enforce are in the plan's Design rules.
+- **Design (canvas v13, approved):** black-and-gold dark-first theme, thumb-zone controls, gestures G1–G5, confirms only for whole-event resets with Undo everywhere else, VoiceOver row actions as the accessible path; the rules code must enforce are in the spec's Design rules.
+- **Native SwiftUI list look (Devon D4):** "lets stay with the native list until we test it at the end to make sure it's acceptable": the system lift preview, white swipe-button text and a count-only Waiting pill (SwiftUI `List` ignores scroll position) ship pending Devon's phone review.
+- **The storage banner never moves the tabs (Devon D7):** "it should take space from the list views in the middle", so it sits under each screen's header.
+- **Saturday fallback (O1):** if the app fails, Devon shoots from an Apple Note holding `docs/reference/jn-fallback-note.txt` plus a Photos album of poses.
 
 ## Non-goals
 
@@ -77,7 +80,7 @@ After the wedding:
 1. The pose book and checklist both did the jobs above offline, on both phones.
 2. Opening the companion between shots felt natural — Devon never preferred falling back to Notes because this got in the way.
 
-The plan's Friday airplane-mode rehearsal (P10) is the pre-wedding check of both.
+The Friday airplane-mode rehearsal (P10 in [the MVP test runbook](../MVP_Test_Runbook.md)) is the pre-wedding check of both.
 
 ## After the wedding
 
