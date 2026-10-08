@@ -27,7 +27,7 @@ Shot Pocket: an offline wedding pose book plus shot checklist on Devon's and Dev
 
 - **buildhost (Linux, agents' home):** holds `source_images/` (Devon's originals, gitignored, never leave buildhost) and runs the pack pipelines `scripts/pack_build.py` and `scripts/pack_tag.py`; calls the DGX vision endpoint (tailnet-only, verified from buildhost); runs the relay Docker compose at `/srv/apps/docker/shotpocket-relay/` (its `.env` holds the API key) behind Caddy at `https://relay.example.com`; drives the simulator harness over ssh.
 - **Devon's Mac (`ssh mac`):** Xcode builds, the iOS Simulator harness and USB device installs (`~/git_repos/personal/shot_pocket`, whose gitignored `.env.local` holds the relay URL and key). `pack/` is gitignored, so after any pack or tag change rsync it from buildhost (command in the runbook) before building.
-- **Only on buildhost:** rebuilding or retagging the pack, redeploying the relay, and reading the relay key. An agent on the Mac asks for those, because `source_images/`, the compose and the key exist only there.
+- **Only on buildhost:** rebuilding or retagging the pack, redeploying the relay, and reading the relay key. An agent on the Mac runs those over `ssh buildhost` (non-interactive works, verified 2026-10-08), because `source_images/`, the compose and the key exist only there; e.g. refresh the Mac's pack with `ssh buildhost "rsync -a --delete /srv/apps/git/shot_pocket/pack/ mac:/Users/me/git_repos/personal/shot_pocket/pack/"`, and pull on buildhost first if the pipelines changed.
 
 ## Git
 
