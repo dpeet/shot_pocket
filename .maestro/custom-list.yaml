@@ -1,0 +1,184 @@
+# Live check of the custom checklist list (docs/todo/custom-checklist-list.md 1.7): tap, both drawers, full swipe, drag, the Waiting pill's scroll.
+# Run on a Release build after `mac.sh reset-app` + build. It selects Custom itself (the toggle is on the Event screen) and resets the checklist.
+# Rows on list C are 64 pt apart (63 + 1 pt separator) from y 227 (C1) on an iPhone 18 Pro (402 x 874 pt):
+# C1 259, C2 323, C3 387, C4 451, C5 515, C6 579, C7 643 (centres, pt) = 30%, 37%, 44%, 52%, 59%, 66%, 74% of the height.
+# NOT expressible in Maestro (one touch cannot change direction): a swipe that crosses the full threshold and comes back before release, and a
+# long press with a sideways wobble. Both were driven with the iOS simulator tool's touch_path and are recorded in the todo (0.4 and 1.x).
+appId: com.devonpeet.shotpocket
+---
+- launchApp
+- runFlow: subflows/dismiss-name-prompt.yaml
+- tapOn: "Poses, tab.*"
+- extendedWaitUntil:
+    visible:
+      id: screen-poses
+    timeout: 20000
+# setup: reset the checklist, then choose the Custom list
+- tapOn: {id: btn-gear}
+- scrollUntilVisible: {element: {id: btn-reset-checklist}}
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}
+- tapOn: {id: btn-reset-checklist}
+- extendedWaitUntil: {visible: "Reset checklist to original?", timeout: 3000}
+- tapOn: "Reset checklist"
+- scrollUntilVisible: {element: {id: checklist-list-custom}}
+- tapOn: {id: checklist-list-custom}
+- takeScreenshot: cl-00-toggle
+- tapOn: "Back"
+- tapOn: "Checklist, tab.*"
+- tapOn: {id: switcher-all, optional: true}
+- tapOn: {id: overview-card-C}
+- extendedWaitUntil: {visible: {id: custom-list}, timeout: 10000}
+# 1. tap toggles
+- tapOn: {id: row-C1}
+- assertVisible: "C1 done"
+- tapOn: {id: row-C1}
+- assertVisible: "C1 reopened"
+- takeScreenshot: cl-01-tap
+# 2. a partial swipe right (110 pt) reveals Later and does not toggle the row (the press iOS emits at the end of a swipe is ignored)
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}
+- swipe:
+    start: "10%, 37%"
+    end: "38%, 37%"
+    duration: 300
+- assertVisible: {id: drawer-later-C2}
+- assertNotVisible: "C2 done"
+- takeScreenshot: cl-02-leading-drawer
+- tapOn: {id: row-C2}   # a tap on an open row closes it instead of toggling
+- assertNotVisible: {id: drawer-later-C2}
+- assertNotVisible: "C2 done"
+# 3. a long swipe right (310 pt) executes Later; Undo brings the row back
+- swipe:
+    start: "5%, 44%"
+    end: "90%, 44%"
+    duration: 300
+- assertVisible: "C3 moved to Waiting"
+- takeScreenshot: cl-03-full-right
+- tapOn: {id: toast-undo}
+- assertVisible:
+    id: row-C3
+    below: {id: row-C2}
+- assertVisible:
+    id: row-C3
+    above: {id: row-C4}
+# 4. a partial swipe left reveals Edit and Delete; a full swipe left deletes nothing
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}
+- swipe:
+    start: "90%, 52%"
+    end: "55%, 52%"
+    duration: 300
+- assertVisible: {id: drawer-edit-C4}
+- assertVisible: {id: drawer-delete-C4}
+- takeScreenshot: cl-04-trailing-drawer
+- tapOn: {id: row-C4}
+- swipe:
+    start: "95%, 59%"
+    end: "5%, 59%"
+    duration: 300
+- assertNotVisible: "Deleted.*"
+- assertVisible: {id: row-C5}
+- takeScreenshot: cl-05-full-left
+- tapOn: {id: row-C5}
+- assertNotVisible: {id: drawer-delete-C5}
+# 5. the 6000 ms coordinate drag reorders (C7 onto C6's slot) and fires "Moved C7"
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}
+- swipe:
+    start: "50%, 74%"
+    end: "50%, 66%"
+    duration: 6000
+- assertVisible: "Moved C7"
+- assertVisible:
+    id: row-C7
+    above: {id: row-C6}
+- assertNotVisible: {id: drawer-later-C7}
+- takeScreenshot: cl-06-drag
+# 6. Later on C5 puts a Waiting row into the footer; a short list keeps the header on screen, so no pill is needed yet
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}
+- swipe:
+    start: "5%, 59%"
+    end: "90%, 59%"
+    duration: 300
+- assertVisible: "C5 moved to Waiting"
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}
+- tapOn: {id: waiting-pill, optional: true}
+- assertVisible: {id: waiting-header}
+- takeScreenshot: cl-07-waiting
+# Restore from the Waiting footer. The pill can cover the row's middle, so the swipe starts at the left edge.
+- scrollUntilVisible:
+    element: {id: row-C5}
+    direction: DOWN
+    centerElement: true
+- swipe:
+    from: {id: row-C5}
+    direction: RIGHT
+    duration: 300
+- runFlow:
+    when: {notVisible: "C5 restored"}
+    commands:
+      - tapOn: {id: drawer-restore-C5}
+- assertVisible: "C5 restored"
+# Back to the top, so the drag below starts on known rows.
+- swipe:
+    start: "50%, 30%"
+    end: "50%, 70%"
+    duration: 300
+- swipe:
+    start: "50%, 30%"
+    end: "50%, 70%"
+    duration: 300
+- assertVisible:
+    id: row-C5
+    below: {id: row-C4}
+- assertVisible:
+    id: row-C5
+    above: {id: row-C7}
+# 7. a drag right after Later + Restore lands where dropped (reorderable-list issue #66)
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}
+- swipe:
+    start: "50%, 37%"
+    end: "50%, 29%"
+    duration: 6000
+- assertVisible: "Moved C2"
+- assertVisible:
+    id: row-C2
+    above: {id: row-C1}
+- takeScreenshot: cl-08-drag-after-restore
+# 8. the Waiting pill on list A (14 rows, so Waiting starts off screen): one tap scrolls to the header, no manual scroll
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}
+- tapOn: {id: switcher-A}
+- extendedWaitUntil: {visible: {id: row-A2}, timeout: 10000}
+- swipe:
+    from: {id: row-A2}
+    direction: RIGHT
+    duration: 300
+- runFlow:
+    when: {notVisible: "A2 moved to Waiting"}
+    commands:
+      - tapOn: {id: drawer-later-A2}
+- assertVisible: "A2 moved to Waiting"
+- assertVisible: {id: waiting-pill}
+- assertNotVisible: {id: waiting-header}
+- takeScreenshot: cl-09-pill-before
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}
+- tapOn: {id: waiting-pill}
+- assertVisible: {id: waiting-header}
+- extendedWaitUntil: {notVisible: {id: waiting-pill}, timeout: 3000}   # the pill hides once its header is on screen
+- takeScreenshot: cl-10-pill-after
+# 9. Hide done (set on the Event screen) closes an open drawer: open one, flip the switch, come back to a closed row
+- scrollUntilVisible:
+    element: {id: row-A0}
+    direction: UP
+- swipe:
+    from: {id: row-A1}
+    direction: RIGHT
+    duration: 300
+- assertVisible: {id: drawer-later-A1}
+- runFlow:
+    file: subflows/toggle-setting.yaml
+    env:
+      SETTING: setting-hide-done
+- assertNotVisible: {id: drawer-later-A1}
+- runFlow:
+    file: subflows/toggle-setting.yaml
+    env:
+      SETTING: setting-hide-done
+- assertVisible: {id: row-A1}
