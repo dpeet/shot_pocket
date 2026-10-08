@@ -28,6 +28,8 @@ import { WaitingPill } from '../../src/features/checklist/WaitingPill';
 import { useChecklistListMode } from '../../src/storage/checklistListMode';
 import { useDocs, useDocsStore } from '../../src/storage/useDocs';
 import { ErrorBanner } from '../../src/ui/ErrorBanner';
+import { FilterPanel } from '../../src/ui/FilterPanel';
+import { useFilterPanelCollapsed } from '../../src/ui/FilterPanelStore';
 import { ScreenHeader } from '../../src/ui/ScreenHeader';
 import { MIN_TARGET, radii, space, useTheme } from '../../src/ui/theme';
 import { stackOffsets } from '../../src/ui/toastLayout';
@@ -35,8 +37,8 @@ import { UndoToast, useUndoToast } from '../../src/ui/UndoToast';
 
 // The canvas shows the short event name; the event doc carries only the long one.
 const EVENT_SHORT_NAME = 'the couple';
-// Measured panel height is the toast's anchor; this is the canvas value (8 + 60 switcher + 6 + 44 + 6) until onLayout reports.
-const DEFAULT_PANEL_HEIGHT = 124;
+// Measured panel height is the toast's anchor; this is the expanded height (1 border + 28 grabber + 60 switcher + 8 padding) until onLayout reports.
+const DEFAULT_PANEL_HEIGHT = 97;
 
 const isSeedListId = (listId: string): boolean => /^[A-Z]+$/.test(listId);
 
@@ -78,6 +80,7 @@ export default function ChecklistScreen(): ReactElement {
   const screenReader = useScreenReader();
   const [listMode] = useChecklistListMode();
   const listRef = useRef<ChecklistListHandle>(null);
+  const [panelCollapsed, setPanelCollapsed] = useFilterPanelCollapsed('checklist');
 
   const [panelHeight, setPanelHeight] = useState(DEFAULT_PANEL_HEIGHT);
   const offsets = stackOffsets(panelHeight);
@@ -248,23 +251,21 @@ export default function ChecklistScreen(): ReactElement {
         </View>
       )}
 
-      <View onLayout={onPanelLayout} style={[styles.panel, { backgroundColor: t.surface, borderColor: t.hairline }]}>
-        {mode.kind === 'first-visit' ? (
-          <View style={styles.hintRow}>
-            <Text testID="overview-hint" style={[styles.hint, { color: t.textMuted }]}>
-              Tap a list to focus it
-            </Text>
+      {/* Measured from outside, so the toast and pill anchors follow the panel as it collapses (onLayout fires on every height change). */}
+      <View onLayout={onPanelLayout}>
+        <FilterPanel collapsed={panelCollapsed} onCollapsedChange={setPanelCollapsed}>
+          <View style={styles.panelBody}>
+            {mode.kind === 'first-visit' ? (
+              <View style={styles.hintRow}>
+                <Text testID="overview-hint" style={[styles.hint, { color: t.textMuted }]}>
+                  Tap a list to focus it
+                </Text>
+              </View>
+            ) : (
+              <ListSwitcher event={event} selected={selectedKey} onSelect={selectList} />
+            )}
           </View>
-        ) : (
-          <ListSwitcher
-            event={event}
-            selected={selectedKey}
-            onSelect={selectList}
-            showHideDone={focusedList !== null}
-            hideDone={ui.hideDone}
-            onHideDoneChange={(hideDone) => updateUi({ hideDone })}
-          />
-        )}
+        </FilterPanel>
       </View>
 
       <WaitingPill
@@ -299,7 +300,7 @@ export default function ChecklistScreen(): ReactElement {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   listArea: { flex: 1 },
-  panel: { borderTopWidth: 1, paddingTop: space.s, paddingHorizontal: space.m, paddingBottom: 6 },
+  panelBody: { paddingHorizontal: space.m },
   hintRow: { minHeight: MIN_TARGET, justifyContent: 'center', paddingLeft: space.xs },
   hint: { fontSize: 15 },
   addShot: {

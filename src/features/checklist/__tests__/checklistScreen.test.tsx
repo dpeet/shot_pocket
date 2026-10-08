@@ -10,6 +10,7 @@ import { getEventSeed } from '../../../pack';
 import { createDocsStore, type DocsStore } from '../../../storage/docsStore';
 import { createMemoryKvStore } from '../../../storage/kv';
 import { DocsProvider } from '../../../storage/useDocs';
+import { getDefaultFilterPanelStore } from '../../../ui/FilterPanelStore';
 import { ALL_LISTS } from '../checklistActions';
 import { pressSwipeAction } from '../__fixtures__/swiftUiMock';
 
@@ -96,7 +97,6 @@ describe('overview and focus', () => {
     expect(screen.getByTestId('checklist-title')).toHaveTextContent('Checklist');
     expect(screen.queryByTestId('overview-hint')).toBeNull();
     expect(screen.getByTestId('switcher-all').props.accessibilityState.selected).toBe(true);
-    expect(screen.queryByTestId('toggle-hide-done')).toBeNull();
   });
 
   it('a focused list that no longer exists resolves to the overview', async () => {
@@ -329,20 +329,28 @@ describe('G4 reorder', () => {
 });
 
 describe('Hide done', () => {
-  it('centres the switch in its row, because RN Switch defaults to alignSelf flex-start and ignores the row alignItems', async () => {
-    await mount({ prepare: (s) => focus(s, 'C') });
-    expect(StyleSheet.flatten(screen.getByTestId('toggle-hide-done').props.style).alignSelf).toBe('center');
-  });
-
-  it('hides done rows but keeps the list progress, and the toggle is off on the overview', async () => {
+  it('hides done rows but keeps the list progress; the switch lives on the Event screen, so the panel has none', async () => {
     const store = await mount({ prepare: (s) => { focus(s, 'C'); s.actions.toggleDone('C1'); s.actions.toggleDone('C2'); } });
-    await fireEvent(screen.getByTestId('toggle-hide-done'), 'valueChange', true);
-    expect(store.getSnapshot().ui.hideDone).toBe(true);
+    expect(screen.queryByTestId('toggle-hide-done')).toBeNull();
+    await act(async () => store.updateUi({ hideDone: true }));
     expect(rowIds()).not.toContain('row-C1');
     expect(rowIds()).toContain('row-C3');
     expect(screen.getByTestId('list-progress')).toHaveTextContent('2/9');
-    await fireEvent(screen.getByTestId('toggle-hide-done'), 'valueChange', false);
+    await act(async () => store.updateUi({ hideDone: false }));
     expect(rowIds()).toContain('row-C1');
+  });
+});
+
+describe('filter panel', () => {
+  // The collapsed choice is a process-wide store, so put it back for the tests that follow.
+  afterEach(() => getDefaultFilterPanelStore('checklist').set(false));
+
+  it('the switcher sits in the shared FilterPanel, and collapsing it keeps the switcher out of reach but mounted', async () => {
+    await mount({ prepare: (s) => focus(s, 'C') });
+    expect(screen.getByTestId('filter-panel')).toBeTruthy();
+    expect(within(screen.getByTestId('filter-panel-content')).getByTestId('switcher-C')).toBeTruthy();
+    await press('filter-panel-grabber');
+    expect(screen.getByTestId('filter-panel-grabber').props.accessibilityState.expanded).toBe(false);
   });
 });
 
