@@ -53,9 +53,6 @@ function Drawer(props: {
   );
 }
 
-// Temporary trace for the observer experiment.
-let traceSink: ((text: string) => void) | null = null;
-
 function SpikeRow(props: {
   item: ItemView;
   section: 'active' | 'waiting';
@@ -75,7 +72,6 @@ function SpikeRow(props: {
   const lastDragStart = useRef(0);
   const onDragStart = useCallback(() => {
     lastDragStart.current = Date.now();
-    traceSink?.('drag');
   }, []);
   const done = item.status === 'done';
   const shortId = displayId(item);
@@ -89,11 +85,9 @@ function SpikeRow(props: {
   // The swipeable's open callbacks carry only a direction, not where the finger let go, so a leading swipe is judged here: onSwipeableWillOpen
   // fires at release, and the drawer's translation shared value still sits near the release point (the spring has just started).
   const onWillOpen = useCallback((direction: SwipeDirection) => {
-    traceSink?.(`will ${direction}`);
     if (direction !== SwipeDirection.RIGHT) return;
     const current = latest.current;
     const released = current.translation?.get() ?? 0;
-    traceSink?.(`rel ${Math.round(released)}`);
     if (swipeOutcome(released, current.width) !== 'full') return;
     if (current.section === 'waiting') current.handlers.onRestore(current.item);
     else current.handlers.onLater(current.item);
@@ -194,13 +188,6 @@ export function CustomChecklistList(props: {
   // Spike only: counts Later/Restore executions so the flow can prove a full swipe runs exactly once (setStatus is idempotent, so the
   // state alone cannot show a double run).
   const [executions, setExecutions] = useState(0);
-  const [trace, setTrace] = useState('');
-  useEffect(() => {
-    traceSink = setTrace;
-    return () => {
-      traceSink = null;
-    };
-  }, []);
   const counted = useMemo(
     () => ({
       ...handlers,
@@ -237,7 +224,7 @@ export function CustomChecklistList(props: {
 
   return (
     <View testID="custom-list" style={styles.list}>
-      <Text testID="spike-executions" style={[styles.spikeCount, { color: t.textMuted }]}>{`exec:${executions} ${trace}`}</Text>
+      <Text testID="spike-executions" style={[styles.spikeCount, { color: t.textMuted }]}>{`exec:${executions}`}</Text>
       <ReorderableList
         ref={listRef}
         data={visible}
