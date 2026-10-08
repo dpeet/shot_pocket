@@ -1,0 +1,29 @@
+# C0 harness probe for the throwaway hello app (net.dpeet.shotpocket.hello): tabs, SwiftUI List swipes both ways, long-press drag.
+appId: net.dpeet.shotpocket.hello
+---
+- launchApp
+- takeScreenshot: 01-launch
+- tapOn: "List"
+- assertVisible: "last: none"
+- takeScreenshot: 02-list-tab
+- swipe:
+    from:
+      id: "row-alpha"
+    direction: LEFT
+- takeScreenshot: 03-alpha-swiped-left
+- tapOn: "Done"
+- assertVisible: "last: done alpha"
+- takeScreenshot: 04-alpha-done
+- swipe:
+    from:
+      id: "row-bravo"
+    direction: RIGHT
+- takeScreenshot: 05-bravo-swiped-right
+- tapOn: "Star"
+- assertVisible: "last: star bravo"
+- takeScreenshot: 06-bravo-starred
+- longPressOn:
+    id: "row-charlie"
+- takeScreenshot: 07-charlie-long-pressed
+- tapOn: "Home"
+- takeScreenshot: 08-home-tab

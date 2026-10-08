@@ -1,0 +1,4 @@
+# CocoaPods for the Mac simulator harness, installed by bundler into the throwaway build root (MAC_ROOT/.bundle) because the Mac has no CocoaPods and the harness must not do system-wide installs. Floating on purpose (Update Posture: CocoaPods is not a migration boundary). See docs/reference/verify-harness.md.
+source 'https://rubygems.org'
+
+gem 'cocoapods'

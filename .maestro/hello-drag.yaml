@@ -1,0 +1,20 @@
+# C0 probe: Maestro long-press-drags a SwiftUI List row (List.ForEach onMove) only with a slow swipe (4000 ms); a 400 ms swipe
+# does not reorder. Points: rows are 52pt tall from y=151 on iPhone 18 Pro, so 32% (y=280) is row 3 and 46% (y=402) is row 5.
+appId: net.dpeet.shotpocket.hello
+---
+- launchApp:
+    stopApp: true
+- tapOn: "List"
+- assertVisible: "order: ABCDE"
+- swipe:
+    start: "50%, 32%"
+    end: "50%, 46%"
+    duration: 4000
+- assertVisible: "order: ABDEC"
+- takeScreenshot: drag-01-slow-swipe
+- swipe:
+    start: "50%, 32%"
+    end: "50%, 46%"
+    duration: 400
+- assertVisible: "order: ABDEC"
+- takeScreenshot: drag-02-fast-swipe
