@@ -5,3 +5,4 @@ source_images/
 .DS_Store
 *.log
 pack/
+.verify/
