@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { TINY_POSE_IDS } from '../../../domain/__fixtures__/domainFixtures';
 import { seededShuffle } from '../../../domain/poses';
@@ -32,6 +33,11 @@ describe('Poses tab', () => {
     await fireEvent.press(screen.getByTestId('chip-look-classic'));
     expect(tileIds()).toEqual([A]);
     expect(screen.getByTestId('chip-look-classic')).toBeSelected();
+  });
+
+  it('centres the Hide used switch in its row, because RN Switch defaults to alignSelf flex-start and ignores the row alignItems', async () => {
+    await renderPosesApp(makeStore());
+    expect(StyleSheet.flatten(screen.getByTestId('toggle-hide-used').props.style).alignSelf).toBe('center');
   });
 
   it('shows the Untagged chip only while an untagged pose exists', async () => {

@@ -329,6 +329,11 @@ describe('G4 reorder', () => {
 });
 
 describe('Hide done', () => {
+  it('centres the switch in its row, because RN Switch defaults to alignSelf flex-start and ignores the row alignItems', async () => {
+    await mount({ prepare: (s) => focus(s, 'C') });
+    expect(StyleSheet.flatten(screen.getByTestId('toggle-hide-done').props.style).alignSelf).toBe('center');
+  });
+
   it('hides done rows but keeps the list progress, and the toggle is off on the overview', async () => {
     const store = await mount({ prepare: (s) => { focus(s, 'C'); s.actions.toggleDone('C1'); s.actions.toggleDone('C2'); } });
     await fireEvent(screen.getByTestId('toggle-hide-done'), 'valueChange', true);

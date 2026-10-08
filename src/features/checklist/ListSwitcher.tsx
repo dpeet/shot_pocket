@@ -45,6 +45,7 @@ export function ListSwitcher(props: {
             value={props.hideDone}
             onValueChange={props.onHideDoneChange}
             trackColor={{ false: t.line, true: t.accent }}
+            style={styles.switch}
           />
           <Pressable accessible={false} onPress={() => props.onHideDoneChange(!props.hideDone)} style={styles.hideLabelHit}>
             <Text style={[styles.hideLabel, { color: t.text }]}>Hide done</Text>
@@ -69,6 +70,8 @@ const styles = StyleSheet.create({
   label: { fontSize: 17, lineHeight: 20, fontWeight: '700' },
   count: { fontSize: 12, lineHeight: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
   hideRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: MIN_TARGET, paddingLeft: space.xs },
+  // RN's iOS Switch defaults to alignSelf flex-start, which overrides the row's alignItems and pins it to the row top.
+  switch: { alignSelf: 'center' },
   hideLabel: { fontSize: 15 },
   hideLabelHit: { minHeight: MIN_TARGET, justifyContent: 'center', paddingRight: space.m },
 });

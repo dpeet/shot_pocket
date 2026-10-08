@@ -32,6 +32,7 @@ export function FilterBar(props: {
             onValueChange={props.onHideUsed}
             trackColor={{ true: t.accent, false: t.line }}
             ios_backgroundColor={t.line}
+            style={styles.switch}
           />
           <Text style={[styles.hideUsedLabel, { color: t.text }]}>Hide used</Text>
         </View>
@@ -84,6 +85,8 @@ const styles = StyleSheet.create({
   chipLabel: { fontSize: 15 },
   controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.m },
   hideUsed: { minHeight: MIN_TARGET, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  // RN's iOS Switch defaults to alignSelf flex-start, which overrides the row's alignItems and pins it to the row top.
+  switch: { alignSelf: 'center' },
   hideUsedLabel: { fontSize: 15 },
   shuffle: {
     minHeight: MIN_TARGET,
