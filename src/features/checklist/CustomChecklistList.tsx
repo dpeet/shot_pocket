@@ -28,6 +28,9 @@ const LONG_PRESS_MS = 400;
 const LIST_PAN_AFTER_MS = 450;
 // iOS emits a press when a swipe ends, so a press this soon after a drag started is the swipe's, not a tap (learnX uses 500 ms after release).
 const TAP_GUARD_MS = 800;
+// Tuning round 1 (todo 0.4): at the default 10 pt, a 10 pt sideways wobble during the long press woke the swipeable's pan, which cancelled the
+// press and let the list scroll instead of drag. A swipe needs this much horizontal travel before it starts.
+const SWIPE_START_OFFSET = 24;
 
 /** Mounts content only for the accessibility tree while the drawer is actually pulled out, so a closed drawer's labels are not reachable. */
 function Drawer(props: {
@@ -103,6 +106,8 @@ function SpikeRow(props: {
             overshootLeft
             overshootRight={false}
             friction={1}
+            dragOffsetFromLeftEdge={SWIPE_START_OFFSET}
+            dragOffsetFromRightEdge={SWIPE_START_OFFSET}
             onSwipeableOpenStartDrag={onDragStart}
             onSwipeableCloseStartDrag={onDragStart}
             onSwipeableOpen={onOpen}
