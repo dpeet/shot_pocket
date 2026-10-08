@@ -64,6 +64,9 @@ function SpikeRow(props: {
   const [swipe, setSwipe] = useState<SwipeableMethods | null>(null);
   // 0 = closed, otherwise a drawer is open; a shared value so the release observer (a worklet) can read it.
   const drawerOpen = useSharedValue(false);
+  // Stable on purpose: ReanimatedSwipeable rebuilds its pan gesture when a callback prop changes, which kills a swipe in progress.
+  const onOpen = useCallback(() => drawerOpen.set(true), [drawerOpen]);
+  const onClose = useCallback(() => drawerOpen.set(false), [drawerOpen]);
   const done = item.status === 'done';
   const shortId = displayId(item);
 
@@ -97,8 +100,8 @@ function SpikeRow(props: {
             overshootLeft
             overshootRight={false}
             friction={1}
-            onSwipeableOpen={() => drawerOpen.set(true)}
-            onSwipeableClose={() => drawerOpen.set(false)}
+            onSwipeableOpen={onOpen}
+            onSwipeableClose={onClose}
             simultaneousWithExternalGesture={USE_OBSERVER ? releaseObserver : undefined}
             renderLeftActions={(_progress, translation) => (
               <Drawer translation={translation} side="leading" style={[styles.leadingDrawer, { backgroundColor: t.later }]}>
