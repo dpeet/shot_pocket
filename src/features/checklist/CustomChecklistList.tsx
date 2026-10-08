@@ -26,6 +26,8 @@ import type { ItemRowHandlers } from './ItemRow';
 // movement in the first moments is the swipeable's alone.
 const LONG_PRESS_MS = 400;
 const LIST_PAN_AFTER_MS = 450;
+// iOS emits a press when a swipe ends, so a press this soon after a drag started is the swipe's, not a tap (learnX uses 500 ms after release).
+const TAP_GUARD_MS = 800;
 // Experiment switches (temporary).
 const USE_OBSERVER = false;
 
@@ -55,9 +57,8 @@ function SpikeRow(props: {
   section: 'active' | 'waiting';
   handlers: ItemRowHandlers;
   onLongPress?: () => void;
-  onDebug?: (event: string) => void;
 }): ReactElement {
-  const { item, section, handlers, onLongPress, onDebug } = props;
+  const { item, section, handlers, onLongPress } = props;
   const { t } = useTheme();
   const { width } = useWindowDimensions();
   // State rather than a ref, because the release callback below is handed to a worklet scheduler and the React Compiler lint rejects a ref there.
@@ -67,6 +68,10 @@ function SpikeRow(props: {
   // Stable on purpose: ReanimatedSwipeable rebuilds its pan gesture when a callback prop changes, which kills a swipe in progress.
   const onOpen = useCallback(() => drawerOpen.set(true), [drawerOpen]);
   const onClose = useCallback(() => drawerOpen.set(false), [drawerOpen]);
+  const lastDragStart = useRef(0);
+  const onDragStart = useCallback(() => {
+    lastDragStart.current = Date.now();
+  }, []);
   const done = item.status === 'done';
   const shortId = displayId(item);
 
@@ -100,6 +105,8 @@ function SpikeRow(props: {
             overshootLeft
             overshootRight={false}
             friction={1}
+            onSwipeableOpenStartDrag={onDragStart}
+            onSwipeableCloseStartDrag={onDragStart}
             onSwipeableOpen={onOpen}
             onSwipeableClose={onClose}
             simultaneousWithExternalGesture={USE_OBSERVER ? releaseObserver : undefined}
@@ -146,15 +153,11 @@ function SpikeRow(props: {
               accessibilityLabel={rowAccessibilityLabel(item, section)}
               delayLongPress={LONG_PRESS_MS}
               onPress={() => {
-                onDebug?.(`press ${item.id}`);
+                if (Date.now() - lastDragStart.current < TAP_GUARD_MS) return;
                 if (drawerOpen.get()) swipe?.close();
                 else handlers.onTap(item);
               }}
-              onLongPress={() => {
-                onDebug?.(`longpress ${item.id}`);
-                onLongPress?.();
-              }}
-              onPressIn={() => onDebug?.(`in ${item.id}`)}
+              onLongPress={onLongPress}
               style={[styles.content, { backgroundColor: t.bg }]}>
               <View style={[styles.ring, { borderColor: done ? t.accent : item.status === 'later' ? t.later : t.ringIdle, backgroundColor: done ? t.accent : t.bg }]} />
               <Text style={[styles.label, { color: done ? t.textMuted : t.text }, done && styles.struck]} numberOfLines={2}>
@@ -168,9 +171,9 @@ function SpikeRow(props: {
   );
 }
 
-function ActiveRow(props: { item: ItemView; handlers: ItemRowHandlers; onDebug: (event: string) => void }): ReactElement {
+function ActiveRow(props: { item: ItemView; handlers: ItemRowHandlers }): ReactElement {
   const drag = useReorderableDrag();
-  return <SpikeRow item={props.item} section="active" handlers={props.handlers} onLongPress={drag} onDebug={props.onDebug} />;
+  return <SpikeRow item={props.item} section="active" handlers={props.handlers} onLongPress={drag} />;
 }
 
 export function CustomChecklistList(props: {
@@ -187,7 +190,6 @@ export function CustomChecklistList(props: {
   // Spike only: counts Later/Restore executions so the flow can prove a full swipe runs exactly once (setStatus is idempotent, so the
   // state alone cannot show a double run).
   const [executions, setExecutions] = useState(0);
-  const [debug, setDebug] = useState('');
   const counted = useMemo(
     () => ({
       ...handlers,
@@ -224,12 +226,12 @@ export function CustomChecklistList(props: {
 
   return (
     <View testID="custom-list" style={styles.list}>
-      <Text testID="spike-executions" style={[styles.spikeCount, { color: t.textMuted }]}>{`exec:${executions} ${debug}`}</Text>
+      <Text testID="spike-executions" style={[styles.spikeCount, { color: t.textMuted }]}>{`exec:${executions}`}</Text>
       <ReorderableList
         ref={listRef}
         data={visible}
         keyExtractor={(item: ItemView) => item.id}
-        renderItem={({ item }: { item: ItemView }) => <ActiveRow item={item} handlers={counted} onDebug={setDebug} />}
+        renderItem={({ item }: { item: ItemView }) => <ActiveRow item={item} handlers={counted} />}
         onReorder={onReorder}
         panGesture={listPan}
         ListFooterComponent={
