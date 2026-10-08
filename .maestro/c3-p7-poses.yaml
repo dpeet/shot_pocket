@@ -5,6 +5,7 @@ appId: com.devonpeet.shotpocket
 ---
 - launchApp
 - runFlow: subflows/dismiss-name-prompt.yaml
+- tapOn: "Poses, tab.*"   # the app reopens on the last tab, so a flow run after another one still starts on Poses
 - extendedWaitUntil:
     visible:
       id: screen-poses
