@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { Pressable } from 'react-native';
 
 import { useTheme } from '../../src/ui/theme';
 
@@ -13,6 +14,23 @@ export default function TabsLayout() {
         tabBarActiveTintColor: t.accentText,
         tabBarInactiveTintColor: t.textMuted,
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        // Because expo-router's tab item pins its icon and label to the top of a fixed 49 pt bar (justifyContent flex-start, 5 pt padding),
+        // so with our 11 pt label the content sat about 2 pt high. Centre it in the item. Only the props that matter on iOS are forwarded;
+        // the rest (href, hoverEffect, android_ripple, pressColor) are the library button's web/Android extras.
+        tabBarButton: (button) => (
+          <Pressable
+            testID={button.testID}
+            onPress={button.onPress}
+            onLongPress={button.onLongPress}
+            role={button.role}
+            aria-label={button['aria-label']}
+            aria-selected={button['aria-selected']}
+            accessibilityLargeContentTitle={button.accessibilityLargeContentTitle}
+            accessibilityShowsLargeContentViewer={button.accessibilityShowsLargeContentViewer}
+            style={[button.style, { justifyContent: 'center' }]}>
+            {button.children}
+          </Pressable>
+        ),
         tabBarStyle: {
           backgroundColor: t.surface,
           borderTopColor: t.hairline,
