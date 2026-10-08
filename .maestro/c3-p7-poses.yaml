@@ -84,8 +84,8 @@ appId: com.devonpeet.shotpocket
     times: 6
     commands:
       - swipe:
-          start: "85%, 75%"
-          end: "20%, 75%"
+          start: "85%, 81%"
+          end: "20%, 81%"
           duration: 400
 - tapOn:
     id: chip-moment-reception
@@ -96,8 +96,8 @@ appId: com.devonpeet.shotpocket
     times: 6
     commands:
       - swipe:
-          start: "85%, 81%"
-          end: "20%, 81%"
+          start: "85%, 87%"
+          end: "20%, 87%"
           duration: 400
 - tapOn:
     id: chip-look-romantic
@@ -147,8 +147,8 @@ appId: com.devonpeet.shotpocket
     times: 6
     commands:
       - swipe:
-          start: "20%, 81%"
-          end: "85%, 81%"
+          start: "20%, 87%"
+          end: "85%, 87%"
           duration: 400
 - tapOn:
     id: chip-look-all
@@ -159,8 +159,8 @@ appId: com.devonpeet.shotpocket
     times: 6
     commands:
       - swipe:
-          start: "20%, 75%"
-          end: "85%, 75%"
+          start: "20%, 81%"
+          end: "85%, 81%"
           duration: 400
 - tapOn:
     id: chip-moment-all

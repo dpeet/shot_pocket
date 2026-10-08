@@ -42,6 +42,7 @@ appId: com.devonpeet.shotpocket
 - scrollUntilVisible: {element: {id: checklist-list-native}}
 - assertVisible: {id: checklist-list-custom}
 - takeScreenshot: c45-01-event
+- scrollUntilVisible: {element: {id: event-summary}, direction: UP}   # the toggle row sits below the fold, so come back up for the steps that follow
 # 3. clear used poses: Cancel changes nothing (A15)
 - extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}   # the Undo toast overlaps the reset rows until it clears
 - tapOn: {id: btn-clear-used}
