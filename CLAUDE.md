@@ -1,9 +1,11 @@
 # shot_pocket
 
-Offline wedding pose book plus shot checklist for Devon's and Devon's wife's iPhones, hosted on the homelab and kept private (no user accounts for now). The first event is the the couple wedding.
+Offline wedding pose book plus shot checklist for Devon's and Devon's wife's iPhones, starting with the the couple wedding (the wedding date).
 
 - PRD: `docs/todo/wedding-shot-companion.md`
-- Understand pass and user decisions (read the `## Decisions (2026-10-07)` section first): `docs/todo/wedding-shot-companion-understand.md`
-- Reference material, including the first checklist: `docs/reference/`
-- `source_images/` is gitignored; drop pose source images there (tens expected, HEIC is fine). The first processing step runs on buildhost and handles format conversion.
-- Stack: TBD — see understand doc decisions.
+- Build plan (the build spec agents implement): `docs/todo/wedding-shot-companion-plan.md`
+- Research docs: `docs/research/`
+- Reference checklist: `docs/reference/the couple Wedding Schedule and Shots.md`
+- Design canvas v13 (approved screen spec): https://claude.ai/artifact/canvas-id
+- Media pipeline: `source_images/` gitignored; `pack/` gitignored (rsync to the Mac before build).
+- Stack: Expo SDK 57 (React Native 0.86, TypeScript) + Bun relay, see plan.

@@ -1,86 +1,89 @@
 # Wedding shot companion — PRD
 
-**Status:** ready for plan  
-**Audience:** Devon (semi-pro / hobbyist photographer; aphantasia) shooting friends-and-family events, starting with a wedding this week.
+**Status:** design approved (canvas v13), build plan ready · **First event:** the the couple (Guest) wedding, Saturday the wedding date · **Build spec:** [plan](wedding-shot-companion-plan.md) · **Screens:** [design canvas v13](https://claude.ai/artifact/canvas-id) is the approved screen spec; this PRD does not restate layouts.
 
----
+## Who it's for and the problem
 
-## Problem
+Devon is a semi-pro / hobbyist photographer with aphantasia who shoots friends-and-family events with a Canon R6 III / R6 I / RP and a DJI Mavic 3; Devon's wife Guest sometimes shoots alongside. At the venue they use their iPhones one-handed, often with a camera in the other hand, in sunlight, with bad or no signal. The cameras and drone are context only; nothing integrates directly with them.
 
-At friends-and-family weddings, Notes/Docs and memory fail in two ways:
+At these weddings, Notes/Docs and memory fail in two ways:
 
-1. **Pose blank (primary):** With aphantasia, standing with the couple after the ceremony without visual references makes it hard to invent the next pose. Inspiration has to be *in situ* on the phone — real images, not imagined ones.
-2. **Checklist friction (secondary but in scope):** Family groupings and detail shots the couple wants are easy to lose when the list lives inside a bigger day-schedule doc — navigate to the right spot, lock the phone for a shot, unlock, and land in the wrong place.
+1. **Pose blank (primary):** with aphantasia, standing with the couple after the ceremony without visual references makes it hard to invent the next pose. Inspiration has to be in situ on the phone — real images, not imagined ones, and not line drawings.
+2. **Checklist friction (secondary, ships in full):** family groupings and detail shots the couple wants are easy to lose when the list lives inside a bigger day-schedule doc — navigate to the right spot, lock the phone for a shot, unlock, and land in the wrong place.
 
-Generic docs are “okay”; a purpose-built offline companion should beat them under wedding pace and bad cell signal.
+Generic docs are "okay"; a purpose-built offline companion should beat them at wedding pace with bad signal.
 
 ## Goal
 
-A phone companion that stays **in flow** during the day: offline pose/inspiration book + dedicated shot checklist, reusable across future events, with this Saturday’s wedding as the first real artifact (fixable, not a throwaway wreck).
+A phone companion that stays in flow during the day: an offline pose book plus a dedicated shot checklist, shared between both phones, reusable across future events, with Saturday's wedding as the first real artifact — fixable, not a throwaway.
 
-## Who it’s for
+## Requirements
 
-- **Primary user:** Devon, shooting with Canon R6 III / R6 I / RP and DJI Mavic 3, on phone at the venue.
-- **Not for:** Replacing a full pro studio workflow, couple-facing galleries, or online-only inspiration browsing at the venue.
+### Pose book (primary)
 
-## Scope
-
-### Pose / inspiration book (primary)
-
-- Browse a pool of reference images quickly.
-- Check off a used idea to remove it from the active pool (or leave unchecked to reuse later).
-- Filters v1: **moment** + **look** only (people-count folded into moment); expand tags later from the real image set.
-- Works fully offline once preloaded.
+- Browse a pool of real reference images quickly.
+- Filter by **moment** and **look** (people-count folds into moment); untagged images stay reachable.
+- Mark a pose used to drop it from the active pool, with undo; unmarked poses stay in the pool for reuse.
+- Shuffle the grid order for fresh ideas; open any pose full-screen and swipe to the next, with a short physical posing cue when one exists.
+- Fix a pose's tags on the phone.
 
 ### Shot checklist (secondary, full build)
 
-- Dedicated checklist surface — not buried in the day schedule.
-- Fast checkoff that survives lock → pocket → unlock without losing place.
-- Optional example images per checklist item.
-- Content model: family groupings (bride/groom + parents, grandparents, aunts/uncles, siblings, etc.) and detail shots the couple cares about.
+- A dedicated checklist surface, not buried in the day schedule.
+- Each schedule section is a first-class list (A Bride side, B Groom side, C Combined family, X Details & moments); focus mode shows one list and its progress, so shooting bride-side shows only A.
+- Fast check-off that survives lock → pocket → unlock without losing place.
+- Defer a shot to later and bring it back; add, edit, reorder and delete shots offline, with undo instead of confirms for single items.
+- Optional example pose images per item.
+- Content: family groupings and the detail and moment shots the couple cares about, seeded from the [the couple schedule](../reference/the couple%20Wedding%20Schedule%20and%20Shots.md).
 
-### Image intake
+### Two-phone sync
 
-- Devon supplies a folder (own past shoots + curated web refs). Acquisition is out of scope.
-- Builder processes for offline performance (e.g. long-edge &lt;1000px webp + thumbnails) — pipeline details belong in plan/build.
+- Checks, list and item edits, used marks, tag overrides and device names sync between Devon's and Guest's phones automatically: no sync button, no pending count.
+- Phones not syncing while neither has signal is expected; they merge correctly when either gets signal, with the later tap winning per field.
+- Each phone shows who checked a row (D or W).
+
+### Offline and intake
+
+- Everything in the companion works with no signal, from the first launch.
+- Devon drops a folder of images (own past shoots plus curated web refs; tens expected; HEIC is fine) into the gitignored `source_images/`; the build pipeline produces offline-sized images and tags. Acquiring images is out of scope.
+
+## Settled decisions
+
+- **Platform: two iPhones on iOS 27.0.1, USB Release install from Devon's Mac**, because both users are on iPhone, Devon already has an Apple developer account, and USB avoids TestFlight on the critical path (TestFlight optional).
+- **D11 — Expo (React Native, TypeScript) for Saturday**, because the whole gate loop runs on buildhost where the agents work, while Swift would serialize every compile through the Mac.
+- **Pose pack and checklist seed bundled into the binary**, because it is the only way "fully offline" holds from the first launch with no install-time download; EAS Update is rejected because it routes assets through Expo's servers and needs network to fetch.
+- **AI tagging on the local DGX vision model**, because tagging every image by hand is the largest hidden job before Saturday, and wrong tags can be fixed in-app.
+- **Tag vocabulary: 8 moments, 5 looks to start**, expanded later from the real image set.
+- **Shared state is a CRDT** (per-field last-writer-wins registers with a hybrid logical clock and tombstones), because it makes "diverge offline, merge later" safe in any order.
+- **Server-only sync through a homelab relay** on public HTTPS behind Caddy with one shared API key, because live sync with zero signal is not needed, it is about a day of work, and neither phone needs Tailscale; the key is extractable from the app, which is accepted because the blast radius is someone editing a wedding checklist.
+- **No peer-to-peer sync**, because server-only meets the need and iOS suspends local P2P sessions when the app backgrounds.
+- **Homelab is the only server; no user accounts.**
+- **One event in v1, keyed by event id** (`sample-event`), with per-event used marks and checklist and a shared pose pool, because Saturday needs one event and keying by id avoids a migration later.
+- **Design (canvas v13, approved):** black-and-gold dark-first theme, thumb-zone controls, gestures G1–G5, confirms only for whole-event resets with Undo everywhere else, VoiceOver row actions as the accessible path; the rules code must enforce are in the plan's Design rules.
 
 ## Non-goals
 
 - Perfect forever-architecture before Saturday.
-- Online-first experience with offline as a nice-to-have.
-- Thinning the checklist to Notes-quality to save time (both halves ship).
-- Builder scraping/collecting inspiration images.
-- Enumerating every offline edge case beyond: **everything in the companion works with no signal.**
-
-## Constraints
-
-- **Fully offline** at the venue (bad cell is expected).
-- **Ease of use is the main quality bar** — extension of tools in hand, not a flow-breaker between shots.
-- Saturday-ready first artifact; destination is reusable; don’t make something wildly hard to fix.
-- Stack (native / Expo / offline web) left to plan — problem statement does not require a specific tech.
+- Online-first with offline as a nice-to-have.
+- Thinning the checklist to Notes quality to save time (both halves ship).
+- The builder scraping or collecting inspiration images.
+- Replacing a pro studio workflow, couple-facing galleries, or camera/drone integration.
+- Event management UI in v1.
 
 ## Acceptance signal
 
 After the wedding:
 
-1. Pose book and checklist both did the jobs above offline.
-2. Opening the companion between shots felt natural — never preferred falling back to Notes because this got in the way.
+1. The pose book and checklist both did the jobs above offline, on both phones.
+2. Opening the companion between shots felt natural — Devon never preferred falling back to Notes because this got in the way.
 
-## Open questions (non-blocking for plan)
+The plan's Friday airplane-mode rehearsal (P10) is the pre-wedding check of both.
 
-- Exact moment/look vocabulary for Saturday’s pack.
-- Checklist authoring workflow (couple vs Devon; last-minute adds).
-- Phone platform and delivery shape.
-- Whether short text pose cues on images are needed (tentative).
-- Pool size for the first event pack.
+## After the wedding
 
-## Why (settled forks)
-
-- Pose blank over list-miss as primary pain — biggest sting at sister’s wedding; checklist still ships in full.
-- No scope compromise — enough time for pose book + purpose-built list.
-- Reusable destination, Saturday first artifact — not a pure throwaway, not polish-before-ship.
-- Filters start at moment + look only — expand from pictures later.
-- Checklist must be its own surface with place-stable checkoff — schedule stays elsewhere.
-- Offline means the whole product, not a subset.
-- Image folder dump by Devon; builder owns offline-oriented derivatives.
-
+- **D12 — iCloud vs homelab relay, then Swift vs Expo:** decide whether CloudKit (`CKSyncEngine` + a zone-wide `CKShare`, no server of ours, background push) replaces the relay; if it does, native Swift is the natural home and the Swift vs Expo question follows. Inputs: [native vs Expo and sync research](../research/native-vs-expo-and-sync.md).
+- **Event management:** create, switch and archive events.
+- **Homelab pack download** for future events instead of rebuilding the binary.
+- **Richer tag vocabulary** from the real image set.
+- **Peer-to-peer** only as a possible add-on over whichever server option wins.
+- **iOS 27 SwiftUI `reorderable()`** if the app moves to Swift.
