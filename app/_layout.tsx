@@ -7,6 +7,7 @@ export default function RootLayout() {
     <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="pose/[id]" options={{ presentation: 'fullScreenModal', headerShown: false }} />
       </Stack>
     </ThemeProvider>
   );

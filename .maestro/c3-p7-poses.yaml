@@ -1,0 +1,191 @@
+# C3 P7 live check: Poses tab and viewer against canvas Main.dc.html and PoseViewer.dc.html (C3-plan.md "c3-p7-poses.yaml").
+# Chip values come from pack/tags.json on 2026-10-07: "details" has the most poses; reception+romantic is a single-pose pair.
+# Step order follows gate G4: the empty-state step runs before the tag edit, and the restart step resets the chips first.
+appId: com.devonpeet.shotpocket
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: screen-poses
+    timeout: 20000
+- assertVisible:
+    id: poses-count
+    text: ".* unused · the couple"
+- takeScreenshot: p7-01-grid
+# 2. filters
+- tapOn:
+    id: chip-moment-details
+- tapOn:
+    id: chip-look-classic
+    optional: true
+- takeScreenshot: p7-02-filter
+- tapOn:
+    id: chip-look-all
+- tapOn:
+    id: chip-moment-all
+# 3. shuffle
+- tapOn:
+    id: btn-shuffle
+- assertVisible:
+    id: poses-count
+    text: ".*· shuffled"
+- takeScreenshot: p7-03-shuffle
+# 4. viewer
+- tapOn:
+    id: "pose-tile-.*"
+    index: 0
+- assertVisible:
+    id: screen-viewer
+- assertVisible:
+    id: viewer-position
+    text: "1 / \\d+"
+- takeScreenshot: p7-04-viewer
+# 5. paging: swipe, then the 72 pt edge zones
+- swipe:
+    direction: LEFT
+- assertVisible:
+    id: viewer-position
+    text: "2 / \\d+"
+- tapOn:
+    id: viewer-next-zone
+- assertVisible:
+    id: viewer-position
+    text: "3 / \\d+"
+- tapOn:
+    id: viewer-prev-zone
+- assertVisible:
+    id: viewer-position
+    text: "2 / \\d+"
+# 6. used + undo toast + auto-dismiss
+- tapOn:
+    id: viewer-check
+- assertVisible: "Marked used"
+- takeScreenshot: p7-06-used
+- tapOn:
+    id: toast-undo
+- assertVisible:
+    id: viewer-check
+    text: "Mark used"
+    optional: true
+- tapOn:
+    id: viewer-check
+- extendedWaitUntil:
+    notVisible:
+      id: toast
+    timeout: 7000
+- tapOn:
+    id: viewer-close
+# 9 (runs before 7, gate G4). empty state on the single-pose pair (chip rows scroll horizontally; y from the hierarchy)
+- repeat:
+    while:
+      notVisible:
+        id: chip-moment-reception
+    times: 6
+    commands:
+      - swipe:
+          start: "85%, 75%"
+          end: "20%, 75%"
+          duration: 400
+- tapOn:
+    id: chip-moment-reception
+- repeat:
+    while:
+      notVisible:
+        id: chip-look-romantic
+    times: 6
+    commands:
+      - swipe:
+          start: "85%, 81%"
+          end: "20%, 81%"
+          duration: 400
+- tapOn:
+    id: chip-look-romantic
+- tapOn:
+    id: "pose-tile-.*"
+    index: 0
+- tapOn:
+    id: viewer-check
+- tapOn:
+    id: viewer-close
+- tapOn:
+    id: toggle-hide-used
+- assertVisible:
+    id: poses-empty
+- assertVisible: "No unused poses here"
+- takeScreenshot: p7-09-empty
+- tapOn:
+    id: btn-show-used
+- assertVisible:
+    id: "pose-tile-.*"
+# 7. tag edit on that pose (moves it out of the reception filter)
+- tapOn:
+    id: "pose-tile-.*"
+    index: 0
+- tapOn:
+    id: viewer-edit-tags
+- assertVisible:
+    id: sheet-tags
+- takeScreenshot: p7-07-tags-sheet
+- tapOn:
+    id: tag-moment-ceremony
+- tapOn:
+    id: sheet-save
+- assertVisible:
+    id: viewer-meta
+    text: "(?i)ceremony.*"
+- assertVisible: "Tags saved"
+- takeScreenshot: p7-07-tags-saved
+- tapOn:
+    id: viewer-close
+- repeat:
+    while:
+      notVisible:
+        id: chip-look-all
+    times: 6
+    commands:
+      - swipe:
+          start: "20%, 81%"
+          end: "85%, 81%"
+          duration: 400
+- tapOn:
+    id: chip-look-all
+- repeat:
+    while:
+      notVisible:
+        id: chip-moment-all
+    times: 6
+    commands:
+      - swipe:
+          start: "20%, 75%"
+          end: "85%, 75%"
+          duration: 400
+- tapOn:
+    id: chip-moment-all
+# 8. used tiles dimmed, then hidden
+- takeScreenshot: p7-08-grid-used
+- tapOn:
+    id: toggle-hide-used
+- takeScreenshot: p7-08-hide-used
+# 10. restart persistence (cold start reopens the viewer where it was)
+- tapOn:
+    id: "pose-tile-.*"
+    index: 2
+- assertVisible:
+    id: viewer-position
+    text: "3 / \\d+"
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: viewer-position
+    timeout: 20000
+- assertVisible:
+    id: viewer-position
+    text: "3 / \\d+"
+- takeScreenshot: p7-10-restart-viewer
+- tapOn:
+    id: viewer-close
+- assertVisible:
+    id: poses-count
+    text: ".*· shuffled"
+- takeScreenshot: p7-10-restart-grid

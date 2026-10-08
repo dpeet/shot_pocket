@@ -1,0 +1,86 @@
+// Design tokens from the canvas Spec.dc.html (plan "Design tokens and interaction details"), dark-first.
+import { useColorScheme } from 'react-native';
+
+export type Tokens = {
+  bg: string;
+  surface: string;
+  raised: string;
+  line: string;
+  hairline: string;
+  text: string;
+  textMuted: string;
+  accent: string;
+  accentInk: string;
+  accentText: string;
+  later: string;
+  danger: string;
+  dangerFill: string;
+  dangerText: string;
+  ringIdle: string;
+  scrim: string;
+};
+
+// hairline, ringIdle, dangerText and scrim are canvas colours the spec table omits; their light values are plan additions.
+export const darkTokens: Tokens = {
+  bg: '#0B0B0B',
+  surface: '#161616',
+  raised: '#222222',
+  line: '#3A3A3A',
+  hairline: '#2A2A2A',
+  text: '#F2F0EA',
+  textMuted: '#ABA69C',
+  accent: '#D9B95B',
+  accentInk: '#141006',
+  accentText: '#D9B95B',
+  later: '#8DB8F2',
+  danger: '#FF7A6B',
+  dangerFill: '#6B1F17',
+  dangerText: '#FFE9E5',
+  ringIdle: '#6E6E6E',
+  scrim: 'rgba(0,0,0,0.6)',
+};
+
+export const lightTokens: Tokens = {
+  bg: '#FAFAF7',
+  surface: '#FFFFFF',
+  raised: '#EFEFEA',
+  line: '#D9D9D2',
+  hairline: '#D9D9D2',
+  text: '#1A1A1A',
+  textMuted: '#5C5850',
+  accent: '#D9B95B',
+  accentInk: '#141006',
+  accentText: '#7A5F12',
+  later: '#2459A8',
+  danger: '#B3261E',
+  dangerFill: '#B3261E',
+  dangerText: '#FFE9E5',
+  ringIdle: '#A8A49B',
+  scrim: 'rgba(0,0,0,0.35)',
+};
+
+/** Dark is the designed default, so a null scheme (not yet resolved) renders dark. */
+export function useTheme(): { t: Tokens; scheme: 'dark' | 'light' } {
+  const scheme = useColorScheme() === 'light' ? 'light' : 'dark';
+  return { t: scheme === 'light' ? lightTokens : darkTokens, scheme };
+}
+
+export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 20, xxl: 24, xxxl: 32 } as const;
+export const radii = { chip: 22, tile: 10, input: 12, card: 14, button: 16, sheet: 14 } as const;
+
+export const type: Record<
+  'largeTitle' | 'viewerCue' | 'primaryButton' | 'rowLabel' | 'body' | 'meta' | 'tab',
+  { fontSize: number; fontWeight: '500' | '600' | '700' }
+> = {
+  largeTitle: { fontSize: 34, fontWeight: '700' },
+  viewerCue: { fontSize: 20, fontWeight: '500' },
+  primaryButton: { fontSize: 19, fontWeight: '700' },
+  rowLabel: { fontSize: 17, fontWeight: '600' },
+  body: { fontSize: 15, fontWeight: '500' },
+  meta: { fontSize: 13, fontWeight: '500' },
+  tab: { fontSize: 11, fontWeight: '600' },
+};
+
+export const MIN_TARGET = 44;
+export const ROW_MIN_HEIGHT = 64;
+export const VIEWER_CHECK_SIZE = 68;

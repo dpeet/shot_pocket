@@ -1,23 +1,108 @@
-import { StyleSheet, Text, View } from 'react-native';
+// Poses tab: count line, thumbnail grid, bottom filter bar (Main.dc.html). Filter, Hide used and shuffle seed live in per-device UI state.
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
-// moves to src/ui/theme.ts (P9)
-const GROUND = '#0B0B0B';
-const TITLE = '#F2F0EA';
-const MUTED = '#ABA69C';
+import { UNTAGGED, projectPoses } from '../../src/domain/poses';
+import { FilterBar } from '../../src/features/poses/FilterBar';
+import { PoseGrid } from '../../src/features/poses/PoseGrid';
+import { countLine, newShuffleSeed } from '../../src/features/poses/posesModel';
+import { pack } from '../../src/pack';
+import { useDocs, useUiState } from '../../src/storage/useDocs';
+import { ScreenHeader } from '../../src/ui/ScreenHeader';
+import { radii, type as typeScale, useTheme } from '../../src/ui/theme';
 
 export default function PosesScreen() {
   const insets = useSafeAreaInsets();
+  const { t } = useTheme();
+  const { event, posesDoc } = useDocs();
+  const [ui, updateUi] = useUiState();
+  const { moment, look } = ui.poseFilter;
+
+  // D26: each tab records itself on focus, so P9 can restore it on cold start.
+  useFocusEffect(
+    useCallback(() => {
+      updateUi({ tab: 'poses' });
+    }, [updateUi]),
+  );
+
+  // Cold-start viewer restore: reopen the viewer once, for the pose that was open when the app died.
+  const restoreViewerId = useRef(ui.viewerPoseId);
+  useEffect(() => {
+    const id = restoreViewerId.current;
+    if (id !== null) router.push({ pathname: '/pose/[id]', params: { id } });
+  }, []);
+
+  const view = useMemo(
+    () => projectPoses(pack.manifest, pack.tags, posesDoc, event.usedPoseIds, { moment, look, hideUsed: ui.hideUsed }, ui.shuffleSeed),
+    [posesDoc, event.usedPoseIds, moment, look, ui.hideUsed, ui.shuffleSeed],
+  );
+
+  // Tagging the last untagged pose away would leave the Untagged filter selected with no chip to show it.
+  const staleUntagged = moment === UNTAGGED && !view.hasUntagged;
+  useEffect(() => {
+    if (staleUntagged) updateUi({ poseFilter: { moment: null, look } });
+  }, [staleUntagged, look, updateUi]);
+
+  // Distinguishes "everything here is used" from "nothing matches this moment and look".
+  const allUsed = useMemo(() => {
+    if (view.poses.length > 0 || !ui.hideUsed) return false;
+    return projectPoses(pack.manifest, pack.tags, posesDoc, event.usedPoseIds, { moment, look, hideUsed: false }, 0).poses.length > 0;
+  }, [view.poses.length, ui.hideUsed, posesDoc, event.usedPoseIds, moment, look]);
+
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <Text style={styles.title}>Poses</Text>
-      <Text style={styles.subline}>Scaffold · built in P7</Text>
+    <View testID="screen-poses" style={[styles.screen, { backgroundColor: t.bg, paddingTop: insets.top }]}>
+      <ScreenHeader
+        title="Poses"
+        subtitle={countLine(view.unusedTotal, view.total, ui.shuffleSeed !== 0)}
+        subtitleTestID="poses-count"
+      />
+      <View style={styles.body}>
+        {view.poses.length > 0 ? (
+          <PoseGrid poses={view.poses} images={pack.images} onOpen={(id) => router.push({ pathname: '/pose/[id]', params: { id } })} />
+        ) : allUsed ? (
+          <View testID="poses-empty" style={styles.empty}>
+            <Text style={[styles.emptyTitle, { color: t.text }]}>No unused poses here</Text>
+            <Text style={[styles.emptyBody, { color: t.textMuted }]}>Every pose for this filter is marked used.</Text>
+            <Pressable
+              testID="btn-show-used"
+              accessibilityRole="button"
+              onPress={() => updateUi({ hideUsed: false })}
+              style={[styles.emptyButton, { backgroundColor: t.surface, borderColor: t.line }]}>
+              <Text style={[styles.emptyButtonLabel, { color: t.text }]}>Show used</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <View testID="poses-empty-filter" style={styles.empty}>
+            <Text style={[styles.emptyTitle, { color: t.text }]}>No poses match</Text>
+            <Text style={[styles.emptyBody, { color: t.textMuted }]}>Try another moment or look.</Text>
+          </View>
+        )}
+      </View>
+      <FilterBar
+        moments={view.moments}
+        looks={view.looks}
+        hasUntagged={view.hasUntagged}
+        moment={moment}
+        look={look}
+        hideUsed={ui.hideUsed}
+        shuffled={ui.shuffleSeed !== 0}
+        onMoment={(value) => updateUi({ poseFilter: { moment: value, look } })}
+        onLook={(value) => updateUi({ poseFilter: { moment, look: value } })}
+        onHideUsed={(value) => updateUi({ hideUsed: value })}
+        // Shuffle reorders in place and never opens the viewer; tapping again reshuffles (A17).
+        onShuffle={() => updateUi({ shuffleSeed: newShuffleSeed() })}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: GROUND, paddingHorizontal: 20 },
-  title: { color: TITLE, fontSize: 34, fontWeight: '700' },
-  subline: { color: MUTED, fontSize: 15, marginTop: 8 },
+  screen: { flex: 1 },
+  body: { flex: 1 },
+  empty: { alignItems: 'center', gap: 16, paddingTop: 96, paddingHorizontal: 24 },
+  emptyTitle: { fontSize: 20, lineHeight: 26, fontWeight: '600', textAlign: 'center' },
+  emptyBody: { fontSize: typeScale.body.fontSize, lineHeight: 20, textAlign: 'center' },
+  emptyButton: { minHeight: 48, paddingHorizontal: 20, borderWidth: 1, borderRadius: radii.chip + 2, justifyContent: 'center' },
+  emptyButtonLabel: { fontSize: 17, fontWeight: '600' },
 });

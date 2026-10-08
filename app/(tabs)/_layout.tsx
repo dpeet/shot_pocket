@@ -1,23 +1,21 @@
 import { Tabs } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 
-// moves to src/ui/theme.ts (P9)
-const BAR = '#161616';
-const HAIRLINE = '#2A2A2A';
-const ACTIVE = '#D9B95B';
-const INACTIVE = '#ABA69C';
+import { useTheme } from '../../src/ui/theme';
 
 export default function TabsLayout() {
+  // Tokens follow iOS appearance, because a hard-coded dark bar showed under a light screen in the C3 simulator run.
+  const { t } = useTheme();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: ACTIVE,
-        tabBarInactiveTintColor: INACTIVE,
+        tabBarActiveTintColor: t.accentText,
+        tabBarInactiveTintColor: t.textMuted,
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
         tabBarStyle: {
-          backgroundColor: BAR,
-          borderTopColor: HAIRLINE,
+          backgroundColor: t.surface,
+          borderTopColor: t.hairline,
           borderTopWidth: 1,
         },
       }}>

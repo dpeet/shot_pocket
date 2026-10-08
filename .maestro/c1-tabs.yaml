@@ -1,12 +1,16 @@
-# C1 live verification: the P1 scaffold launches (scene lifecycle) and switches between its two tabs in both directions.
+# C1 live verification: the app launches (scene lifecycle) and switches between its two tabs in both directions.
+# Updated in C3: the screens are real now, so it asserts the screen-root testIDs, and the JS tab buttons are matched by
+# their accessibility text ("Checklist, tab, 2 of 2"), because a bare "Checklist" also matched nothing on iOS 27.
 appId: com.devonpeet.shotpocket
 ---
 - launchApp
-- assertVisible: "Scaffold · built in P7"
+- extendedWaitUntil:
+    visible: {id: screen-poses}
+    timeout: 60000
 - takeScreenshot: c1-poses
-- tapOn: "Checklist"
-- assertVisible: "Scaffold · built in P8"
+- tapOn: "Checklist, tab.*"
+- assertVisible: {id: screen-checklist}
 - takeScreenshot: c1-checklist
-- tapOn: "Poses"
-- assertVisible: "Scaffold · built in P7"
+- tapOn: "Poses, tab.*"
+- assertVisible: {id: screen-poses}
 - takeScreenshot: c1-poses-again
