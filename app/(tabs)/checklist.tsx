@@ -25,6 +25,7 @@ import { ListSwitcher } from '../../src/features/checklist/ListSwitcher';
 import { OverviewCards } from '../../src/features/checklist/OverviewCards';
 import { WaitingPill } from '../../src/features/checklist/WaitingPill';
 import { useDocs, useDocsStore } from '../../src/storage/useDocs';
+import { ErrorBanner } from '../../src/ui/ErrorBanner';
 import { ScreenHeader } from '../../src/ui/ScreenHeader';
 import { MIN_TARGET, radii, space, useTheme } from '../../src/ui/theme';
 import { UndoToast, useUndoToast } from '../../src/ui/UndoToast';
@@ -206,6 +207,7 @@ export default function ChecklistScreen(): ReactElement {
   return (
     <View testID="screen-checklist" style={[styles.screen, { backgroundColor: t.bg, paddingTop: insets.top }]}>
       <ScreenHeader title={title} subtitle={subtitle} right={addShot} titleTestID="checklist-title" subtitleTestID="checklist-subtitle" />
+      <ErrorBanner />
 
       {focusedList === null ? (
         <OverviewCards

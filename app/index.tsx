@@ -1,7 +1,9 @@
 import { Redirect } from 'expo-router';
+import { useUiState } from '../src/storage/useDocs';
 
-// Because only app/(tabs)/poses.tsx exists, '/' would be unmatched at launch.
-// P9 may later read `ui.tab` here to restore the last tab.
+// Because only the tab routes exist, '/' would be unmatched at launch. D19: a cold start reopens the tab that was last
+// focused (each tab records itself in `ui.tab`), defaulting to Poses.
 export default function Index() {
-  return <Redirect href="/poses" />;
+  const [ui] = useUiState();
+  return <Redirect href={ui.tab === 'checklist' ? '/checklist' : '/poses'} />;
 }

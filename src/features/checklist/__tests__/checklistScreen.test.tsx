@@ -228,6 +228,42 @@ describe('row gestures', () => {
   });
 });
 
+describe('D23b: who-checked disc', () => {
+  const discLetters = (rowTestID: string): string[] =>
+    within(screen.getByTestId(rowTestID))
+      .queryAllByText(/^[A-Z]$/)
+      .map((el) => String(el.props.children));
+
+  it('a done row by an unnamed device renders no disc; once named, it renders its letter', async () => {
+    const store = await mount({ prepare: (s) => focus(s, 'A') });
+    await press('row-A1');
+    expect(store.getSnapshot().event.itemsById.A1.statusInitial).toBeNull();
+    expect(discLetters('row-A1')).toEqual([]);
+    expect(rowLabel('row-A1')).toContain('done, checked on this phone');
+
+    await act(async () => {
+      store.actions.setDeviceName('Devon');
+    });
+    expect(discLetters('row-A1')).toEqual(['D']);
+    // A later row follows the same rule.
+    await press('row-A2');
+    await act(async () => {
+      store.actions.setStatus('A2', 'later');
+    });
+    expect(discLetters('row-A2')).toEqual(['D']);
+  });
+
+  it('a later row by an unnamed device renders no disc', async () => {
+    await mount({
+      prepare: (s) => {
+        focus(s, 'A');
+        s.actions.setStatus('A3', 'later');
+      },
+    });
+    expect(discLetters('row-A3')).toEqual([]);
+  });
+});
+
 describe('G4 reorder', () => {
   it('onMove([2], 0) writes exactly one order, between the right neighbours', async () => {
     const store = await mount({ prepare: (s) => focus(s, 'A') });

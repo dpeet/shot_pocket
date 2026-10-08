@@ -73,10 +73,14 @@ function StatusMark({ item, t }: { item: ItemView; t: Tokens }): ReactElement {
   return <Ring size={RING} width={2} color={t.ringIdle} fill={t.bg} />;
 }
 
-/** A10: this phone is a hollow ring with a muted letter; the other phone is a filled disc with a bright letter. */
+/**
+ * A10: this phone is a hollow ring with a muted letter; the other phone is a filled disc with a bright letter.
+ * D23b: no disc at all while the checker is unnamed, because an empty ring reads as a bug and a guessed letter would mislead
+ * (the row's accessibility label already says which phone checked it).
+ */
 function WhoDisc({ item, t }: { item: ItemView; t: Tokens }): ReactElement | null {
-  if (item.status === 'open') return null;
-  const letter = item.statusInitial ?? '';
+  if (item.status === 'open' || item.statusInitial === null) return null;
+  const letter = item.statusInitial;
   const textModifiers = [font({ textStyle: 'caption2', weight: 'bold' })];
   const frameModifiers = [frame({ width: WHO, height: WHO })];
   if (item.statusBySelf) {

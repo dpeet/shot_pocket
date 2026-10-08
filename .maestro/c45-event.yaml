@@ -1,0 +1,104 @@
+# C4/C5 live check V4, Event-screen part (C4-C5-plan.md "Live verification"): screen vs Event.dc.html, A15 confirms, A19 undo.
+# Run on a fresh install of the Release build (`mac.sh reset-app` first). The forced-banner and healthy/failing pixel-diff
+# parts need the scratch debug route (D16), so they are driven from the coordinator's own flow, not this file.
+# CALIBRATE: the "switcher-all" subtitle assertions assume the All segment shows the event-wide count; fix from c45-06.
+appId: com.devonpeet.shotpocket
+---
+- launchApp
+- tapOn: {text: "Later", optional: true}   # D23 device-name prompt
+# Start from a known state whatever the install has synced: Poses tab, checklist reset, no used poses.
+- tapOn: "Poses, tab.*"
+- extendedWaitUntil:
+    visible:
+      id: screen-poses
+    timeout: 20000
+- tapOn: {id: btn-gear}
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}   # the Undo toast overlaps the reset rows until it clears
+- tapOn: {id: btn-reset-checklist}
+- extendedWaitUntil: {visible: "Reset checklist to original?", timeout: 3000}
+- tapOn: "Reset checklist"
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}   # the Undo toast overlaps the reset rows until it clears
+- tapOn: {id: btn-clear-used}
+- extendedWaitUntil: {visible: "Clear used marks on.*", timeout: 3000, optional: true}   # no sheet when nothing is used
+- tapOn: {text: "Clear used poses", optional: true}
+- assertVisible: {id: event-summary, text: ".*· 0 / 45 shots · 0 poses used"}
+- tapOn: "Back"
+# 1. mark two poses used from the viewer (tile order is the pack's; any two tiles do)
+- tapOn: {id: "pose-tile-.*", index: 0}
+- tapOn: {id: viewer-check}
+- tapOn: {id: viewer-close}
+- tapOn: {id: "pose-tile-.*", index: 1}
+- tapOn: {id: viewer-check}
+- tapOn: {id: viewer-close}
+# 2. Event screen
+- tapOn: {id: btn-gear}
+- assertVisible: {id: screen-event}
+- assertVisible: {id: event-summary, text: ".*· 0 / 45 shots · 2 poses used"}
+- assertVisible: {id: event-saving, text: "OK"}
+- assertVisible: {id: event-app-build, text: "1.0.0 \\(1\\)"}
+- assertVisible: {id: event-pack, text: "33 poses · .* tagged"}
+- assertVisible: {id: event-pack-built}
+- assertVisible: {id: event-last-synced}
+- takeScreenshot: c45-01-event
+# 3. clear used poses: Cancel changes nothing (A15)
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}   # the Undo toast overlaps the reset rows until it clears
+- tapOn: {id: btn-clear-used}
+- assertVisible: "Clear used marks on 2 poses?"
+- takeScreenshot: c45-02-clear-used-sheet
+- tapOn: "Cancel"
+- assertVisible: {id: event-summary, text: ".*· 2 poses used"}
+- assertNotVisible: {id: toast}
+# 4. confirm: toast, then Undo restores both (A19)
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}   # the Undo toast overlaps the reset rows until it clears
+- tapOn: {id: btn-clear-used}
+- tapOn: "Clear used poses"
+- assertVisible: "Cleared used marks on 2 poses"
+- assertVisible: {id: event-summary, text: ".*· 0 poses used"}
+- takeScreenshot: c45-03-cleared-toast
+- tapOn: {id: toast-undo}
+- assertVisible: {id: event-summary, text: ".*· 2 poses used"}
+- takeScreenshot: c45-04-cleared-undone
+# 5. checklist: check A1 and add a shot, so the reset has something to undo
+- tapOn: {text: "Back", optional: true}
+- tapOn: "Checklist, tab.*"
+- tapOn: {id: switcher-all, optional: true}   # a restored focus shows the switcher; a first visit shows the overview
+- tapOn: {id: overview-card-A}
+- tapOn: {id: row-A1}
+- tapOn: {id: btn-add-shot}
+- tapOn: {id: item-label}
+- inputText: "C45 reset probe"
+- tapOn: {id: sheet-save}
+- assertVisible: "Added C45 reset probe"
+- tapOn: {id: switcher-all}
+- assertVisible: {id: checklist-subtitle, text: "the couple · 1/46 done"}
+- takeScreenshot: c45-05-checklist-before-reset
+# 6. reset checklist: Cancel changes nothing, confirm resets, Undo brings both back
+- tapOn: {id: btn-gear}
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}   # the Undo toast overlaps the reset rows until it clears
+- tapOn: {id: btn-reset-checklist}
+- assertVisible: "Reset checklist to original?"
+- takeScreenshot: c45-06-reset-sheet
+- tapOn: "Cancel"
+- assertVisible: {id: event-summary, text: ".*· 1 / 46 shots · .*"}
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}   # the Undo toast overlaps the reset rows until it clears
+- tapOn: {id: btn-reset-checklist}
+- extendedWaitUntil: {visible: "Reset checklist to original?", timeout: 3000}
+- tapOn: "Reset checklist"
+- assertVisible: "Checklist reset"
+- assertVisible: {id: event-summary, text: ".*· 0 / 45 shots · .*"}
+- takeScreenshot: c45-07-reset-toast
+- tapOn: {id: toast-undo}
+- assertVisible: {id: event-summary, text: ".*· 1 / 46 shots · .*"}
+- takeScreenshot: c45-08-reset-undone
+# 7. leave a clean checklist and clean poses behind
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}   # the Undo toast overlaps the reset rows until it clears
+- tapOn: {id: btn-reset-checklist}
+- extendedWaitUntil: {visible: "Reset checklist to original?", timeout: 3000}
+- tapOn: "Reset checklist"
+- assertVisible: {id: event-summary, text: ".*· 0 / 45 shots · .*"}
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}   # the Undo toast overlaps the reset rows until it clears
+- tapOn: {id: btn-clear-used}
+- extendedWaitUntil: {visible: "Clear used marks on.*", timeout: 3000}   # wait for the sheet, or the tap hits the row behind it
+- tapOn: "Clear used poses"
+- assertVisible: {id: event-summary, text: ".*· 0 poses used"}
+- takeScreenshot: c45-09-clean

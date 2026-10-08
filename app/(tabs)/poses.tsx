@@ -9,6 +9,7 @@ import { PoseGrid } from '../../src/features/poses/PoseGrid';
 import { countLine, newShuffleSeed } from '../../src/features/poses/posesModel';
 import { pack } from '../../src/pack';
 import { useDocs, useUiState } from '../../src/storage/useDocs';
+import { ErrorBanner } from '../../src/ui/ErrorBanner';
 import { ScreenHeader } from '../../src/ui/ScreenHeader';
 import { radii, type as typeScale, useTheme } from '../../src/ui/theme';
 
@@ -57,6 +58,7 @@ export default function PosesScreen() {
         subtitle={countLine(view.unusedTotal, view.total, ui.shuffleSeed !== 0)}
         subtitleTestID="poses-count"
       />
+      <ErrorBanner />
       <View style={styles.body}>
         {view.poses.length > 0 ? (
           <PoseGrid poses={view.poses} images={pack.images} onOpen={(id) => router.push({ pathname: '/pose/[id]', params: { id } })} />

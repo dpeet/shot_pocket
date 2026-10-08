@@ -11,6 +11,7 @@ import { TagEditSheet } from '../../src/features/poses/TagEditSheet';
 import { sentenceCase, tileLabel, viewerMeta, viewerPageIds, viewerPosition } from '../../src/features/poses/posesModel';
 import { pack } from '../../src/pack';
 import { useDocs, useUiState } from '../../src/storage/useDocs';
+import { ErrorBanner } from '../../src/ui/ErrorBanner';
 import { UndoToast, useUndoToast } from '../../src/ui/UndoToast';
 import { MIN_TARGET, VIEWER_CHECK_SIZE, darkTokens, type as typeScale } from '../../src/ui/theme';
 
@@ -130,6 +131,7 @@ export default function PoseViewerScreen() {
       <View style={styles.progressTrack}>
         <View testID="viewer-progress" style={[styles.progressFill, { width: `${((index + 1) / pages.length) * 100}%` }]} />
       </View>
+      <ErrorBanner />
       <View style={styles.pagerArea}>
         <FlatList
           ref={listRef}
