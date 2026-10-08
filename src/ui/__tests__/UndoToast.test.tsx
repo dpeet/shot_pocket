@@ -1,7 +1,7 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { Pressable, Text } from 'react-native';
 
-import { TOAST_MS, UndoToast, useUndoToast, type ToastSpec } from '../UndoToast';
+import { EXIT_MS, TOAST_MS, UndoToast, useUndoToast, type ToastSpec } from '../UndoToast';
 
 // Each spec gets a `show-<index>` button, because the hook can only be driven from inside a component.
 function Host({ specs }: { specs: ToastSpec[] }) {
@@ -29,6 +29,7 @@ test('auto-dismisses at 5000 ms', async () => {
   await act(async () => jest.advanceTimersByTime(TOAST_MS - 1));
   expect(screen.queryByTestId('toast')).not.toBeNull();
   await act(async () => jest.advanceTimersByTime(1));
+  await act(async () => jest.advanceTimersByTime(EXIT_MS + 50)); // exit fade, then unmount
   expect(screen.queryByTestId('toast')).toBeNull();
 });
 
@@ -40,7 +41,8 @@ test('a second show replaces the first and restarts the timer', async () => {
   expect(probe()).toMatch(/second$/);
   await act(async () => jest.advanceTimersByTime(3000)); // 6 s after the first, 3 s after the second
   expect(screen.queryByTestId('toast')).not.toBeNull();
-  await act(async () => jest.advanceTimersByTime(2000));
+  await act(async () => jest.advanceTimersByTime(2000)); // timer fires; exit starts on the next render
+  await act(async () => jest.advanceTimersByTime(EXIT_MS + 50));
   expect(screen.queryByTestId('toast')).toBeNull();
 });
 
@@ -50,6 +52,7 @@ test('Undo calls onUndo once and dismisses', async () => {
   await fireEvent.press(screen.getByTestId('show-0'));
   await fireEvent.press(screen.getByTestId('toast-undo'));
   expect(onUndo).toHaveBeenCalledTimes(1);
+  await act(async () => jest.advanceTimersByTime(EXIT_MS + 50));
   expect(screen.queryByTestId('toast')).toBeNull();
 });
 
@@ -67,4 +70,23 @@ test('unmount clears the pending timer', async () => {
   await view.unmount();
   expect(clearSpy).toHaveBeenCalled();
   clearSpy.mockRestore();
+});
+
+test('toast stays mounted through its exit and unmounts afterwards', async () => {
+  await render(<Host specs={[{ text: 'C5 done' }]} />);
+  await fireEvent.press(screen.getByTestId('show-0'));
+  await act(async () => jest.advanceTimersByTime(TOAST_MS)); // hook clears the toast; exit starts
+  expect(screen.queryByTestId('toast')).not.toBeNull();
+  expect(within(screen.getByTestId('toast')).getByText('C5 done')).toBeTruthy(); // last text kept
+  await act(async () => jest.advanceTimersByTime(EXIT_MS + 50));
+  expect(screen.queryByTestId('toast')).toBeNull();
+});
+
+test('showing again during the exit keeps the toast mounted', async () => {
+  await render(<Host specs={[{ text: 'first' }, { text: 'second' }]} />);
+  await fireEvent.press(screen.getByTestId('show-0'));
+  await act(async () => jest.advanceTimersByTime(TOAST_MS));
+  await fireEvent.press(screen.getByTestId('show-1'));
+  await act(async () => jest.advanceTimersByTime(EXIT_MS + 50));
+  expect(within(screen.getByTestId('toast')).getByText('second')).toBeTruthy();
 });

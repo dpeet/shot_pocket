@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 import ChecklistScreen from '../../../../app/(tabs)/checklist';
@@ -121,7 +121,7 @@ describe('overview and focus', () => {
     await press('row-A1');
     expect(toastText()).toBe('A1 done');
     await press('switcher-B');
-    expect(screen.queryByTestId('toast')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('toast')).toBeNull()); // after the exit fade
   });
 });
 
@@ -152,7 +152,7 @@ describe('row gestures', () => {
     await press('toast-undo');
     expect(store.getSnapshot().event.itemsById.C5.status).toBe('open');
     expect(store.getSnapshot().event.itemsById.C4.status).toBe('done');
-    expect(screen.queryByTestId('toast')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('toast')).toBeNull());
   });
 
   it('G2: Later moves a row to Waiting and Restore brings it back open at its original position', async () => {
@@ -357,7 +357,7 @@ describe('Waiting pill and anchor', () => {
     expect(screen.getByTestId('waiting-pill')).toBeTruthy();
     expect(screen.getByTestId('waiting-pill').props.accessibilityLabel).toBe('1 waiting below. Jump to Waiting');
     await fireEvent(screen.getByTestId('waiting-header'), 'mockAppear');
-    expect(screen.queryByTestId('waiting-pill')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('waiting-pill')).toBeNull()); // after the exit fade
     await fireEvent(screen.getByTestId('waiting-header'), 'mockDisappear');
     expect(screen.getByTestId('waiting-pill')).toBeTruthy();
 
@@ -373,10 +373,11 @@ describe('Waiting pill and anchor', () => {
 
   it('rides above a visible toast', async () => {
     await mount({ prepare: withWaiting });
-    const bottom = (): number => Number(StyleSheet.flatten(screen.getByTestId('waiting-pill-anchor').props.style).bottom);
-    const bare = bottom();
+    // The lift itself is a native-driver translateY (not observable in Jest); here we pin the static layout wiring:
+    // the toast floats one gap above the panel, and the pill's base is the same line (the lift then stacks it above the toast).
+    const bottomOf = (testID: string): number => Number(StyleSheet.flatten(screen.getByTestId(testID).props.style).bottom);
     await press('row-A1');
-    expect(bottom()).toBeGreaterThan(bare);
+    expect(bottomOf('toast')).toBe(bottomOf('waiting-pill-anchor'));
   });
 
   it('G6: a valid stored anchor is handed to the native list on mount', async () => {

@@ -1,25 +1,53 @@
 // "◷ Waiting · N ↓": shows when the focused list has Waiting rows and their header is off screen; tap jumps to them.
 import { SymbolView } from 'expo-symbols';
-import type { ReactElement } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState, type ReactElement } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, Text } from 'react-native';
 import { MIN_TARGET, radii, useTheme } from '../../ui/theme';
+import { ENTER_MS, EXIT_MS, usePresence, useReduceMotion } from '../../ui/usePresence';
 
-/** `bottom` is measured from the screen root's bottom edge; the screen raises it when a toast shows. */
-export function WaitingPill(props: { count: number; bottom: number; onPress(): void }): ReactElement {
+/**
+ * `bottom` is measured from the screen root's bottom edge. `lift` is how far the pill rides up while a toast shows;
+ * it animates as translateY (native driver can't animate `bottom`). `visible` false fades it out, then unmounts.
+ */
+export function WaitingPill(props: { count: number; visible: boolean; bottom: number; lift: number; onPress(): void }): ReactElement | null {
   const { t } = useTheme();
+  const reduceMotion = useReduceMotion();
+  const { mounted, progress } = usePresence(props.visible);
+  const [shift] = useState(() => new Animated.Value(0));
+  // Keep the last count on screen while fading out (the screen's count is 0 by then).
+  const [lastCount, setLastCount] = useState(props.count);
+  if (props.visible && props.count !== lastCount) setLastCount(props.count);
+  useEffect(() => {
+    if (reduceMotion) {
+      shift.setValue(-props.lift); // jump, don't travel: the pill must still clear the toast
+      return;
+    }
+    const anim = Animated.timing(shift, {
+      toValue: -props.lift,
+      duration: props.lift > 0 ? ENTER_MS : EXIT_MS,
+      easing: props.lift > 0 ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
+      useNativeDriver: true,
+    });
+    anim.start();
+    return () => anim.stop();
+  }, [props.lift, reduceMotion, shift]);
+  if (!mounted) return null;
   return (
-    <View testID="waiting-pill-anchor" pointerEvents="box-none" style={[styles.wrap, { bottom: props.bottom }]}>
+    <Animated.View
+      testID="waiting-pill-anchor"
+      pointerEvents="box-none"
+      style={[styles.wrap, { bottom: props.bottom, opacity: progress, transform: [{ translateY: shift }] }]}>
       <Pressable
         testID="waiting-pill"
         accessibilityRole="button"
-        accessibilityLabel={`${props.count} waiting below. Jump to Waiting`}
+        accessibilityLabel={`${lastCount} waiting below. Jump to Waiting`}
         onPress={props.onPress}
         style={[styles.pill, { borderColor: t.later, backgroundColor: t.raised }]}>
         <SymbolView name="clock" tintColor={t.later} size={18} />
-        <Text style={[styles.text, { color: t.later }]}>{`Waiting · ${props.count}`}</Text>
+        <Text style={[styles.text, { color: t.later }]}>{`Waiting · ${lastCount}`}</Text>
         <SymbolView name="arrow.down" tintColor={t.later} size={16} />
       </Pressable>
-    </View>
+    </Animated.View>
   );
 }
 

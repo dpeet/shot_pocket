@@ -259,3 +259,8 @@ describe('resets (A15, A19)', () => {
     expect(undone.itemsById[addedId as string]).toBeDefined();
   });
 });
+
+test('the Reset section has no explanatory caption about asking first or Undo', async () => {
+  await mount();
+  expect(screen.queryByText(/Whole-event actions ask first/)).toBeNull();
+});

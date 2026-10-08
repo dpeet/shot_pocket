@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Dimensions } from 'react-native';
 
 import { TINY_POSE_IDS } from '../../../domain/__fixtures__/domainFixtures';
@@ -63,7 +63,7 @@ describe('pose viewer', () => {
     expect(screen.getByTestId('viewer-check').props.accessibilityLabel).toBe('Used. Tap to unmark');
     await fireEvent.press(screen.getByTestId('toast-undo'));
     expect(store.getSnapshot().event.usedPoseIds.has(A)).toBe(false);
-    expect(screen.queryByTestId('toast')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('toast')).toBeNull()); // after the exit fade
     expect(screen.getByTestId('viewer-check').props.accessibilityLabel).toBe('Mark used');
   });
 

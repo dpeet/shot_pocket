@@ -271,7 +271,6 @@ export default function EventScreen(): ReactElement {
                 <Text style={[styles.resetLabel, { color: t.danger }]}>Reset checklist to original</Text>
               </Pressable>
             </Card>
-            <Caption t={t}>Whole-event actions ask first. Single shots never do — they use Undo.</Caption>
           </Section>
         </View>
       </ScrollView>

@@ -28,14 +28,13 @@ import { useDocs, useDocsStore } from '../../src/storage/useDocs';
 import { ErrorBanner } from '../../src/ui/ErrorBanner';
 import { ScreenHeader } from '../../src/ui/ScreenHeader';
 import { MIN_TARGET, radii, space, useTheme } from '../../src/ui/theme';
+import { stackOffsets } from '../../src/ui/toastLayout';
 import { UndoToast, useUndoToast } from '../../src/ui/UndoToast';
 
 // The canvas shows the short event name; the event doc carries only the long one.
 const EVENT_SHORT_NAME = 'the couple';
 // Measured panel height is the toast's anchor; this is the canvas value (8 + 60 switcher + 6 + 44 + 6) until onLayout reports.
 const DEFAULT_PANEL_HEIGHT = 124;
-const PILL_GAP = 8;
-const TOAST_AND_GAP = 54; // toast 52 + 2: the pill rides above a visible toast (canvas 186 vs 132)
 
 const isSeedListId = (listId: string): boolean => /^[A-Z]+$/.test(listId);
 
@@ -78,6 +77,7 @@ export default function ChecklistScreen(): ReactElement {
   const listRef = useRef<ChecklistListHandle>(null);
 
   const [panelHeight, setPanelHeight] = useState(DEFAULT_PANEL_HEIGHT);
+  const offsets = stackOffsets(panelHeight);
   const [waitingHeaderVisible, setWaitingHeaderVisible] = useState(false);
   const [reorderActive, setReorderActive] = useState(false);
   const [itemSheet, setItemSheet] = useState<{ open: boolean; itemId: string | null }>({ open: false, itemId: null });
@@ -253,14 +253,14 @@ export default function ChecklistScreen(): ReactElement {
         )}
       </View>
 
-      {showPill ? (
-        <WaitingPill
-          count={waitingCount}
-          bottom={panelHeight + (toast.toast === null ? PILL_GAP : TOAST_AND_GAP + PILL_GAP)}
-          onPress={() => listRef.current?.jumpToWaiting()}
-        />
-      ) : null}
-      <UndoToast toast={toast.toast} onDismiss={clearToast} bottom={panelHeight} />
+      <WaitingPill
+        count={waitingCount}
+        visible={showPill}
+        bottom={offsets.pillBottom}
+        lift={toast.toast === null ? 0 : offsets.pillLift}
+        onPress={() => listRef.current?.jumpToWaiting()}
+      />
+      <UndoToast toast={toast.toast} onDismiss={clearToast} bottom={offsets.toastBottom} />
 
       <ItemEditSheet
         visible={itemSheet.open && (itemSheet.itemId === null || editingItem !== null)}

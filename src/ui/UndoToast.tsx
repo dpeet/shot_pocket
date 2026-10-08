@@ -1,7 +1,11 @@
 // One Undo toast per screen instance; a new `show` replaces the current one and restarts the 5 s timer.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text } from 'react-native';
 import { MIN_TARGET, radii, type as typeScale, useTheme } from './theme';
+import { TOAST_HEIGHT } from './toastLayout';
+import { EXIT_MS, usePresence, useReduceMotion } from './usePresence';
+
+export { EXIT_MS };
 
 export type ToastSpec = { text: string; onUndo?: () => void };
 export type ActiveToast = ToastSpec & { key: number };
@@ -46,15 +50,32 @@ export function useUndoToast(ms: number = TOAST_MS): { toast: ActiveToast | null
 export function UndoToast(props: { toast: ActiveToast | null; onDismiss(): void; bottom: number }): ReactElement | null {
   const { t } = useTheme();
   const { toast, onDismiss, bottom } = props;
-  if (toast === null) return null;
-  const { onUndo } = toast;
+  const reduceMotion = useReduceMotion();
+  const { mounted, progress } = usePresence(toast !== null);
+  // Keep the last toast's content on screen while it fades out.
+  const [lastToast, setLastToast] = useState<ActiveToast | null>(toast);
+  if (toast !== null && toast !== lastToast) setLastToast(toast);
+  const shown = toast ?? lastToast;
+  if (!mounted || shown === null) return null;
+  const { onUndo } = shown;
   return (
-    <View
-      key={toast.key}
+    <Animated.View
+      key={shown.key}
       testID="toast"
       accessibilityLiveRegion="polite"
-      style={[styles.toast, { bottom, backgroundColor: t.raised, borderColor: t.line }]}>
-      <Text style={[styles.text, { color: t.text }]}>{toast.text}</Text>
+      pointerEvents={toast === null ? 'none' : 'auto'}
+      style={[
+        styles.toast,
+        {
+          bottom,
+          backgroundColor: t.raised,
+          borderColor: t.line,
+          opacity: progress,
+          // Reduce Motion: opacity only, no travel.
+          transform: reduceMotion ? [] : [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }],
+        },
+      ]}>
+      <Text style={[styles.text, { color: t.text }]}>{shown.text}</Text>
       {onUndo ? (
         <Pressable
           testID="toast-undo"
@@ -68,7 +89,7 @@ export function UndoToast(props: { toast: ActiveToast | null; onDismiss(): void;
           <Text style={[styles.undoText, { color: t.accentText }]}>Undo</Text>
         </Pressable>
       ) : null}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -77,7 +98,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 16,
     right: 16,
-    minHeight: 52,
+    minHeight: TOAST_HEIGHT,
     borderRadius: radii.card,
     borderWidth: 1,
     flexDirection: 'row',
