@@ -1,0 +1,140 @@
+# Phase 0 spike for the custom checklist list (docs/todo/custom-checklist-list.md 0.4): can a long-press drag and a swipe share one row?
+# Run on a Release build after `mac.sh reset-app` + build. It selects Custom itself (the toggle is on the Event screen) and starts from a reset checklist.
+# Rows on list C are 65 pt apart (64 + 1 px separator) from y 227 (C1) on an iPhone 18 Pro (402 x 874 pt), read from a hierarchy dump:
+# C1 259, C2 324, C3 389, C4 454, C5 519, C6 584, C7 649 (centres, pt) = 29%, 37%, 44%, 52%, 59%, 67%, 74% of the height.
+# `spike-executions` ("exec:N") counts Later/Restore runs, because setStatus is idempotent and cannot show a double execution.
+# NOT expressible in Maestro (one touch cannot change direction): a swipe that crosses the full threshold and comes back before release, and a long
+# press with a 10 pt sideways wobble. Both were driven with the iOS simulator tool's touch_path and are recorded in the todo at 0.4.
+appId: com.devonpeet.shotpocket
+---
+- launchApp
+- runFlow: subflows/dismiss-name-prompt.yaml
+- tapOn: "Poses, tab.*"
+- extendedWaitUntil:
+    visible:
+      id: screen-poses
+    timeout: 20000
+# setup: reset the checklist, then choose the Custom list
+- tapOn: {id: btn-gear}
+- scrollUntilVisible: {element: {id: btn-reset-checklist}}
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}
+- tapOn: {id: btn-reset-checklist}
+- extendedWaitUntil: {visible: "Reset checklist to original?", timeout: 3000}
+- tapOn: "Reset checklist"
+- scrollUntilVisible: {element: {id: checklist-list-custom}}
+- tapOn: {id: checklist-list-custom}
+- takeScreenshot: spike-00-toggle
+- tapOn: "Back"
+- tapOn: "Checklist, tab.*"
+- tapOn: {id: switcher-all, optional: true}
+- tapOn: {id: overview-card-C}
+- extendedWaitUntil: {visible: {id: spike-executions, text: "exec:0"}, timeout: 10000}
+# 1. tap toggles
+- tapOn: {id: row-C1}
+- assertVisible: "C1 done"
+- tapOn: {id: row-C1}
+- assertVisible: "C1 reopened"
+- takeScreenshot: spike-01-tap
+# 2. a partial swipe right (110 pt) reveals Later and does not toggle the row (the press iOS emits at the end of a swipe is ignored)
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}
+- swipe:
+    start: "10%, 37%"
+    end: "38%, 37%"
+    duration: 300
+- assertVisible: {id: drawer-later-C2}
+- assertNotVisible: "C2 done"
+- assertVisible: {id: spike-executions, text: "exec:0"}
+- takeScreenshot: spike-02-partial-right
+- tapOn: {id: row-C2}   # a tap on an open row closes it instead of toggling
+- assertNotVisible: {id: drawer-later-C2}
+- assertNotVisible: "C2 done"
+# 3. a long swipe right (310 pt) executes Later exactly once; Undo brings the row back
+- swipe:
+    start: "5%, 44%"
+    end: "90%, 44%"
+    duration: 300
+- assertVisible: "C3 moved to Waiting"
+- assertVisible: {id: spike-executions, text: "exec:1"}
+- takeScreenshot: spike-03-full-right
+- tapOn: {id: toast-undo}
+- assertVisible:
+    id: row-C3
+    below: {id: row-C2}
+- assertVisible:
+    id: row-C3
+    above: {id: row-C4}
+- assertVisible: {id: spike-executions, text: "exec:1"}
+# 4. a partial swipe left reveals Edit and Delete; a full swipe left deletes nothing
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}
+- swipe:
+    start: "90%, 52%"
+    end: "55%, 52%"
+    duration: 300
+- assertVisible: "Edit"
+- assertVisible: "Delete"
+- takeScreenshot: spike-04-partial-left
+- tapOn: {id: row-C4}
+- swipe:
+    start: "95%, 59%"
+    end: "5%, 59%"
+    duration: 300
+- assertNotVisible: "Deleted.*"
+- assertVisible: {id: row-C5}
+- assertVisible: {id: spike-executions, text: "exec:1"}
+- takeScreenshot: spike-05-full-left
+- tapOn: {id: row-C5}
+- assertNotVisible: "Delete"
+# 5. the 6000 ms coordinate drag reorders (C7 onto C6's slot) and fires "Moved C7"
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}
+- swipe:
+    start: "50%, 74%"
+    end: "50%, 66%"
+    duration: 6000
+- assertVisible: "Moved C7"
+- assertVisible:
+    id: row-C7
+    above: {id: row-C6}
+- assertNotVisible: {id: drawer-later-C7}
+- takeScreenshot: spike-06-drag
+# 6. Later then Restore (issue #66), then a drag lands where dropped. Restore runs from the Waiting footer.
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}
+- swipe:
+    start: "5%, 59%"
+    end: "90%, 59%"
+    duration: 300
+- assertVisible: "C5 moved to Waiting"
+- assertVisible: {id: spike-executions, text: "exec:2"}
+- scrollUntilVisible:
+    element: {id: waiting-header}
+    direction: DOWN
+- scrollUntilVisible:
+    element: {id: row-C5}
+    direction: DOWN
+    centerElement: true
+- takeScreenshot: spike-07-waiting
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}
+- swipe:
+    from: {id: row-C5}
+    direction: RIGHT
+    duration: 300
+- assertVisible: "C5 restored"
+- assertVisible: {id: spike-executions, text: "exec:3"}
+- scrollUntilVisible:
+    element: {id: row-C1}
+    direction: UP
+- assertVisible:
+    id: row-C5
+    below: {id: row-C4}
+- assertVisible:
+    id: row-C5
+    above: {id: row-C7}
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}
+- swipe:
+    start: "50%, 37%"
+    end: "50%, 29%"
+    duration: 6000
+- assertVisible: "Moved C2"
+- assertVisible:
+    id: row-C2
+    above: {id: row-C1}
+- takeScreenshot: spike-08-drag-after-restore

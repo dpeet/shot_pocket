@@ -1,6 +1,6 @@
 // SPIKE (docs/todo/custom-checklist-list.md Phase 0): a React Native checklist list on gesture-handler + reorderable-list, rendered only when
 // the Event-screen toggle says Custom. It exists to settle whether a long-press drag and a swipe can share one row; plain coloured drawers, no final look.
-import { useCallback, useImperativeHandle, useMemo, useRef, useState, type ReactElement, type ReactNode, type Ref } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactElement, type ReactNode, type Ref } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
@@ -29,7 +29,7 @@ const LIST_PAN_AFTER_MS = 450;
 // iOS emits a press when a swipe ends, so a press this soon after a drag started is the swipe's, not a tap (learnX uses 500 ms after release).
 const TAP_GUARD_MS = 800;
 // Experiment switches (temporary).
-const USE_OBSERVER = false;
+const USE_OBSERVER = true;
 
 /** Mounts content only for the accessibility tree while the drawer is actually pulled out, so a closed drawer's labels are not reachable. */
 function Drawer(props: { translation: SharedValue<number>; side: 'leading' | 'trailing'; children: ReactNode; style: object }): ReactElement {
@@ -75,21 +75,26 @@ function SpikeRow(props: {
   const done = item.status === 'done';
   const shortId = displayId(item);
 
-  // Executes a full leading swipe from the finger's translation at release, decided on JS from the observer pan below.
-  const onRelease = useCallback(
-    (translationX: number) => {
-      if (swipeOutcome(translationX, width) !== 'full') return;
-      if (section === 'waiting') handlers.onRestore(item);
-      else handlers.onLater(item);
-      swipe?.close();
-    },
-    [handlers, item, section, width, swipe],
-  );
+  // The release callback and the observer pan must keep one identity for the life of the row: the observer is a relation prop of the swipeable,
+  // so a new one rebuilds the swipeable's pan and kills a swipe in progress. The latest props reach it through this ref.
+  const latest = useRef({ handlers, item, section, width, swipe });
+  useEffect(() => {
+    latest.current = { handlers, item, section, width, swipe };
+  });
+  // Executes a full leading swipe from the finger's translation at release (the swipeable's own callbacks carry only a direction).
+  const onRelease = useCallback((translationX: number) => {
+    const current = latest.current;
+    if (swipeOutcome(translationX, current.width) !== 'full') return;
+    if (current.section === 'waiting') current.handlers.onRestore(current.item);
+    else current.handlers.onLater(current.item);
+    current.swipe?.close();
+  }, []);
   // The swipeable offers only a direction when it opens, not where the finger let go, so a second pan watches the same touch.
   const releaseObserver = useMemo(
     () =>
       Gesture.Pan()
         .activeOffsetX([-10, 10])
+        // eslint-disable-next-line react-hooks/refs -- `onRelease` reads the ref when it runs on release, never during render.
         .onEnd((event) => {
           if (!drawerOpen.get()) scheduleOnRN(onRelease, event.translationX);
         }),
