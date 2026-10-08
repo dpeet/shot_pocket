@@ -5,7 +5,7 @@
 # ///
 """Tag the bundled pose pack through the DGX vision endpoint: pack/manifest.json -> pack/tags.json.
 
-Contract: docs/todo/wedding-shot-companion-plan.md, "Tags"; decisions in docs/todo/chunks/C2-plan.md (D17-D19).
+Contract: docs/todo/wedding-shot-companion-plan.md, "Tags"; decisions in docs/complete/pose-pack-pipeline-2026-10.md (C2 D17-D19).
     uv run scripts/pack_tag.py [--pack DIR] [--url URL] [--retag] [--only ID] [--init]
 
 Exit codes: 0 all requested ids tagged or skipped; 1 some ids failed; 2 usage error, missing manifest or

@@ -1,6 +1,6 @@
 // The auto-sync loop: debounced push, pull on start / foreground / every 12 s, single flight, merge via applyRemote.
 // Framework-free (no React, no React Native) so fake-timer tests and the two-phone test run in the node Jest environment (D2).
-// Rules and decisions D3 (ahead check), D4 (background flush), D5 (pause on 401/4xx): docs/todo/chunks/C4-C5-plan.md.
+// Rules and decisions D3 (ahead check), D4 (background flush), D5 (pause on 401/4xx): docs/todo/wedding-shot-companion-plan.md "Client engine rules".
 import { changedKeys } from '../domain/crdt';
 import type { SyncState } from '../domain/types';
 import { DEVICE_ID_KEY, type DocsSnapshot, type DocsStore } from '../storage/docsStore';

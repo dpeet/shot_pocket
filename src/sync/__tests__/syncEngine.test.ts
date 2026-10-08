@@ -1,5 +1,5 @@
 /** @jest-environment node */
-// Engine rules from docs/todo/chunks/C4-C5-plan.md "Engine rules" and the P14 test list. No network, no React:
+// Engine rules from docs/todo/wedding-shot-companion-plan.md "Client engine rules" and the P14 test list. No network, no React:
 // a fake RelayClient hands out deferred promises, so each test decides when and how a request settles.
 import { changedKeys } from '../../domain/crdt';
 import { steppingClock } from '../../domain/__fixtures__/domainFixtures';
