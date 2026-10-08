@@ -1,5 +1,4 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
-import Constants from 'expo-constants';
 import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { ActionSheetIOS } from 'react-native';
@@ -13,8 +12,8 @@ import { getDefaultSyncStatus } from '../../../sync/syncStatus';
 // jest-expo reports the light colour scheme, so the screen renders the light tokens.
 import { lightTokens } from '../../../ui/theme';
 import { getDefaultChecklistListModeStore } from '../../../storage/checklistListMode';
-import { appBuildLabel } from '../eventModel';
 
+jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '0.0.3', ios: { buildNumber: '3' } } } }));
 jest.mock('../../../pack', () => jest.requireActual('../../poses/__fixtures__/fixturePack'));
 // The default sync status opens the sqlite kv; swap it for memory so the test is hermetic (C2 S4).
 jest.mock('../../../storage/kv', () => {
@@ -110,7 +109,8 @@ describe('Event card, sync and phone rows', () => {
     expect(text('event-pack')).toBe('4 poses · 3 tagged');
     expect(text('event-pack-built')).toMatch(/^Oct \d{1,2}, 2026 · \d{1,2}:\d{2} (AM|PM)$/);
     expect(text('event-saving')).toBe('OK');
-    expect(text('event-app-build')).toBe(appBuildLabel(Constants.expoConfig?.version, Constants.expoConfig?.ios?.buildNumber));
+    // The mocked config carries a build number on purpose: the row must show the bare version (versioning, Devon 2026-10-08).
+    expect(text('event-app-build')).toBe('0.0.3');
   });
 
   it('D22: Saving reads Failing and lists each failure after a write fails', async () => {

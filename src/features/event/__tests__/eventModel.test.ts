@@ -136,6 +136,7 @@ describe('appBuildLabel', () => {
   it('joins version and build number, with the dash when unknown', () => {
     expect(appBuildLabel('1.0.0', '2')).toBe('1.0.0 (2)');
     expect(appBuildLabel('1.0.0')).toBe('1.0.0');
+    expect(appBuildLabel('0.0.3', undefined)).toBe('0.0.3');
     expect(appBuildLabel()).toBe('—');
     expect(appBuildLabel('', '2')).toBe('—');
   });

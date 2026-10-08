@@ -122,7 +122,8 @@ export default function EventScreen(): ReactElement {
   const stats = packStats(pack, posesDoc);
   const ownName = event.deviceNames[deviceId]?.trim() ?? '';
   const named = ownName !== '';
-  const appBuild = appBuildLabel(Constants.expoConfig?.version, Constants.expoConfig?.ios?.buildNumber);
+  // Version only: expo.version is the visible counter (0.0.N), and showing ios.buildNumber too would be a second, confusing number.
+  const appBuild = appBuildLabel(Constants.expoConfig?.version);
 
   // null = not editing, so the field shows the stored name and a remote or undo change shows through.
   const [draft, setDraft] = useState<string | null>(null);
