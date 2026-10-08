@@ -112,7 +112,8 @@ export function CustomChecklistList(props: {
     scheduleOnRN(onDragStartJs);
   }, [onDragStartJs]);
 
-  // Vertical-only list pan (todo 1.x tuning, Devon D7): see the todo's 0.4/1.x notes for what each knob did.
+  // Vertical-only list pan (tuning round 2, todo 0.4): the default pan failed when a held finger drifted 10 pt before the long press fired;
+  // with these offsets a 10 pt wobble still drags (15 pt scrolls), because a horizontal drift under 20 pt no longer fails the pan.
   const listPan = useMemo(() => Gesture.Pan().activateAfterLongPress(LIST_PAN_AFTER_MS).activeOffsetY([-10, 10]).failOffsetX([-20, 20]), []);
 
   if (visible.length === 0 && waitingCount === 0) {
