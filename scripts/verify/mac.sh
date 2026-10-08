@@ -190,6 +190,9 @@ cmd_flow() {
   mkdir -p "$SHOTS_DIR" "$LOGS_DIR"
   remote "rm -rf $(q "$rdir") && mkdir -p $(q "$rdir")"
   scp -q "$flow" "$MAC_HOST:$rdir/flow.yaml"
+  # runFlow paths resolve relative to flow.yaml, so shared subflows must sit beside it.
+  local subdir; subdir="$(dirname "$flow")/subflows"
+  if [ -d "$subdir" ]; then scp -qr "$subdir" "$MAC_HOST:$rdir/"; fi
   local logf="$LOGS_DIR/flow-$name.log" rc=0
   log "running maestro flow $flow on $udid; log: $logf"
   # takeScreenshot paths resolve relative to the working directory, so run from rdir and pull every PNG back.
