@@ -26,6 +26,8 @@ import type { ItemRowHandlers } from './ItemRow';
 // movement in the first moments is the swipeable's alone.
 const LONG_PRESS_MS = 400;
 const LIST_PAN_AFTER_MS = 450;
+// Experiment switches (temporary).
+const USE_OBSERVER = false;
 
 /** Mounts content only for the accessibility tree while the drawer is actually pulled out, so a closed drawer's labels are not reachable. */
 function Drawer(props: { translation: SharedValue<number>; side: 'leading' | 'trailing'; children: ReactNode; style: object }): ReactElement {
@@ -42,6 +44,10 @@ function Drawer(props: { translation: SharedValue<number>; side: 'leading' | 'tr
       {props.children}
     </View>
   );
+}
+
+function ObserverWrap(props: { gesture: ReturnType<typeof Gesture.Pan> | null; children: ReactElement }): ReactElement {
+  return props.gesture === null ? props.children : <GestureDetector gesture={props.gesture}>{props.children}</GestureDetector>;
 }
 
 function SpikeRow(props: {
@@ -84,7 +90,7 @@ function SpikeRow(props: {
 
   return (
     <View style={[styles.row, { borderBottomColor: t.hairline }]}>
-      <GestureDetector gesture={releaseObserver}>
+      <ObserverWrap gesture={USE_OBSERVER ? releaseObserver : null}>
         <View>
           <ReanimatedSwipeable
             ref={setSwipe}
@@ -93,7 +99,7 @@ function SpikeRow(props: {
             friction={1}
             onSwipeableOpen={() => drawerOpen.set(true)}
             onSwipeableClose={() => drawerOpen.set(false)}
-            simultaneousWithExternalGesture={releaseObserver}
+            simultaneousWithExternalGesture={USE_OBSERVER ? releaseObserver : undefined}
             renderLeftActions={(_progress, translation) => (
               <Drawer translation={translation} side="leading" style={[styles.leadingDrawer, { backgroundColor: t.later }]}>
                 <Pressable
@@ -154,7 +160,7 @@ function SpikeRow(props: {
             </Pressable>
           </ReanimatedSwipeable>
         </View>
-      </GestureDetector>
+      </ObserverWrap>
     </View>
   );
 }
