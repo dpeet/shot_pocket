@@ -79,7 +79,8 @@ function Drawer(props: {
   );
 }
 
-function Symbol(props: { name: string; color: string; size: number }): ReactElement {
+// Not named `Symbol`: that would shadow the global the compiled module code calls (`Symbol.iterator`), and Release crashed with "undefined is not a function".
+function Glyph(props: { name: string; color: string; size: number }): ReactElement {
   return <SymbolView name={props.name as never} tintColor={props.color} size={props.size} />;
 }
 
@@ -87,14 +88,14 @@ function StatusMark({ item, t }: { item: ItemView; t: Tokens }): ReactElement {
   if (item.status === 'done') {
     return (
       <View style={[styles.mark, { backgroundColor: t.accent }]}>
-        <Symbol name="checkmark" color={t.accentInk} size={15} />
+        <Glyph name="checkmark" color={t.accentInk} size={15} />
       </View>
     );
   }
   const ring = item.status === 'later' ? t.later : t.ringIdle;
   return (
     <View style={[styles.mark, styles.ring, { borderColor: ring, backgroundColor: t.bg }]}>
-      {item.status === 'later' ? <Symbol name="clock" color={t.later} size={15} /> : null}
+      {item.status === 'later' ? <Glyph name="clock" color={t.later} size={15} /> : null}
     </View>
   );
 }
@@ -220,7 +221,7 @@ export function CustomItemRow(props: {
               accessibilityLabel={section === 'waiting' ? 'Restore' : 'Later'}
               onPress={closeAfter(() => (section === 'waiting' ? handlers.onRestore(item) : handlers.onLater(item)))}
               style={styles.leadingButton}>
-              <Symbol name={section === 'waiting' ? 'arrow.uturn.backward' : 'clock'} color={t.laterInk} size={18} />
+              <Glyph name={section === 'waiting' ? 'arrow.uturn.backward' : 'clock'} color={t.laterInk} size={18} />
               <Text style={[styles.leadingLabel, { color: t.laterInk }]}>{section === 'waiting' ? 'Restore' : 'Later'}</Text>
             </Pressable>
           </Drawer>
@@ -233,7 +234,7 @@ export function CustomItemRow(props: {
               accessibilityLabel="Edit"
               onPress={closeAfter(() => handlers.onEdit(item))}
               style={[styles.trailingColumn, { backgroundColor: t.editFill }]}>
-              <Symbol name="pencil" color={t.editInk} size={20} />
+              <Glyph name="pencil" color={t.editInk} size={20} />
               <Text style={[styles.trailingLabel, { color: t.editInk }]}>Edit</Text>
             </Pressable>
             <Pressable
@@ -242,7 +243,7 @@ export function CustomItemRow(props: {
               accessibilityLabel="Delete"
               onPress={closeAfter(() => handlers.onDelete(item))}
               style={[styles.trailingColumn, { backgroundColor: t.danger }]}>
-              <Symbol name="trash" color={t.dangerInk} size={20} />
+              <Glyph name="trash" color={t.dangerInk} size={20} />
               <Text style={[styles.trailingLabel, { color: t.dangerInk }]}>Delete</Text>
             </Pressable>
           </Drawer>
