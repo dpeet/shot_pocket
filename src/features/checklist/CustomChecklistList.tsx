@@ -75,6 +75,7 @@ function SpikeRow(props: {
   const lastDragStart = useRef(0);
   const onDragStart = useCallback(() => {
     lastDragStart.current = Date.now();
+    traceSink?.('drag');
   }, []);
   const done = item.status === 'done';
   const shortId = displayId(item);
@@ -88,6 +89,7 @@ function SpikeRow(props: {
   // The swipeable's open callbacks carry only a direction, not where the finger let go, so a leading swipe is judged here: onSwipeableWillOpen
   // fires at release, and the drawer's translation shared value still sits near the release point (the spring has just started).
   const onWillOpen = useCallback((direction: SwipeDirection) => {
+    traceSink?.(`will ${direction}`);
     if (direction !== SwipeDirection.RIGHT) return;
     const current = latest.current;
     const released = current.translation?.get() ?? 0;
