@@ -15,7 +15,7 @@ appId: com.devonpeet.shotpocket
     text: "Checklist"
 - assertVisible:
     id: checklist-subtitle
-    text: "the couple · 0/45 done"
+    text: "0/45 done · the couple"
 - assertVisible:
     id: overview-hint
 - assertNotVisible:

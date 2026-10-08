@@ -70,7 +70,7 @@ appId: com.devonpeet.shotpocket
 - tapOn: {id: sheet-save}
 - assertVisible: "Added C45 reset probe"
 - tapOn: {id: switcher-all}
-- assertVisible: {id: checklist-subtitle, text: "the couple · 1/46 done"}
+- assertVisible: {id: checklist-subtitle, text: "1/46 done · the couple"}
 - takeScreenshot: c45-05-checklist-before-reset
 # 6. reset checklist: Cancel changes nothing, confirm resets, Undo brings both back
 - tapOn: {id: btn-gear}

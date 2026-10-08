@@ -60,7 +60,7 @@ describe('overview and focus', () => {
   it('first visit shows four cards, the hint and no switcher; the subtitle counts all lists', async () => {
     await mount();
     expect(screen.getByTestId('checklist-title')).toHaveTextContent('Checklist');
-    expect(screen.getByTestId('checklist-subtitle')).toHaveTextContent('the couple · 0/45 done');
+    expect(screen.getByTestId('checklist-subtitle')).toHaveTextContent('0/45 done · the couple');
     expect(screen.getByTestId('overview-hint')).toBeTruthy();
     expect(screen.queryByTestId('switcher-all')).toBeNull();
     for (const id of ['A', 'B', 'C', 'X']) expect(screen.getByTestId(`overview-card-${id}`)).toBeTruthy();

@@ -181,7 +181,7 @@ export default function ChecklistScreen(): ReactElement {
 
   // --- header ---
   let title = 'Checklist';
-  let subtitle = `${EVENT_SHORT_NAME} · ${event.done}/${event.total} done`;
+  let subtitle = `${event.done}/${event.total} done · ${EVENT_SHORT_NAME}`;
   if (focusedList !== null) {
     const seed = isSeedListId(focusedList.id);
     title = seed ? `List ${focusedList.id}` : focusedList.title;

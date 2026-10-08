@@ -82,7 +82,7 @@ System font (SF Pro) only; dark is the designed default and follows iOS appearan
 - **Type scale (SF Pro, points; Dynamic Type up to xxxLarge):** large title 34/700 · viewer cue 20/500 · primary button 19/700 · row label 17/600 · body and chip 15/500–600 · meta and tag 13/500 · tab label 11/600.
 - **Spacing and radii:** spacing 4 · 8 · 12 · 16 · 20 · 24 · 32; screen gutter 16 (lists 20); pose grid 3 columns, 6 gap, 12 gutter, 3:4 tiles; radii chip 22, tile 10, input and segment 12, card 14, primary button 16, sheet 14 top.
 - **Touch:** pressed state is one step lighter (surface to raised) for 120 ms; selected chip or segment is gold fill with ink text, unselected is bg fill with a 1 px line border.
-- **Poses count line:** "N of M unused · the couple", with "· shuffled" appended while a shuffle is active.
+- **Header count lines (count first, x/y; Devon chose this on 2026-10-08, D1):** Poses "N/M unused · the couple", with "· shuffled" appended while a shuffle is active; Checklist overview "N/M done · the couple".
 - **Viewer:** 72 pt left and right edge tap zones also page (inside each page, so they don't swallow swipes); 3 pt progress bar; the viewer stays black in light mode.
 
 ## Data contracts

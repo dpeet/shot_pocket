@@ -17,7 +17,7 @@ describe('Poses tab', () => {
   it('shows every pose with the count line', async () => {
     await renderPosesApp(makeStore());
     expect(tileIds()).toEqual([A, B, C, D]);
-    expect(countLine()).toBe('4 of 4 unused · the couple');
+    expect(countLine()).toBe('4/4 unused · the couple');
   });
 
   it('chip tap filters the grid, All restores it, and a look chip combines', async () => {
@@ -73,7 +73,7 @@ describe('Poses tab', () => {
     const store = makeStore();
     store.actions.setPoseUsed(B, true);
     await renderPosesApp(store);
-    expect(countLine()).toBe('3 of 4 unused · the couple');
+    expect(countLine()).toBe('3/4 unused · the couple');
     expect(screen.getByTestId(`pose-tile-${B}`).props.accessibilityLabel).toBe('Pose 2, Details, Editorial, used');
     await fireEvent(screen.getByTestId('toggle-hide-used'), 'valueChange', true);
     expect(tileIds()).toEqual([A, C, D]);
@@ -90,7 +90,7 @@ describe('Poses tab', () => {
     random.mockRestore();
     expect(store.getSnapshot().ui.shuffleSeed).toBe(seed);
     expect(tileIds()).toEqual(seededShuffle([...TINY_POSE_IDS], seed));
-    expect(countLine()).toBe('4 of 4 unused · the couple · shuffled');
+    expect(countLine()).toBe('4/4 unused · the couple · shuffled');
   });
 
   it('keeps filter, Hide used and shuffle across a cold start on the same storage', async () => {
@@ -100,7 +100,7 @@ describe('Poses tab', () => {
     await renderPosesApp(makeStore(kv));
     expect(screen.getByTestId('chip-moment-ceremony')).toBeSelected();
     expect(screen.getByTestId('toggle-hide-used').props.value).toBe(true);
-    expect(countLine()).toBe('4 of 4 unused · the couple · shuffled');
+    expect(countLine()).toBe('4/4 unused · the couple · shuffled');
     expect(tileIds()).toEqual([C]);
   });
 

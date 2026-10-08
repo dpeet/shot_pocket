@@ -34,9 +34,9 @@ export function lookChips(looks: readonly string[], selected: string | null): Fi
   return chips;
 }
 
-/** "N of M unused · the couple", with "· shuffled" while a shuffle is active. */
+/** "N/M unused · the couple", with "· shuffled" while a shuffle is active. */
 export function countLine(unusedTotal: number, total: number, shuffled: boolean): string {
-  return `${unusedTotal} of ${total} unused · ${EVENT_SHORT_NAME}${shuffled ? ' · shuffled' : ''}`;
+  return `${unusedTotal}/${total} unused · ${EVENT_SHORT_NAME}${shuffled ? ' · shuffled' : ''}`;
 }
 
 /** A new shuffle seed is always non-zero, because 0 means "not shuffled". */
