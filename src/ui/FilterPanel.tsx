@@ -52,7 +52,7 @@ export function FilterPanel(props: {
           <View style={[styles.grabber, { backgroundColor: t.textMuted }]} />
         </Pressable>
       </View>
-      <Animated.View style={[styles.clip, height === undefined ? null : { height }]}>
+      <Animated.View testID="filter-panel-clip" style={[styles.clip, height === undefined ? null : { height }]}>
         <View
           testID="filter-panel-content"
           accessibilityElementsHidden={collapsed}
@@ -62,7 +62,9 @@ export function FilterPanel(props: {
             motion.setContentHeight(e.nativeEvent.layout.height);
             setContentHeight(e.nativeEvent.layout.height);
           }}
-          style={styles.content}>
+          // In flow only until the first measurement. After that it is absolute inside the clip, because an in-flow child of a clip squeezed to
+          // 0 or a few points can report that squeezed height, which then became the "full" height (Checklist re-expanded to a 6 pt sliver).
+          style={contentHeight === null && !collapsed ? styles.content : [styles.content, styles.measured]}>
           {props.children}
         </View>
       </Animated.View>
@@ -78,5 +80,6 @@ const styles = StyleSheet.create({
   grabberTouch: { width: 80, height: GRABBER_ROW_HEIGHT, alignItems: 'center', justifyContent: 'center' },
   grabber: { width: 36, height: 5, borderRadius: radii.chip },
   clip: { overflow: 'hidden' },
+  measured: { position: 'absolute', left: 0, right: 0, top: 0 },
   content: { paddingBottom: space.s, gap: space.s },
 });

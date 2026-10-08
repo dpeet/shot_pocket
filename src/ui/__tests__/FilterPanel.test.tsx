@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { FilterPanel } from '../FilterPanel';
 import { settleCollapsed } from '../FilterPanelMotion';
 
@@ -58,5 +58,23 @@ describe('FilterPanel', () => {
     expect(content.props.pointerEvents).toBe('none');
     expect(screen.getByTestId('fab')).toBeTruthy();
     expect(screen.getByTestId('filter-panel-grabber').props.accessibilityState).toMatchObject({ expanded: false });
+  });
+
+  it('re-expands to the full measured height after collapsing, and measures the content out of flow so the squeezed clip cannot shrink it', async () => {
+    const view = await render(panel(false));
+    const layout = (height: number) => fireEvent(screen.getByTestId('filter-panel-content'), 'layout', { nativeEvent: { layout: { height } } });
+    await act(async () => layout(68));
+    // Out of flow: a clip height of 0 or a few points must not squeeze what the content reports (Checklist showed a 6 pt sliver).
+    expect(StyleSheet.flatten(screen.getByTestId('filter-panel-content').props.style).position).toBe('absolute');
+    await view.rerender(panel(true));
+    await act(async () => {
+      jest.runAllTimers();
+    });
+    expect(StyleSheet.flatten(screen.getByTestId('filter-panel-clip').props.style).height).toBe(0);
+    await view.rerender(panel(false));
+    await act(async () => {
+      jest.runAllTimers();
+    });
+    expect(StyleSheet.flatten(screen.getByTestId('filter-panel-clip').props.style).height).toBe(68);
   });
 });
