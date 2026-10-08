@@ -4,6 +4,7 @@
 appId: com.devonpeet.shotpocket
 ---
 - launchApp
+- runFlow: subflows/dismiss-name-prompt.yaml
 - extendedWaitUntil:
     visible: {id: screen-poses}
     timeout: 60000

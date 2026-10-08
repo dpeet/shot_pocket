@@ -1,0 +1,14 @@
+# Dismiss the one-time P9 "Name this phone" prompt (D23) with Later; a no-op when no prompt shows. The prompt appears only on
+# the first launch of a fresh install (Later or Save records the flag), so call this after that launch, not after relaunches.
+# The short wait is because the prompt is raised from a mount effect and can land a moment after launchApp returns.
+appId: com.devonpeet.shotpocket
+---
+- extendedWaitUntil:
+    visible: "Name this phone"
+    timeout: 4000
+    optional: true
+- runFlow:
+    when:
+      visible: "Name this phone"
+    commands:
+      - tapOn: "Later"

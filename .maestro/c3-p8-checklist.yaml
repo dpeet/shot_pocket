@@ -3,6 +3,7 @@
 appId: com.devonpeet.shotpocket
 ---
 - launchApp
+- runFlow: subflows/dismiss-name-prompt.yaml
 - extendedWaitUntil:
     visible:
       id: screen-poses
@@ -228,11 +229,11 @@ appId: com.devonpeet.shotpocket
 # 17. cold start restore
 - stopApp
 - launchApp
+# P9 (D26) restores the last tab on cold start, so the app reopens on Checklist, not Poses.
 - extendedWaitUntil:
     visible:
-      id: screen-poses
+      id: checklist-title
     timeout: 20000
-- tapOn: "Checklist, tab.*"
 - assertVisible:
     id: checklist-title
     text: "List C"
