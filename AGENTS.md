@@ -7,7 +7,7 @@ Shot Pocket: an offline wedding pose book plus shot checklist on Devon's and Dev
 - PRD (who, what, settled product decisions, after-the-wedding options): `docs/todo/wedding-shot-companion.md`
 - Spec (architecture, data contracts, CRDT keys and HLC format, relay contract, design rules and tokens, cut line): `docs/todo/wedding-shot-companion-plan.md`
 - Open work: `docs/todo/INDEX.md` and the todos it lists.
-- What was built, where, how to verify, and why (one doc per area): `docs/complete/` — `pose-pack-pipeline`, `checklist-content`, `shared-state-crdt`, `pose-book-ui`, `checklist-ui`, `relay-sync`, `app-shell-event-screen`, `verify-harness` (each `-2026-10.md`).
+- What was built, where, how to verify, and why (one doc per area): `docs/complete/` — `pose-pack-pipeline`, `checklist-content`, `shared-state-crdt`, `pose-book-ui`, `checklist-ui`, `relay-sync`, `app-shell-event-screen`, `verify-harness`, `package-updates` (each `-2026-10.md`).
 - Phone install, review, rehearsal and fallback (Devon, by hand): `docs/MVP_Test_Runbook.md`
 - Simulator verification harness (`scripts/verify/mac.sh` + Maestro): `docs/reference/verify-harness.md`
 - Reference: `docs/reference/the couple Wedding Schedule and Shots.md` (checklist source), `docs/reference/jn-fallback-note.txt` (Apple Note fallback), `docs/research/`, design canvas v13 (approved screen spec, read with the Artifact tool): https://claude.ai/artifact/canvas-id
