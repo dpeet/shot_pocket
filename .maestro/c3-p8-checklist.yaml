@@ -1,3 +1,4 @@
+# Runs the NATIVE list (step 0 selects it); `custom-list.yaml` is the custom twin.
 # C3 P8 live check against canvas Checklist.dc.html, ChecklistEdit.dc.html and the Prototype overview (C3-plan.md "c3-p8-checklist.yaml").
 # Run after `mac.sh reset-app` + build, so the Checklist tab opens for the first time. Drag coordinates: CALIBRATE from p8-02.
 appId: com.devonpeet.shotpocket
@@ -8,6 +9,11 @@ appId: com.devonpeet.shotpocket
     visible:
       id: screen-poses
     timeout: 20000
+# 0. select the native list explicitly, so this flow does not depend on the default (it flips to Custom after acceptance) or on flow order
+- tapOn: {id: btn-gear}
+- scrollUntilVisible: {element: {id: checklist-list-native}}
+- tapOn: {id: checklist-list-native}
+- tapOn: "Back"
 - tapOn: "Checklist, tab.*"
 # 1. first visit: overview, hint, no switcher (A11)
 - assertVisible:
@@ -193,7 +199,10 @@ appId: com.devonpeet.shotpocket
 - scrollUntilVisible:
     element: {id: row-C5}
     direction: UP
-- tapOn: {id: toggle-hide-done}
+- runFlow:
+    file: subflows/toggle-setting.yaml
+    env:
+      SETTING: setting-hide-done
 - assertNotVisible: {id: row-C1}
 - assertNotVisible: {id: row-C4}
 - takeScreenshot: p8-14-hide-done
@@ -203,7 +212,10 @@ appId: com.devonpeet.shotpocket
     duration: 6000
 - assertVisible: "Moved C7"
 - takeScreenshot: p8-13-drag
-- tapOn: {id: toggle-hide-done}
+- runFlow:
+    file: subflows/toggle-setting.yaml
+    env:
+      SETTING: setting-hide-done
 - assertVisible: {id: row-C1}
 - scrollUntilVisible:
     element: {id: row-C6}

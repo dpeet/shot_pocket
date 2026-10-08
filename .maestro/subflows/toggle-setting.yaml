@@ -1,0 +1,8 @@
+# Flips one Display switch on the Event screen (setting-hide-used / setting-hide-done) and returns to the tab it was opened from.
+# Hide used and Hide done left the Poses and Checklist panels for the Event screen. Usage: runFlow: {file: subflows/toggle-setting.yaml, env: {SETTING: setting-hide-used}}
+appId: com.devonpeet.shotpocket
+---
+- tapOn: {id: btn-gear}
+- scrollUntilVisible: {element: {id: "${SETTING}"}}
+- tapOn: {id: "${SETTING}"}
+- tapOn: "Back"

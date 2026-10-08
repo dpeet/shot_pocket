@@ -32,4 +32,4 @@ Shot Pocket: an offline wedding pose book plus shot checklist on Devon's and Dev
 ## Git
 
 - Agents share `main`, so run `git status` first and stage explicit paths rather than `-A`. Push after a change passes its gates and review (Devon D1: push at chunk boundaries after review).
-- Every phone build bumps `ios.buildNumber` in `app.json`, so both phones show the same "App build".
+- Every phone build bumps the patch of `expo.version` (Friday's is 1.0.0) and `ios.buildNumber` by one in `app.json`, so both phones show the same "App build" (the Event row shows only the version, e.g. 0.0.3).

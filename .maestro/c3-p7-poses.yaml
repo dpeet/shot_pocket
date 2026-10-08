@@ -108,8 +108,10 @@ appId: com.devonpeet.shotpocket
     id: viewer-check
 - tapOn:
     id: viewer-close
-- tapOn:
-    id: toggle-hide-used
+- runFlow:
+    file: subflows/toggle-setting.yaml
+    env:
+      SETTING: setting-hide-used
 - assertVisible:
     id: poses-empty
 - assertVisible: "No unused poses here"
@@ -164,8 +166,10 @@ appId: com.devonpeet.shotpocket
     id: chip-moment-all
 # 8. used tiles dimmed, then hidden
 - takeScreenshot: p7-08-grid-used
-- tapOn:
-    id: toggle-hide-used
+- runFlow:
+    file: subflows/toggle-setting.yaml
+    env:
+      SETTING: setting-hide-used
 - takeScreenshot: p7-08-hide-used
 # 10. restart persistence (cold start reopens the viewer where it was)
 - tapOn:
