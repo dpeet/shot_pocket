@@ -215,7 +215,8 @@ appId: com.devonpeet.shotpocket
 - tapOn: {id: switcher-all}
 - assertVisible: {id: overview-card-C}
 - assertVisible: {id: switcher-all}
-- assertVisible: "Next: C5.*"
+# The card is one accessibility element ("C · …, 4/10 done, Next: C5 …"), so the match needs a leading wildcard.
+- assertVisible: ".*Next: C5.*"
 - takeScreenshot: p8-15-all
 # 16. resume without a kill (lock/unlock proxy)
 - tapOn: {id: overview-card-C}
