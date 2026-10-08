@@ -5,12 +5,14 @@ import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, type ReactElement } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useStorageHealth } from '../storage/useDocs';
+import { useStorageBannerPreview } from './storageBannerPreview';
 import { useTheme } from './theme';
 
 export function ErrorBanner(): ReactElement | null {
   const health = useStorageHealth();
   const { t } = useTheme();
-  if (health.ok) return null;
+  const preview = useStorageBannerPreview();
+  if (health.ok && !preview) return null;
   return (
     <View testID="error-banner" accessibilityRole="alert" style={[styles.card, { backgroundColor: t.dangerFill }]}>
       <SymbolView name="exclamationmark.triangle.fill" tintColor={t.dangerText} size={22} style={styles.icon} />

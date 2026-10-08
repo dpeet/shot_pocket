@@ -285,3 +285,50 @@ describe('Checklist list toggle (custom list 1.1)', () => {
     expect(getDefaultChecklistListModeStore().get()).toBe('native');
   });
 });
+
+describe('Display section (Devon 2026-10-08)', () => {
+  it('Hide used poses and Hide done shots write the UiState fields the tabs read, and show their current value', async () => {
+    const { store } = await mount();
+    expect(screen.getByTestId('setting-hide-used').props.value).toBe(false);
+    expect(screen.getByTestId('setting-hide-done').props.value).toBe(false);
+
+    await fireEvent(screen.getByTestId('setting-hide-used'), 'valueChange', true);
+    expect(store.getSnapshot().ui.hideUsed).toBe(true);
+    expect(screen.getByTestId('setting-hide-used').props.value).toBe(true);
+
+    await fireEvent(screen.getByTestId('setting-hide-done'), 'valueChange', true);
+    expect(store.getSnapshot().ui.hideDone).toBe(true);
+    expect(store.getSnapshot().ui.hideUsed).toBe(true);
+  });
+
+  it('reflects a value already stored by the tabs', async () => {
+    await mount((s) => s.updateUi({ hideDone: true }));
+    expect(screen.getByTestId('setting-hide-done').props.value).toBe(true);
+  });
+});
+
+describe('Preview storage banner (custom list 1.75)', () => {
+  it('forces the banner on without touching the real storage health, and switching off clears it', async () => {
+    const { store } = await mount();
+    expect(screen.queryByTestId('error-banner')).toBeNull();
+
+    await fireEvent(screen.getByTestId('setting-preview-banner'), 'valueChange', true);
+    expect(screen.getByTestId('error-banner')).toBeTruthy();
+    expect(screen.getByTestId('setting-preview-banner').props.value).toBe(true);
+    // The real health stays ok: Saving reads OK and no failure captions appear.
+    expect(text('event-saving')).toBe('OK');
+    expect(store.getSnapshot().health.ok).toBe(true);
+    expect(screen.queryAllByTestId('event-failure')).toHaveLength(0);
+
+    await fireEvent(screen.getByTestId('setting-preview-banner'), 'valueChange', false);
+    expect(screen.queryByTestId('error-banner')).toBeNull();
+  });
+
+  it('never persists: the docs kv is unchanged by the toggle', async () => {
+    const { kv } = await mount();
+    const before = JSON.stringify(kv.dump());
+    await fireEvent(screen.getByTestId('setting-preview-banner'), 'valueChange', true);
+    expect(JSON.stringify(kv.dump())).toBe(before);
+    await fireEvent(screen.getByTestId('setting-preview-banner'), 'valueChange', false);
+  });
+});

@@ -1,15 +1,16 @@
 import { act, render, screen } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 import { renderRouter } from 'expo-router/testing-library';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 import type { ReactTestRendererJSON } from 'react-test-renderer';
 import ChecklistScreen from '../../../app/(tabs)/checklist';
 import { tinySeed } from '../../domain/__fixtures__/domainFixtures';
 import { createDocsStore, type DocsStore } from '../../storage/docsStore';
 import { createMemoryKvStore } from '../../storage/kv';
-import { DocsProvider } from '../../storage/useDocs';
+import { DocsProvider, useStorageHealth } from '../../storage/useDocs';
 import { makeStore, renderPosesApp } from '../../features/poses/__fixtures__/renderPoses';
 import { ErrorBanner, useStorageAlertHaptic } from '../ErrorBanner';
+import { setStorageBannerPreview } from '../storageBannerPreview';
 
 jest.mock('../../pack', () => jest.requireActual('../../features/poses/__fixtures__/fixturePack'));
 jest.mock('@expo/ui/swift-ui', () => jest.requireActual('../../features/checklist/__fixtures__/swiftUiMock').swiftUi);
@@ -70,6 +71,7 @@ function rootChildIds(rootTestID: string): string[][] {
 }
 
 beforeEach(() => notify.mockClear());
+afterEach(() => act(() => setStorageBannerPreview(false)));
 
 describe('ErrorBanner visibility and copy', () => {
   it('renders nothing while storage is healthy', async () => {
@@ -98,6 +100,43 @@ describe('ErrorBanner visibility and copy', () => {
       store.actions.toggleDone('A2');
     });
     expect(screen.getByTestId('error-banner')).toBeTruthy();
+  });
+});
+
+describe('storage banner preview (1.75)', () => {
+  function Probe() {
+    return <Text testID="probe-health">{useStorageHealth().ok ? 'ok' : 'failing'}</Text>;
+  }
+
+  it('shows the banner while on without touching useStorageHealth, and hides it when off', async () => {
+    const store = makeStore();
+    await render(
+      <DocsProvider store={store}>
+        <ErrorBanner />
+        <Probe />
+      </DocsProvider>,
+    );
+    expect(screen.queryByTestId('error-banner')).toBeNull();
+    await act(async () => setStorageBannerPreview(true));
+    expect(screen.getByTestId('error-banner')).toBeTruthy();
+    expect(screen.getByTestId('probe-health').props.children).toBe('ok');
+    expect(store.getSnapshot().health.ok).toBe(true);
+    await act(async () => setStorageBannerPreview(false));
+    expect(screen.queryByTestId('error-banner')).toBeNull();
+  });
+
+  it('does not fire the Warning haptic, because the real storage is still healthy', async () => {
+    function Root() {
+      useStorageAlertHaptic();
+      return <ErrorBanner />;
+    }
+    await render(
+      <DocsProvider store={makeStore()}>
+        <Root />
+      </DocsProvider>,
+    );
+    await act(async () => setStorageBannerPreview(true));
+    expect(notify).not.toHaveBeenCalled();
   });
 });
 

@@ -2,7 +2,7 @@
 import Constants from 'expo-constants';
 import { Stack } from 'expo-router';
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
-import { ActionSheetIOS, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActionSheetIOS, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   DEVICE_NAME_MAX,
@@ -18,9 +18,10 @@ import {
 } from '../src/features/event/eventModel';
 import { getEventSeed, pack } from '../src/pack';
 import { useChecklistListMode, type ChecklistListMode } from '../src/storage/checklistListMode';
-import { useDocs } from '../src/storage/useDocs';
+import { useDocs, useUiState } from '../src/storage/useDocs';
 import { formatSyncLine, useSyncStatus } from '../src/sync/syncStatus';
 import { ErrorBanner } from '../src/ui/ErrorBanner';
+import { setStorageBannerPreview, useStorageBannerPreview } from '../src/ui/storageBannerPreview';
 import { MIN_TARGET, radii, type Tokens, useTheme } from '../src/ui/theme';
 import { UndoToast, useUndoToast } from '../src/ui/UndoToast';
 
@@ -102,12 +103,33 @@ function ListModeToggle(props: { mode: ChecklistListMode; onChange(mode: Checkli
   );
 }
 
+/** The tab screens read `hideUsed` / `hideDone` from the same UiState, so flipping one here takes effect on that tab at once. */
+function SwitchRow(props: { label: string; testID: string; value: boolean; onChange(value: boolean): void; t: Tokens; last?: boolean }): ReactElement {
+  const { t } = props;
+  return (
+    <Row label={props.label} t={t} last={props.last}>
+      <Switch
+        testID={props.testID}
+        accessibilityLabel={props.label}
+        value={props.value}
+        onValueChange={props.onChange}
+        trackColor={{ true: t.accent, false: t.line }}
+        ios_backgroundColor={t.line}
+        // RN's iOS Switch defaults to alignSelf flex-start, which overrides the row's alignItems.
+        style={styles.switch}
+      />
+    </Row>
+  );
+}
+
 export default function EventScreen(): ReactElement {
   const insets = useSafeAreaInsets();
   const { t, scheme } = useTheme();
   const { deviceId, eventId, eventDoc, posesDoc, event, health, actions } = useDocs();
   const syncStatus = useSyncStatus();
   const [listMode, setListMode] = useChecklistListMode();
+  const [ui, updateUi] = useUiState();
+  const previewBanner = useStorageBannerPreview();
   const toast = useUndoToast();
   const seed = getEventSeed(eventId);
 
@@ -300,12 +322,22 @@ export default function EventScreen(): ReactElement {
             </Card>
           </Section>
 
+          {/* Below Reset for the same reason as Experimental: a row above Reset pushes it under the fold. */}
+          <Section title="Display" t={t}>
+            <Card t={t}>
+              <SwitchRow label="Hide used poses" testID="setting-hide-used" value={ui.hideUsed} onChange={(hideUsed) => updateUi({ hideUsed })} t={t} />
+              <SwitchRow label="Hide done shots" testID="setting-hide-done" value={ui.hideDone} onChange={(hideDone) => updateUi({ hideDone })} t={t} last />
+            </Card>
+            <Caption t={t}>Applies to this phone only.</Caption>
+          </Section>
+
           {/* Below Reset, not in "On this phone", because a row there pushes the Reset rows under the fold and the Event flows tap them unscrolled. */}
           <Section title="Experimental" t={t}>
             <Card t={t}>
-              <Row label="Checklist list" t={t} last>
+              <Row label="Checklist list" t={t}>
                 <ListModeToggle mode={listMode} onChange={setListMode} t={t} />
               </Row>
+              <SwitchRow label="Preview storage banner" testID="setting-preview-banner" value={previewBanner} onChange={setStorageBannerPreview} t={t} last />
             </Card>
           </Section>
         </View>
@@ -331,6 +363,7 @@ const styles = StyleSheet.create({
   value: { fontSize: 15 },
   valueRight: { flexShrink: 1, textAlign: 'right' },
   tabular: { fontVariant: ['tabular-nums'] },
+  switch: { alignSelf: 'center' },
   nameInput: { flex: 1, minHeight: MIN_TARGET, textAlign: 'right' },
   disc: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   discLetter: { fontSize: 11, fontWeight: '700' },
