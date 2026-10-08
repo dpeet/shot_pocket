@@ -113,9 +113,10 @@ appId: com.devonpeet.shotpocket
     centerElement: true
 - takeScreenshot: spike-07-waiting
 - extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}
+# The Waiting pill covers the middle of the row, so the swipe starts at the left edge. At the end of the scroll the lone Waiting row sits at y 633 (72%).
 - swipe:
-    from: {id: row-C5}
-    direction: RIGHT
+    start: "5%, 72%"
+    end: "90%, 72%"
     duration: 300
 - assertVisible: "C5 restored"
 - assertVisible: {id: spike-executions, text: "exec:3"}
