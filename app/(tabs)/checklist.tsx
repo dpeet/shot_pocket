@@ -17,6 +17,7 @@ import {
   type Move,
 } from '../../src/features/checklist/checklistActions';
 import { ChecklistList, type ChecklistListHandle } from '../../src/features/checklist/ChecklistList';
+import { CustomChecklistList } from '../../src/features/checklist/CustomChecklistList';
 import type { ItemRowHandlers } from '../../src/features/checklist/ItemRow';
 import { ItemEditSheet, type ItemDraft } from '../../src/features/checklist/ItemEditSheet';
 import { ListEditSheet, type ListDraft } from '../../src/features/checklist/ListEditSheet';
@@ -24,6 +25,7 @@ import { ListMetaHeader, REORDER_FALLBACK } from '../../src/features/checklist/L
 import { ListSwitcher } from '../../src/features/checklist/ListSwitcher';
 import { OverviewCards } from '../../src/features/checklist/OverviewCards';
 import { WaitingPill } from '../../src/features/checklist/WaitingPill';
+import { useChecklistListMode } from '../../src/storage/checklistListMode';
 import { useDocs, useDocsStore } from '../../src/storage/useDocs';
 import { ErrorBanner } from '../../src/ui/ErrorBanner';
 import { ScreenHeader } from '../../src/ui/ScreenHeader';
@@ -74,6 +76,7 @@ export default function ChecklistScreen(): ReactElement {
   const toast = useUndoToast();
   const { clear: clearToast, show: showToast } = toast;
   const screenReader = useScreenReader();
+  const [listMode] = useChecklistListMode();
   const listRef = useRef<ChecklistListHandle>(null);
 
   const [panelHeight, setPanelHeight] = useState(DEFAULT_PANEL_HEIGHT);
@@ -219,18 +222,29 @@ export default function ChecklistScreen(): ReactElement {
       ) : (
         <View style={styles.listArea}>
           <ListMetaHeader list={focusedList} reorderActive={reorderActive} onToggleReorder={() => setReorderActive((on) => !on)} />
-          <ChecklistList
-            key={focusedList.id}
-            ref={listRef}
-            list={focusedList}
-            hideDone={ui.hideDone}
-            screenReader={screenReader}
-            storedAnchorId={ui.checklistAnchorItemId}
-            reorderActive={REORDER_FALLBACK && reorderActive}
-            handlers={handlers}
-            onAnchorChange={saveAnchor}
-            onWaitingHeaderVisible={setWaitingHeaderVisible}
-          />
+          {listMode === 'custom' ? (
+            <CustomChecklistList
+              key={focusedList.id}
+              ref={listRef}
+              list={focusedList}
+              hideDone={ui.hideDone}
+              handlers={handlers}
+              onWaitingHeaderVisible={setWaitingHeaderVisible}
+            />
+          ) : (
+            <ChecklistList
+              key={focusedList.id}
+              ref={listRef}
+              list={focusedList}
+              hideDone={ui.hideDone}
+              screenReader={screenReader}
+              storedAnchorId={ui.checklistAnchorItemId}
+              reorderActive={REORDER_FALLBACK && reorderActive}
+              handlers={handlers}
+              onAnchorChange={saveAnchor}
+              onWaitingHeaderVisible={setWaitingHeaderVisible}
+            />
+          )}
         </View>
       )}
 

@@ -57,6 +57,14 @@ export function mapMove(
   return toIndex === currentIndex ? null : { itemId, toIndex };
 }
 
+/**
+ * reorderable-list reports the dragged row's FINAL index (`to`), not SwiftUI's pre-removal destination, so a downward move
+ * adds one before reusing `mapMove`. The list data is only the visible active rows, so indices map straight onto them.
+ */
+export function mapReorder(list: ListView, visibleIds: readonly string[], from: number, to: number): Move | null {
+  return mapMove(list, visibleIds, [from], to > from ? to + 1 : to);
+}
+
 /** VoiceOver Move up / Move down (A20): one step through the visible rows; either end → null. */
 export function moveStep(list: ListView, itemId: string, dir: 'up' | 'down', hideDone: boolean): Move | null {
   const visibleIds = visibleActive(list, hideDone).map((item) => item.id);
@@ -187,4 +195,24 @@ export function switcherSegments(
 export function defaultAddListId(mode: FocusMode, event: EventView): string {
   if (mode.kind === 'list' && event.lists.some((list) => list.id === mode.listId)) return mode.listId;
   return (event.lists.find((list) => list.id === 'X') ?? event.lists[0])?.id ?? '';
+}
+
+/** Drawer widths from design canvas v13: Later/Restore 140; Edit + Delete 76 each. */
+export const LEADING_DRAWER_WIDTH = 140;
+export const TRAILING_DRAWER_WIDTH = 152;
+/** A leading swipe past this (or half the row, if wider) executes the action instead of opening the drawer. */
+const FULL_SWIPE_MIN = 200;
+
+export type SwipeOutcome = 'none' | 'open' | 'full';
+
+/**
+ * What a swipe released at `translation` (positive = rightwards, the leading edge) amounts to. The drawer opens past half
+ * its width, like ReanimatedSwipeable's own default threshold. Only the leading edge has a full swipe (Later/Restore); a
+ * trailing swipe never deletes.
+ */
+export function swipeOutcome(translation: number, rowWidth: number): SwipeOutcome {
+  if (translation > Math.max(rowWidth / 2, FULL_SWIPE_MIN)) return 'full';
+  if (translation > LEADING_DRAWER_WIDTH / 2) return 'open';
+  if (translation < -TRAILING_DRAWER_WIDTH / 2) return 'open';
+  return 'none';
 }

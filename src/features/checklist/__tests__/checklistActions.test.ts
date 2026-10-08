@@ -6,12 +6,16 @@ import {
   defaultAddListId,
   displayId,
   focusMode,
+  LEADING_DRAWER_WIDTH,
+  TRAILING_DRAWER_WIDTH,
   mapMove,
+  mapReorder,
   moveStep,
   overviewCard,
   rowAccessibilityLabel,
   rowActions,
   switcherSegments,
+  swipeOutcome,
   toastText,
   visibleActive,
 } from '../checklistActions';
@@ -285,5 +289,58 @@ describe('defaultAddListId', () => {
     expect(defaultAddListId({ kind: 'overview' }, noX)).toBe('A');
     expect(defaultAddListId({ kind: 'list', listId: 'gone' }, noX)).toBe('A');
     expect(defaultAddListId({ kind: 'overview' }, { ...event, lists: [] })).toBe('');
+  });
+});
+
+describe('mapReorder', () => {
+  const list = listOf(view(), 'C');
+  const visible = ids(list.active);
+
+  it('reorderable-list reports the final index, so moving down lands after the target and up lands before it', () => {
+    expect(mapReorder(list, visible, 0, 1)).toEqual({ itemId: 'C1', toIndex: 1 });
+    expect(mapReorder(list, visible, 4, 6)).toEqual({ itemId: 'C5', toIndex: 6 });
+    expect(mapReorder(list, visible, 2, 0)).toEqual({ itemId: 'C3', toIndex: 0 });
+    expect(mapReorder(list, visible, 6, 5)).toEqual({ itemId: 'C7', toIndex: 5 });
+  });
+
+  it('dropping on the same index changes nothing', () => {
+    expect(mapReorder(list, visible, 3, 3)).toBeNull();
+  });
+
+  it('moving to the last visible slot lands after the last row', () => {
+    expect(mapReorder(list, visible, 0, visible.length - 1)).toEqual({ itemId: 'C1', toIndex: visible.length - 1 });
+  });
+
+  it('D11: under Hide done the visible neighbour decides', () => {
+    const c = listOf(withStatus({ C1: 'done', C2: 'done' }), 'C');
+    const shown = ids(visibleActive(c, true)); // C3..C9
+    expect(mapReorder(c, shown, 2, 0)).toEqual({ itemId: 'C5', toIndex: 2 });
+    expect(mapReorder(c, shown, 0, shown.length - 1)).toEqual({ itemId: 'C3', toIndex: 8 });
+  });
+});
+
+describe('swipeOutcome', () => {
+  const width = 390;
+
+  it('a short drag either way is none', () => {
+    expect(swipeOutcome(0, width)).toBe('none');
+    expect(swipeOutcome(LEADING_DRAWER_WIDTH / 2, width)).toBe('none');
+    expect(swipeOutcome(-TRAILING_DRAWER_WIDTH / 2, width)).toBe('none');
+  });
+
+  it('past half the drawer opens it', () => {
+    expect(swipeOutcome(LEADING_DRAWER_WIDTH / 2 + 1, width)).toBe('open');
+    expect(swipeOutcome(-(TRAILING_DRAWER_WIDTH / 2 + 1), width)).toBe('open');
+  });
+
+  it('a leading swipe past max(half the row, 200 pt) is full', () => {
+    expect(swipeOutcome(200, width)).toBe('open'); // half of 390 is 195, the 200 floor is not exceeded yet
+    expect(swipeOutcome(201, width)).toBe('full');
+    expect(swipeOutcome(300, 800)).toBe('open'); // half of 800 is 400
+    expect(swipeOutcome(401, 800)).toBe('full');
+  });
+
+  it('a trailing swipe is never full', () => {
+    expect(swipeOutcome(-390, width)).toBe('open');
   });
 });
