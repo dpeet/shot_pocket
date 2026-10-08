@@ -48,6 +48,9 @@ function Drawer(props: { translation: SharedValue<number>; side: 'leading' | 'tr
   );
 }
 
+// Temporary trace for the observer experiment.
+let traceSink: ((text: string) => void) | null = null;
+
 function ObserverWrap(props: { gesture: ReturnType<typeof Gesture.Pan> | null; children: ReactElement }): ReactElement {
   return props.gesture === null ? props.children : <GestureDetector gesture={props.gesture}>{props.children}</GestureDetector>;
 }
@@ -84,6 +87,7 @@ function SpikeRow(props: {
   // Executes a full leading swipe from the finger's translation at release (the swipeable's own callbacks carry only a direction).
   const onRelease = useCallback((translationX: number) => {
     const current = latest.current;
+    traceSink?.(`rel ${Math.round(translationX)}`);
     if (swipeOutcome(translationX, current.width) !== 'full') return;
     if (current.section === 'waiting') current.handlers.onRestore(current.item);
     else current.handlers.onLater(current.item);
@@ -195,6 +199,13 @@ export function CustomChecklistList(props: {
   // Spike only: counts Later/Restore executions so the flow can prove a full swipe runs exactly once (setStatus is idempotent, so the
   // state alone cannot show a double run).
   const [executions, setExecutions] = useState(0);
+  const [trace, setTrace] = useState('');
+  useEffect(() => {
+    traceSink = setTrace;
+    return () => {
+      traceSink = null;
+    };
+  }, []);
   const counted = useMemo(
     () => ({
       ...handlers,
@@ -231,7 +242,7 @@ export function CustomChecklistList(props: {
 
   return (
     <View testID="custom-list" style={styles.list}>
-      <Text testID="spike-executions" style={[styles.spikeCount, { color: t.textMuted }]}>{`exec:${executions}`}</Text>
+      <Text testID="spike-executions" style={[styles.spikeCount, { color: t.textMuted }]}>{`exec:${executions} ${trace}`}</Text>
       <ReorderableList
         ref={listRef}
         data={visible}
