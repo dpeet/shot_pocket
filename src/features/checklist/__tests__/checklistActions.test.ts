@@ -12,12 +12,15 @@ import {
   mapReorder,
   moveStep,
   overviewCard,
+  rowAccessibilityActions,
   rowAccessibilityLabel,
   rowActions,
   switcherSegments,
   swipeOutcome,
   toastText,
   visibleActive,
+  waitingHeaderVisible,
+  waitingScrollTarget,
 } from '../checklistActions';
 
 const seed = getEventSeed('sample-event');
@@ -342,5 +345,63 @@ describe('swipeOutcome', () => {
 
   it('a trailing swipe is never full', () => {
     expect(swipeOutcome(-390, width)).toBe('open');
+  });
+});
+
+describe('rowAccessibilityActions', () => {
+  it('an active row offers Later, Edit, Delete, Move up and Move down, in that order', () => {
+    expect(rowAccessibilityActions('active')).toEqual([
+      { name: 'later', label: 'Later' },
+      { name: 'edit', label: 'Edit' },
+      { name: 'delete', label: 'Delete' },
+      { name: 'moveUp', label: 'Move up' },
+      { name: 'moveDown', label: 'Move down' },
+    ]);
+  });
+
+  it('a Waiting row offers Restore, Edit and Delete and no Move, because Waiting rows cannot be reordered', () => {
+    expect(rowAccessibilityActions('waiting').map((a) => a.name)).toEqual(['restore', 'edit', 'delete']);
+  });
+});
+
+describe('waitingHeaderVisible', () => {
+  // Viewport 600 pt tall, header 40 pt tall.
+  it('is false while the whole header is below the viewport', () => {
+    expect(waitingHeaderVisible(0, 600, 900, 40)).toBe(false);
+    expect(waitingHeaderVisible(0, 600, 600, 40)).toBe(false); // starts exactly at the bottom edge
+  });
+
+  it('is true as soon as any part of the header is inside the viewport', () => {
+    expect(waitingHeaderVisible(0, 600, 599, 40)).toBe(true);
+    expect(waitingHeaderVisible(500, 600, 900, 40)).toBe(true);
+  });
+
+  it('is true while the header is fully inside', () => {
+    expect(waitingHeaderVisible(300, 600, 500, 40)).toBe(true);
+  });
+
+  it('is true while a sliver is still showing above and false once it has scrolled out', () => {
+    expect(waitingHeaderVisible(539, 600, 500, 40)).toBe(true); // 1 pt of the header left
+    expect(waitingHeaderVisible(540, 600, 500, 40)).toBe(false); // bottom edge exactly at the top of the viewport
+    expect(waitingHeaderVisible(800, 600, 500, 40)).toBe(false);
+  });
+
+  it('is false before the viewport is measured', () => {
+    expect(waitingHeaderVisible(0, 0, 0, 40)).toBe(false);
+  });
+});
+
+describe('waitingScrollTarget', () => {
+  it('puts the Waiting header at the top when the footer fills the viewport: content height minus the footer height', () => {
+    expect(waitingScrollTarget(2000, 700, 600)).toBe(1300);
+  });
+
+  it('never scrolls past the end of the content, so a short footer stops at the bottom', () => {
+    expect(waitingScrollTarget(2000, 100, 600)).toBe(1400);
+    expect(waitingScrollTarget(2000, 300, 600)).toBe(1400);
+  });
+
+  it('never goes negative when the content fits the viewport', () => {
+    expect(waitingScrollTarget(500, 100, 600)).toBe(0);
   });
 });

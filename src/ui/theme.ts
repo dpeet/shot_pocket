@@ -13,7 +13,14 @@ export type Tokens = {
   accentInk: string;
   accentText: string;
   later: string;
+  /** Ink on the `later` swipe fill. */
+  laterInk: string;
   danger: string;
+  /** Ink on the `danger` swipe fill. */
+  dangerInk: string;
+  /** The swipe Edit button's fill and its ink (`ItemRow`'s editTint rule: `line` on dark, muted on light, where `line` is near-white). */
+  editFill: string;
+  editInk: string;
   dangerFill: string;
   dangerText: string;
   ringIdle: string;
@@ -33,7 +40,11 @@ export const darkTokens: Tokens = {
   accentInk: '#141006',
   accentText: '#D9B95B',
   later: '#8DB8F2',
+  laterInk: '#0B1A2E',
   danger: '#FF7A6B',
+  dangerInk: '#1A0603',
+  editFill: '#3A3A3A',
+  editInk: '#F2F0EA',
   dangerFill: '#6B1F17',
   dangerText: '#FFE9E5',
   ringIdle: '#6E6E6E',
@@ -52,7 +63,11 @@ export const lightTokens: Tokens = {
   accentInk: '#141006',
   accentText: '#7A5F12',
   later: '#2459A8',
+  laterInk: '#FFFFFF',
   danger: '#B3261E',
+  dangerInk: '#FFFFFF',
+  editFill: '#5C5850',
+  editInk: '#FFFFFF',
   dangerFill: '#B3261E',
   dangerText: '#FFE9E5',
   ringIdle: '#A8A49B',

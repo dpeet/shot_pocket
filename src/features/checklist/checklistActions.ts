@@ -208,11 +208,48 @@ export type SwipeOutcome = 'none' | 'open' | 'full';
 /**
  * What a swipe released at `translation` (positive = rightwards, the leading edge) amounts to. The drawer opens past half
  * its width, like ReanimatedSwipeable's own default threshold. Only the leading edge has a full swipe (Later/Restore); a
- * trailing swipe never deletes.
+ * trailing swipe never deletes. `'worklet'` because the row's full-swipe haptic evaluates it on the UI thread.
  */
 export function swipeOutcome(translation: number, rowWidth: number): SwipeOutcome {
+  'worklet';
   if (translation > Math.max(rowWidth / 2, FULL_SWIPE_MIN)) return 'full';
   if (translation > LEADING_DRAWER_WIDTH / 2) return 'open';
   if (translation < -TRAILING_DRAWER_WIDTH / 2) return 'open';
   return 'none';
+}
+
+export type RowAccessibilityAction = { name: 'later' | 'restore' | 'edit' | 'delete' | 'moveUp' | 'moveDown'; label: string };
+
+/**
+ * The VoiceOver rotor actions of one custom-list row. VoiceOver cannot swipe-reveal a drawer, so these stand in for the
+ * buttons; Move up / Move down exist only on active rows, because Waiting rows cannot be reordered (D10).
+ */
+export function rowAccessibilityActions(section: 'active' | 'waiting'): RowAccessibilityAction[] {
+  const actions: RowAccessibilityAction[] = [
+    section === 'waiting' ? { name: 'restore', label: 'Restore' } : { name: 'later', label: 'Later' },
+    { name: 'edit', label: 'Edit' },
+    { name: 'delete', label: 'Delete' },
+  ];
+  if (section === 'active') actions.push({ name: 'moveUp', label: 'Move up' }, { name: 'moveDown', label: 'Move down' });
+  return actions;
+}
+
+/**
+ * True while any part of the Waiting header is inside the viewport, so the pill hides on the way down and returns once the
+ * header has scrolled out above. `'worklet'` because the custom list evaluates it on the UI thread from its scroll handler;
+ * an unmeasured viewport (height 0) counts as not visible.
+ */
+export function waitingHeaderVisible(scrollY: number, viewportHeight: number, headerY: number, headerHeight: number): boolean {
+  'worklet';
+  if (viewportHeight <= 0) return false;
+  return headerY < scrollY + viewportHeight && headerY + headerHeight > scrollY;
+}
+
+/**
+ * The offset that puts the Waiting header at the top: the header is the first thing in the list footer, so its content y is
+ * `contentHeight - footerHeight`. Clamped to the last scrollable offset (a short footer stops at the end instead of scrolling
+ * past it) and to 0 (content shorter than the viewport).
+ */
+export function waitingScrollTarget(contentHeight: number, footerHeight: number, viewportHeight: number): number {
+  return Math.max(0, Math.min(contentHeight - footerHeight, contentHeight - viewportHeight));
 }
