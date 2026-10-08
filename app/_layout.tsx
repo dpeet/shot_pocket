@@ -1,5 +1,6 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { useEffect } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { DEFAULT_EVENT_ID } from '../src/domain/eventDoc';
 import { useDeviceNamePrompt } from '../src/features/event/useDeviceNamePrompt';
 import { ACTIVE_EVENT_KEY } from '../src/storage/docsStore';
@@ -33,11 +34,13 @@ export default function RootLayout() {
   };
 
   return (
-    <ThemeProvider value={navTheme}>
-      <Stack screenOptions={{ contentStyle: { backgroundColor: t.bg } }}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="pose/[id]" options={{ presentation: 'fullScreenModal', headerShown: false }} />
-      </Stack>
-    </ThemeProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeProvider value={navTheme}>
+        <Stack screenOptions={{ contentStyle: { backgroundColor: t.bg } }}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="pose/[id]" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+        </Stack>
+      </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }
