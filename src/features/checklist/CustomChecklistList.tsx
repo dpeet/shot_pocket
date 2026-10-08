@@ -169,6 +169,23 @@ export function CustomChecklistList(props: {
   const { t } = useTheme();
   const listRef = useRef<FlatList<ItemView>>(null);
   const visible = visibleActive(list, hideDone);
+  // Spike only: counts Later/Restore executions so the flow can prove a full swipe runs exactly once (setStatus is idempotent, so the
+  // state alone cannot show a double run).
+  const [executions, setExecutions] = useState(0);
+  const counted = useMemo(
+    () => ({
+      ...handlers,
+      onLater: (item: ItemView) => {
+        setExecutions((n) => n + 1);
+        handlers.onLater(item);
+      },
+      onRestore: (item: ItemView) => {
+        setExecutions((n) => n + 1);
+        handlers.onRestore(item);
+      },
+    }),
+    [handlers],
+  );
 
   useImperativeHandle(ref, () => ({ jumpToWaiting: () => listRef.current?.scrollToEnd({ animated: true }) }), []);
 
@@ -191,11 +208,12 @@ export function CustomChecklistList(props: {
 
   return (
     <View testID="custom-list" style={styles.list}>
+      <Text testID="spike-executions" style={[styles.spikeCount, { color: t.textMuted }]}>{`exec:${executions}`}</Text>
       <ReorderableList
         ref={listRef}
         data={visible}
         keyExtractor={(item: ItemView) => item.id}
-        renderItem={({ item }: { item: ItemView }) => <ActiveRow item={item} handlers={handlers} />}
+        renderItem={({ item }: { item: ItemView }) => <ActiveRow item={item} handlers={counted} />}
         onReorder={onReorder}
         panGesture={listPan}
         ListFooterComponent={
@@ -205,7 +223,7 @@ export function CustomChecklistList(props: {
                 <Text style={[styles.waitingText, { color: t.later }]}>{`WAITING · ${list.waiting.length}`}</Text>
               </View>
               {list.waiting.map((item) => (
-                <SpikeRow key={item.id} item={item} section="waiting" handlers={handlers} />
+                <SpikeRow key={item.id} item={item} section="waiting" handlers={counted} />
               ))}
             </View>
           ) : null
@@ -217,6 +235,7 @@ export function CustomChecklistList(props: {
 
 const styles = StyleSheet.create({
   list: { flex: 1 },
+  spikeCount: { fontSize: 11, paddingHorizontal: 20 },
   row: { borderBottomWidth: 1, backgroundColor: 'transparent' },
   content: { minHeight: ROW_MIN_HEIGHT, paddingVertical: 10, paddingLeft: 20, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 14 },
   ring: { width: 30, height: 30, borderRadius: 15, borderWidth: 2 },

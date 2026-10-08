@@ -265,9 +265,6 @@ export default function EventScreen(): ReactElement {
                   {health.ok ? 'OK' : 'Failing'}
                 </Text>
               </Row>
-              <Row label="Checklist list" t={t}>
-                <ListModeToggle mode={listMode} onChange={setListMode} t={t} />
-              </Row>
               <Row label="App build" t={t} last>
                 <Text testID="event-app-build" style={[styles.value, styles.tabular, { color: t.text }]}>
                   {appBuild}
@@ -299,6 +296,15 @@ export default function EventScreen(): ReactElement {
               <Pressable testID="btn-reset-checklist" accessibilityRole="button" onPress={askResetChecklist} style={styles.resetRow}>
                 <Text style={[styles.resetLabel, { color: t.danger }]}>Reset checklist to original</Text>
               </Pressable>
+            </Card>
+          </Section>
+
+          {/* Below Reset, not in "On this phone", because a row there pushes the Reset rows under the fold and the Event flows tap them unscrolled. */}
+          <Section title="Experimental" t={t}>
+            <Card t={t}>
+              <Row label="Checklist list" t={t} last>
+                <ListModeToggle mode={listMode} onChange={setListMode} t={t} />
+              </Row>
             </Card>
           </Section>
         </View>

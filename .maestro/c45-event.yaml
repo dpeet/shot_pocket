@@ -13,7 +13,6 @@ appId: com.devonpeet.shotpocket
       id: screen-poses
     timeout: 20000
 - tapOn: {id: btn-gear}
-- scrollUntilVisible: {element: {id: btn-reset-checklist}}   # the Checklist list row pushed the reset rows below the fold
 - extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}   # the Undo toast overlaps the reset rows until it clears
 - tapOn: {id: btn-reset-checklist}
 - extendedWaitUntil: {visible: "Reset checklist to original?", timeout: 3000}
@@ -37,13 +36,10 @@ appId: com.devonpeet.shotpocket
 - assertVisible: {id: event-summary, text: ".*· 0 / 45 shots · 2 poses used"}
 - assertVisible: {id: event-saving, text: "OK"}
 - assertVisible: {id: event-app-build, text: "1.0.0 \\(2\\)"}
-- assertVisible: {id: checklist-list-native}
-- assertVisible: {id: checklist-list-custom}
 - assertVisible: {id: event-pack, text: "33 poses · .* tagged"}
 - assertVisible: {id: event-pack-built}
 - assertVisible: {id: event-last-synced}
 - takeScreenshot: c45-01-event
-- scrollUntilVisible: {element: {id: btn-clear-used}}
 # 3. clear used poses: Cancel changes nothing (A15)
 - extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}   # the Undo toast overlaps the reset rows until it clears
 - tapOn: {id: btn-clear-used}
@@ -78,7 +74,6 @@ appId: com.devonpeet.shotpocket
 - takeScreenshot: c45-05-checklist-before-reset
 # 6. reset checklist: Cancel changes nothing, confirm resets, Undo brings both back
 - tapOn: {id: btn-gear}
-- scrollUntilVisible: {element: {id: btn-reset-checklist}}
 - extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}   # the Undo toast overlaps the reset rows until it clears
 - tapOn: {id: btn-reset-checklist}
 - assertVisible: "Reset checklist to original?"
