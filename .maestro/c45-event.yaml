@@ -35,7 +35,7 @@ appId: com.devonpeet.shotpocket
 - assertVisible: {id: screen-event}
 - assertVisible: {id: event-summary, text: ".*· 0 / 45 shots · 2 poses used"}
 - assertVisible: {id: event-saving, text: "OK"}
-- assertVisible: {id: event-app-build, text: "1.0.0 \\(1\\)"}
+- assertVisible: {id: event-app-build, text: "1.0.0 \\(2\\)"}
 - assertVisible: {id: event-pack, text: "33 poses · .* tagged"}
 - assertVisible: {id: event-pack-built}
 - assertVisible: {id: event-last-synced}
