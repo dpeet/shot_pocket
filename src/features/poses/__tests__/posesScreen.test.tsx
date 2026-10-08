@@ -1,12 +1,19 @@
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { TINY_POSE_IDS } from '../../../domain/__fixtures__/domainFixtures';
 import { seededShuffle } from '../../../domain/poses';
 import { createMemoryKvStore } from '../../../storage/kv';
+import { lightTokens } from '../../../ui/theme';
 import { makeStore, renderPosesApp } from '../__fixtures__/renderPoses';
 
 jest.mock('../../../pack', () => jest.requireActual('../__fixtures__/fixturePack'));
+// The filter panel's collapsed state opens the sqlite kv, which Jest cannot; swap it for one shared memory kv the tests can read back.
+const mockPanelKv = jest.requireActual('../../../storage/kv').createMemoryKvStore();
+jest.mock('../../../storage/kv', () => ({ ...jest.requireActual('../../../storage/kv'), createSqliteKvStore: () => mockPanelKv }));
+beforeEach(() => {
+  for (const key of mockPanelKv.getAllKeys()) mockPanelKv.removeItem(key);
+});
 
 const [A, B, C, D] = TINY_POSE_IDS; // A couple portraits (romantic, classic) · B details (editorial) · C ceremony · D untagged
 
@@ -35,9 +42,9 @@ describe('Poses tab', () => {
     expect(screen.getByTestId('chip-look-classic')).toBeSelected();
   });
 
-  it('centres the Hide used switch in its row, because RN Switch defaults to alignSelf flex-start and ignores the row alignItems', async () => {
+  it('no longer has Hide used in the filter panel; the Event screen owns it now (Devon 2026-10-08)', async () => {
     await renderPosesApp(makeStore());
-    expect(StyleSheet.flatten(screen.getByTestId('toggle-hide-used').props.style).alignSelf).toBe('center');
+    expect(screen.queryByTestId('toggle-hide-used')).toBeNull();
   });
 
   it('shows the Untagged chip only while an untagged pose exists', async () => {
@@ -60,7 +67,9 @@ describe('Poses tab', () => {
     store.actions.setPoseUsed(A, true);
     await renderPosesApp(store);
     await fireEvent.press(screen.getByTestId('chip-moment-couple-portraits'));
-    await fireEvent(screen.getByTestId('toggle-hide-used'), 'valueChange', true);
+    await act(async () => {
+      store.updateUi({ hideUsed: true });
+    });
     expect(screen.getByTestId('poses-empty')).toBeTruthy();
     expect(screen.getByText('No unused poses here')).toBeTruthy();
     expect(tileIds()).toEqual([]);
@@ -75,7 +84,9 @@ describe('Poses tab', () => {
     await renderPosesApp(store);
     expect(countLine()).toBe('3/4 unused · the couple');
     expect(screen.getByTestId(`pose-tile-${B}`).props.accessibilityLabel).toBe('Pose 2, Details, Editorial, used');
-    await fireEvent(screen.getByTestId('toggle-hide-used'), 'valueChange', true);
+    await act(async () => {
+      store.updateUi({ hideUsed: true });
+    });
     expect(tileIds()).toEqual([A, C, D]);
   });
 
@@ -99,9 +110,37 @@ describe('Poses tab', () => {
     first.updateUi({ poseFilter: { moment: 'ceremony', look: null }, hideUsed: true, shuffleSeed: 12345 });
     await renderPosesApp(makeStore(kv));
     expect(screen.getByTestId('chip-moment-ceremony')).toBeSelected();
-    expect(screen.getByTestId('toggle-hide-used').props.value).toBe(true);
     expect(countLine()).toBe('4/4 unused · the couple · shuffled');
     expect(tileIds()).toEqual([C]);
+  });
+
+  it('Shuffle is a floating button with an accent fill, a 44 pt+ target and an icon-only face labelled Shuffle', async () => {
+    await renderPosesApp(makeStore());
+    const fab = screen.getByTestId('btn-shuffle');
+    expect(fab.props.accessibilityLabel).toBe('Shuffle');
+    const style = StyleSheet.flatten(fab.props.style);
+    expect(style.backgroundColor).toBe(lightTokens.accent);
+    expect(style.width).toBeGreaterThanOrEqual(44);
+    expect(style.height).toBeGreaterThanOrEqual(44);
+    expect(screen.queryByText('Shuffle')).toBeNull();
+  });
+
+  it('the Shuffle button sits in the panel\'s floating slot, so it moves with the panel height', async () => {
+    await renderPosesApp(makeStore());
+    const panel = screen.getByTestId('filter-panel');
+    expect(within(panel).getByTestId('btn-shuffle')).toBeTruthy();
+  });
+
+  it('the grabber collapses the filters, persists that under its own kv key, and a cold start reopens collapsed', async () => {
+    await renderPosesApp(makeStore());
+    expect(screen.getByTestId('filter-panel-content')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('filter-panel-grabber'));
+    expect(mockPanelKv.getItem('app:filterPanelCollapsed:poses')).toBe('collapsed');
+    expect(screen.getByTestId('filter-panel-content', { includeHiddenElements: true }).props.pointerEvents).toBe('none');
+    // The shuffle button stays reachable while the filters are hidden.
+    expect(screen.getByTestId('btn-shuffle')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('filter-panel-grabber'));
+    expect(mockPanelKv.getItem('app:filterPanelCollapsed:poses')).toBe('expanded');
   });
 
   it('records the tab on focus', async () => {

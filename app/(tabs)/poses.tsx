@@ -1,15 +1,18 @@
-// Poses tab: count line, thumbnail grid, bottom filter bar (Main.dc.html). Filter, Hide used and shuffle seed live in per-device UI state.
+// Poses tab: count line, thumbnail grid, bottom filter bar (Main.dc.html). Filter, Hide used (set on the Event screen) and shuffle seed live in per-device UI state; the filter panel's collapsed state has its own kv key.
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { UNTAGGED, projectPoses } from '../../src/domain/poses';
 import { FilterBar } from '../../src/features/poses/FilterBar';
+import { ShuffleFab } from '../../src/features/poses/ShuffleFab';
 import { PoseGrid } from '../../src/features/poses/PoseGrid';
 import { countLine, newShuffleSeed } from '../../src/features/poses/posesModel';
 import { pack } from '../../src/pack';
 import { useDocs, useUiState } from '../../src/storage/useDocs';
 import { ErrorBanner } from '../../src/ui/ErrorBanner';
+import { FilterPanel } from '../../src/ui/FilterPanel';
+import { useFilterPanelCollapsed } from '../../src/ui/FilterPanelStore';
 import { ScreenHeader } from '../../src/ui/ScreenHeader';
 import { radii, type as typeScale, useTheme } from '../../src/ui/theme';
 
@@ -18,6 +21,7 @@ export default function PosesScreen() {
   const { t } = useTheme();
   const { event, posesDoc } = useDocs();
   const [ui, updateUi] = useUiState();
+  const [panelCollapsed, setPanelCollapsed] = useFilterPanelCollapsed('poses');
   const { moment, look } = ui.poseFilter;
 
   // D26: each tab records itself on focus, so P9 can restore it on cold start.
@@ -81,20 +85,21 @@ export default function PosesScreen() {
           </View>
         )}
       </View>
-      <FilterBar
-        moments={view.moments}
-        looks={view.looks}
-        hasUntagged={view.hasUntagged}
-        moment={moment}
-        look={look}
-        hideUsed={ui.hideUsed}
-        shuffled={ui.shuffleSeed !== 0}
-        onMoment={(value) => updateUi({ poseFilter: { moment: value, look } })}
-        onLook={(value) => updateUi({ poseFilter: { moment, look: value } })}
-        onHideUsed={(value) => updateUi({ hideUsed: value })}
+      <FilterPanel
+        collapsed={panelCollapsed}
+        onCollapsedChange={setPanelCollapsed}
         // Shuffle reorders in place and never opens the viewer; tapping again reshuffles (A17).
-        onShuffle={() => updateUi({ shuffleSeed: newShuffleSeed() })}
-      />
+        floating={<ShuffleFab onPress={() => updateUi({ shuffleSeed: newShuffleSeed() })} />}>
+        <FilterBar
+          moments={view.moments}
+          looks={view.looks}
+          hasUntagged={view.hasUntagged}
+          moment={moment}
+          look={look}
+          onMoment={(value) => updateUi({ poseFilter: { moment: value, look } })}
+          onLook={(value) => updateUi({ poseFilter: { moment, look: value } })}
+        />
+      </FilterPanel>
     </View>
   );
 }

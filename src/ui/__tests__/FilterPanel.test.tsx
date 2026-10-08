@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
-import { FilterPanel, settleCollapsed } from '../FilterPanel';
+import { FilterPanel } from '../FilterPanel';
+import { settleCollapsed } from '../FilterPanelMotion';
 
 describe('settleCollapsed', () => {
   it('follows a fast flick, whatever the position', () => {

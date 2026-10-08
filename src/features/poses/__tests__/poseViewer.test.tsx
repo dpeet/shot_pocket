@@ -1,18 +1,24 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Dimensions } from 'react-native';
 
 import { TINY_POSE_IDS } from '../../../domain/__fixtures__/domainFixtures';
 import { effectiveTag } from '../../../domain/poses';
 import { pack } from '../__fixtures__/fixturePack';
+import type { DocsStore } from '../../../storage/docsStore';
 import { createMemoryKvStore } from '../../../storage/kv';
 import { makeStore, renderPosesApp } from '../__fixtures__/renderPoses';
 
 jest.mock('../../../pack', () => jest.requireActual('../__fixtures__/fixturePack'));
 
 const [A, B, C, D] = TINY_POSE_IDS; // A couple portraits · B details · C ceremony · D untagged
+// Hide used lives on the Event screen now, so the tests set the UiState field the Poses tab reads.
+const hideUsed = (store: DocsStore) =>
+  act(async () => {
+    store.updateUi({ hideUsed: true });
+  });
 const text = (testID: string) => screen.getByTestId(testID).props.children;
 const tileIds = () => screen.queryAllByTestId(/^pose-tile-/).map((el) => String(el.props.testID).replace('pose-tile-', ''));
-const hideUsed = async () => fireEvent(screen.getByTestId('toggle-hide-used'), 'valueChange', true);
+
 
 describe('pose viewer', () => {
   it('opens on the tapped pose with "<i> / <n>" and "<moment> · unused"', async () => {
@@ -70,7 +76,7 @@ describe('pose viewer', () => {
   it('under Hide used the viewer keeps its page after marking (D4) and the tile leaves the grid on close', async () => {
     const store = makeStore();
     await renderPosesApp(store);
-    await hideUsed();
+    await hideUsed(store);
     await fireEvent.press(screen.getByTestId(`pose-tile-${A}`));
     await fireEvent.press(screen.getByTestId('viewer-check'));
     expect(text('viewer-position')).toBe('1 / 4');
@@ -80,8 +86,9 @@ describe('pose viewer', () => {
   });
 
   it('under Hide used, Undo in the viewer brings the tile back', async () => {
-    await renderPosesApp(makeStore());
-    await hideUsed();
+    const store = makeStore();
+    await renderPosesApp(store);
+    await hideUsed(store);
     await fireEvent.press(screen.getByTestId(`pose-tile-${A}`));
     await fireEvent.press(screen.getByTestId('viewer-check'));
     await fireEvent.press(screen.getByTestId('toast-undo'));
