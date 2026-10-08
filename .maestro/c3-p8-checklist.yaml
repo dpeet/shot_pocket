@@ -1,0 +1,250 @@
+# C3 P8 live check against canvas Checklist.dc.html, ChecklistEdit.dc.html and the Prototype overview (C3-plan.md "c3-p8-checklist.yaml").
+# Run after `mac.sh reset-app` + build, so the Checklist tab opens for the first time. Drag coordinates: CALIBRATE from p8-02.
+appId: com.devonpeet.shotpocket
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: screen-poses
+    timeout: 20000
+- tapOn: "Checklist, tab.*"
+# 1. first visit: overview, hint, no switcher (A11)
+- assertVisible:
+    id: checklist-title
+    text: "Checklist"
+- assertVisible:
+    id: checklist-subtitle
+    text: "the couple · 0/45 done"
+- assertVisible:
+    id: overview-hint
+- assertNotVisible:
+    id: switcher-all
+- takeScreenshot: p8-01-first-visit
+# 2. focus C
+- tapOn:
+    id: overview-card-C
+- assertVisible:
+    id: checklist-title
+    text: "List C"
+- assertVisible: "Combined family photos"
+- assertVisible: "Every photo includes Guest."
+- assertVisible:
+    id: list-progress
+    text: "0/9"
+- takeScreenshot: p8-02-focus-C
+# 3. G1 taps
+- tapOn: {id: row-C1}
+- tapOn: {id: row-C2}
+- tapOn: {id: row-C3}
+- assertVisible: "C3 done"
+- tapOn: {id: row-C3}
+- assertVisible: "C3 reopened"
+- tapOn: {id: row-C3}
+- takeScreenshot: p8-03-tap
+# 4. toast replace + undo (C4 stays done, G5)
+- tapOn: {id: row-C4}
+- tapOn: {id: row-C5}
+- assertVisible: "C5 done"
+- assertNotVisible: "C4 done"
+- tapOn: {id: toast-undo}
+- takeScreenshot: p8-04-undo
+# 5. G2 Later (full swipe, falling back to the button). Rows under the bottom panel are centred first, because their
+# accessibility frame extends under the switcher and a swipe there lands on the panel.
+- scrollUntilVisible:
+    element: {id: row-C6}
+    direction: DOWN
+    centerElement: true
+- swipe:
+    from: {id: row-C6}
+    direction: RIGHT
+    duration: 300
+- runFlow:
+    when:
+      notVisible: "C6 moved to Waiting"
+    commands:
+      - tapOn: "Later"
+- assertVisible: "C6 moved to Waiting"
+- assertVisible: {id: waiting-pill}
+- takeScreenshot: p8-05-later
+# 6. Restore returns to the original slot (A16)
+- scrollUntilVisible:
+    element: {id: row-C6}
+    direction: DOWN
+    centerElement: true
+- swipe:
+    from: {id: row-C6}
+    direction: RIGHT
+    duration: 300
+- runFlow:
+    when:
+      notVisible: "C6 restored"
+    commands:
+      - tapOn: "Restore"
+- assertVisible:
+    id: row-C6
+    below: {id: row-C5}
+- assertVisible:
+    id: row-C6
+    above: {id: row-C7}
+- takeScreenshot: p8-06-restore
+# 7. Waiting pill on list A (14 rows)
+- tapOn: {id: switcher-A}
+- assertNotVisible: {id: toast}
+- swipe:
+    from: {id: row-A2}
+    direction: RIGHT
+    duration: 300
+- runFlow:
+    when:
+      notVisible: "A2 moved to Waiting"
+    commands:
+      - tapOn: "Later"
+- assertVisible: {id: waiting-pill}
+- takeScreenshot: p8-07-pill
+# The pill's jump is a known no-op on SwiftUI List (scrollPosition ignored; C3 plan G4 decision), so scroll by hand
+# and check the pill hides once the Waiting header is on screen.
+- tapOn: {id: waiting-pill}
+- scrollUntilVisible:
+    element: {id: waiting-header}
+- assertNotVisible: {id: waiting-pill}
+- takeScreenshot: p8-07-pill-gone
+# 8. G3 reveal, full left does not delete, delete + undo
+# Maestro calls a row "visible" while it sits under the bottom panel, so scroll to the top, then up by a fixed 200 pt
+# with a slow (no-fling) swipe: A8 goes from y 662 to about 461 (64 pt rows, A2 in Waiting).
+- scrollUntilVisible:
+    element: {id: row-A0}
+    direction: UP
+- swipe:
+    start: "50%, 60%"
+    end: "50%, 37%"
+    duration: 1500
+- swipe:
+    from: {id: row-A8}
+    direction: LEFT
+    duration: 300
+- assertVisible: "Delete"
+- assertVisible: "Edit"
+- takeScreenshot: p8-08-swipe-left
+- tapOn: "Delete"
+- assertVisible: "Deleted A8 · Brother & parents"
+- assertNotVisible: {id: row-A8}
+- tapOn: {id: toast-undo}
+- assertVisible: {id: row-A8}
+# 9. edit sheet
+- swipe:
+    from: {id: row-A7}
+    direction: LEFT
+    duration: 300
+- tapOn: "Edit"
+- assertVisible: {id: sheet-item}
+- assertVisible: "Edit A7"
+- takeScreenshot: p8-09-edit-sheet
+- tapOn: {id: item-people}
+- eraseText
+- inputText: "Guest (brother)"
+- tapOn: {id: sheet-save}
+- assertVisible: "Saved A7"
+- assertVisible: "Guest (brother)"
+# 10. move A7 to X
+- swipe:
+    from: {id: row-A7}
+    direction: LEFT
+    duration: 300
+- tapOn: "Edit"
+- tapOn: {id: item-list-X}
+- tapOn: {id: sheet-save}
+- assertNotVisible: {id: row-A7}
+- tapOn: {id: switcher-X}
+- scrollUntilVisible:
+    element: {id: row-A7}
+- takeScreenshot: p8-10-moved-to-X
+# 11. delete from the sheet + undo
+- tapOn: {id: switcher-A}
+- scrollUntilVisible:
+    element: {id: row-A0}
+    direction: UP
+- swipe:
+    start: "50%, 70%"
+    end: "50%, 30%"
+    duration: 2000
+- swipe:
+    from: {id: row-A11}
+    direction: LEFT
+    duration: 300
+- tapOn: "Edit"
+- tapOn: {id: item-delete}
+- assertVisible: "Deleted A11 · Full family"
+- tapOn: {id: toast-undo}
+- assertVisible: {id: row-A11}
+# 12. Add shot into C
+- tapOn: {id: switcher-C}
+- tapOn: {id: btn-add-shot}
+- assertVisible: {id: sheet-item}
+- assertVisible: "Add shot"
+- takeScreenshot: p8-12-add-empty
+- tapOn: {id: item-label}
+- inputText: "Grandma Guest with all cousins"
+- tapOn: {id: sheet-save}
+- assertVisible: "Added Grandma Guest with all cousins"
+- takeScreenshot: p8-12-added
+# 13–14. Hide done (C1-C4 done, G5), then the G4 drag under Hide done (D11 mapping). With C1-C4 hidden the rows are
+# C5 214-278, C6 278-342, C7 342-406 (64 pt rows, calibrated in the spike); drag C7 (y 374) onto C6 (y 310) at 6000 ms.
+- scrollUntilVisible:
+    element: {id: row-C5}
+    direction: UP
+- tapOn: {id: toggle-hide-done}
+- assertNotVisible: {id: row-C1}
+- assertNotVisible: {id: row-C4}
+- takeScreenshot: p8-14-hide-done
+- swipe:
+    start: "50%, 43%"
+    end: "50%, 35%"
+    duration: 6000
+- assertVisible: "Moved C7"
+- takeScreenshot: p8-13-drag
+- tapOn: {id: toggle-hide-done}
+- assertVisible: {id: row-C1}
+- scrollUntilVisible:
+    element: {id: row-C6}
+    centerElement: true
+- assertVisible:
+    id: row-C7
+    above: {id: row-C6}
+# 15. All → overview with the switcher
+- tapOn: {id: switcher-all}
+- assertVisible: {id: overview-card-C}
+- assertVisible: {id: switcher-all}
+- assertVisible: "Next: C5.*"
+- takeScreenshot: p8-15-all
+# 16. resume without a kill (lock/unlock proxy)
+- tapOn: {id: overview-card-C}
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- assertVisible:
+    id: checklist-title
+    text: "List C"
+- takeScreenshot: p8-16-resume
+# 17. cold start restore
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: screen-poses
+    timeout: 20000
+- tapOn: "Checklist, tab.*"
+- assertVisible:
+    id: checklist-title
+    text: "List C"
+- scrollUntilVisible:
+    element: {id: row-C6}
+    centerElement: true
+- assertVisible:
+    id: row-C7
+    above: {id: row-C6}
+- scrollUntilVisible:
+    element: {text: "Grandma Guest with all cousins.*"}
+- assertVisible:
+    id: list-progress
+    text: "4/10"
+- takeScreenshot: p8-17-restart

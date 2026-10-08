@@ -1,0 +1,79 @@
+# C3 P8 step 3: the G4 decision run (C3-plan.md "G4 risk and fallback decision"), calibrated 2026-10-07 on iPhone 18 Pro
+# from the list-C hierarchy (rows 64 pt tall, C1 at y 214–278). Precondition: fresh install (`mac.sh reset-app` + build).
+# Drag: 6000 ms coordinate swipe (4000 ms over 166 pt scrolled instead of lifting; keep the finger under ~30 pt/s) from C5's centre (after C2 went to Waiting) to C3's centre.
+appId: com.devonpeet.shotpocket
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: screen-poses
+    timeout: 20000
+- tapOn: "Checklist, tab.*"
+- runFlow:
+    when:
+      visible:
+        id: overview-hint
+    commands:
+      - tapOn:
+          id: overview-card-C
+- extendedWaitUntil:
+    visible:
+      id: row-C1
+    timeout: 10000
+- takeScreenshot: spike-01-list-C
+# G1 tap
+- tapOn:
+    id: row-C1
+- assertVisible: "C1 done"
+- takeScreenshot: spike-02-tap
+# G2 full swipe right; fall back to the revealed button and record it
+- swipe:
+    from:
+      id: row-C2
+    direction: RIGHT
+    duration: 300
+- runFlow:
+    when:
+      notVisible: "C2 moved to Waiting"
+    commands:
+      - takeScreenshot: spike-03a-full-right-not-driven
+      - tapOn: "Later"
+- assertVisible: "C2 moved to Waiting"
+- takeScreenshot: spike-03-later
+# G3 swipe left must reveal Edit + Delete, not delete
+- swipe:
+    from:
+      id: row-C3
+    direction: LEFT
+    duration: 300
+- takeScreenshot: spike-04-left
+- assertVisible:
+    id: row-C3
+- assertVisible: "Delete"
+- assertVisible: "Edit"
+# Close the revealed actions first: a drag that starts while a row is swiped open only scrolls (first spike run).
+- swipe:
+    from:
+      id: row-C3
+    direction: RIGHT
+    duration: 300
+# G4 long-press drag: C5 (y 438) onto C3's slot (y 310)
+- swipe:
+    start: "50%, 50%"
+    end: "50%, 35%"
+    duration: 6000
+- takeScreenshot: spike-05-drag
+- assertVisible: "Moved C5"
+- assertVisible:
+    id: row-C5
+    above:
+      id: row-C3
+# Waiting pill jump (scrollPosition on List; G1/D13)
+- takeScreenshot: spike-06-before-pill
+# The pill shows; its jump is a known no-op on SwiftUI List (scrollPosition ignored; C3 plan G4 decision), so this
+# step only records the result rather than asserting the header became visible.
+- assertVisible:
+    id: waiting-pill
+- tapOn:
+    id: waiting-pill
+- takeScreenshot: spike-07-after-pill
