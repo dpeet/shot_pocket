@@ -12,6 +12,7 @@ import { DocsProvider } from '../../../storage/useDocs';
 import { getDefaultSyncStatus } from '../../../sync/syncStatus';
 // jest-expo reports the light colour scheme, so the screen renders the light tokens.
 import { lightTokens } from '../../../ui/theme';
+import { getDefaultChecklistListModeStore } from '../../../storage/checklistListMode';
 import { appBuildLabel } from '../eventModel';
 
 jest.mock('../../../pack', () => jest.requireActual('../../poses/__fixtures__/fixturePack'));
@@ -263,4 +264,24 @@ describe('resets (A15, A19)', () => {
 test('the Reset section has no explanatory caption about asking first or Undo', async () => {
   await mount();
   expect(screen.queryByText(/Whole-event actions ask first/)).toBeNull();
+});
+
+describe('Checklist list toggle (custom list 1.1)', () => {
+  const selected = (testID: string): boolean => screen.getByTestId(testID).props.accessibilityState?.selected === true;
+
+  // One test, because the mode store is a module singleton shared by the Event and Checklist screens.
+  it('starts on Native, switches to Custom and back, and stores the choice under app:checklistList', async () => {
+    await mount();
+    expect(selected('checklist-list-native')).toBe(true);
+    expect(selected('checklist-list-custom')).toBe(false);
+
+    await press('checklist-list-custom');
+    expect(selected('checklist-list-custom')).toBe(true);
+    expect(selected('checklist-list-native')).toBe(false);
+    expect(getDefaultChecklistListModeStore().get()).toBe('custom');
+
+    await press('checklist-list-native');
+    expect(selected('checklist-list-native')).toBe(true);
+    expect(getDefaultChecklistListModeStore().get()).toBe('native');
+  });
 });

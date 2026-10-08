@@ -17,6 +17,7 @@ import {
   usedInPackCount,
 } from '../src/features/event/eventModel';
 import { getEventSeed, pack } from '../src/pack';
+import { useChecklistListMode, type ChecklistListMode } from '../src/storage/checklistListMode';
 import { useDocs } from '../src/storage/useDocs';
 import { formatSyncLine, useSyncStatus } from '../src/sync/syncStatus';
 import { ErrorBanner } from '../src/ui/ErrorBanner';
@@ -77,11 +78,36 @@ function Disc(props: { letter: string; self: boolean; t: Tokens; testID: string 
   );
 }
 
+/** Two-segment control; each segment is a button so Maestro and VoiceOver reach it, with `selected` carrying the state. */
+function ListModeToggle(props: { mode: ChecklistListMode; onChange(mode: ChecklistListMode): void; t: Tokens }): ReactElement {
+  const { mode, onChange, t } = props;
+  const segment = (value: ChecklistListMode, label: string): ReactElement => {
+    const selected = mode === value;
+    return (
+      <Pressable
+        testID={`checklist-list-${value}`}
+        accessibilityRole="button"
+        accessibilityState={{ selected }}
+        onPress={() => onChange(value)}
+        style={[styles.segment, selected ? { backgroundColor: t.accent } : null]}>
+        <Text style={[styles.segmentText, { color: selected ? t.accentInk : t.text }]}>{label}</Text>
+      </Pressable>
+    );
+  };
+  return (
+    <View style={[styles.segments, { backgroundColor: t.raised }]}>
+      {segment('custom', 'Custom')}
+      {segment('native', 'Native')}
+    </View>
+  );
+}
+
 export default function EventScreen(): ReactElement {
   const insets = useSafeAreaInsets();
   const { t, scheme } = useTheme();
   const { deviceId, eventId, eventDoc, posesDoc, event, health, actions } = useDocs();
   const syncStatus = useSyncStatus();
+  const [listMode, setListMode] = useChecklistListMode();
   const toast = useUndoToast();
   const seed = getEventSeed(eventId);
 
@@ -239,6 +265,9 @@ export default function EventScreen(): ReactElement {
                   {health.ok ? 'OK' : 'Failing'}
                 </Text>
               </Row>
+              <Row label="Checklist list" t={t}>
+                <ListModeToggle mode={listMode} onChange={setListMode} t={t} />
+              </Row>
               <Row label="App build" t={t} last>
                 <Text testID="event-app-build" style={[styles.value, styles.tabular, { color: t.text }]}>
                   {appBuild}
@@ -298,6 +327,9 @@ const styles = StyleSheet.create({
   nameInput: { flex: 1, minHeight: MIN_TARGET, textAlign: 'right' },
   disc: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   discLetter: { fontSize: 11, fontWeight: '700' },
+  segments: { flexDirection: 'row', borderRadius: radii.chip, padding: 2 },
+  segment: { minHeight: 40, minWidth: 80, paddingHorizontal: 14, borderRadius: radii.chip - 2, alignItems: 'center', justifyContent: 'center' },
+  segmentText: { fontSize: 15, fontWeight: '600' },
   caption: { marginHorizontal: 4, fontSize: 13, lineHeight: 18 },
   resetRow: { minHeight: 52, paddingHorizontal: 16, justifyContent: 'center' },
   resetLabel: { fontSize: 17 },
