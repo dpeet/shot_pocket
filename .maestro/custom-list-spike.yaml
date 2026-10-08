@@ -120,9 +120,15 @@ appId: com.devonpeet.shotpocket
     duration: 300
 - assertVisible: "C5 restored"
 - assertVisible: {id: spike-executions, text: "exec:3"}
-- scrollUntilVisible:
-    element: {id: row-C1}
-    direction: UP
+# Back to the top, so the drag below starts on known rows (a row that is merely "visible" is not enough: the list may sit part-way down).
+- swipe:
+    start: "50%, 30%"
+    end: "50%, 70%"
+    duration: 300
+- swipe:
+    start: "50%, 30%"
+    end: "50%, 70%"
+    duration: 300
 - assertVisible:
     id: row-C5
     below: {id: row-C4}
