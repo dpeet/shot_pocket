@@ -65,10 +65,10 @@ Design canvas v13 is approved and is the screen spec; build screens from it. The
   - **G3 swipe left (trailing)** = Edit + Delete (Delete red and outermost); full swipe disabled, so a stray full left swipe never deletes.
   - **G4 long-press** lifts the row and drags to reorder, no edit mode; Waiting is its own section, so a drag cannot cross into it (Later is the way in).
   - **G5 delete** lives in the left swipe and at the bottom of the item edit sheet; both show a ~5 s "Deleted · Undo" toast instead of a confirm dialog.
-- **Waiting pill:** when the Waiting group is off-screen, a "Waiting · N ↓" pill shows centered just above the switcher (above the Undo toast when one shows) and hides while a row is lifted; tapping it scrolls to the group.
+- **Waiting pill:** when the Waiting group is off-screen, a "Waiting · N ↓" pill shows centered just above the switcher (above the Undo toast when one shows) and hides while a row is lifted; tapping it scrolls to the group. **Amended (C3 D4, 2026-10-07; Devon accepted pending P10):** on the native SwiftUI `List` the pill stays visible during a drag, because `@expo/ui` exposes no lift event.
 - **Confirms (A15):** only whole-event resets confirm, via an action sheet that names the scope: "Clear used marks on N poses?" and "Reset checklist to original?" with body "All N shots on both phones …"; the destructive button is red and Cancel is gold. Every single-item action uses Undo only.
 - **Undo after reset (A19):** a confirmed reset still shows an Undo toast.
-- **Haptics:** light impact on done, used and later; medium impact when a row lifts for reorder; warning notification when the storage error banner appears.
+- **Haptics:** light impact on done, used and later; medium impact when a row lifts for reorder; warning notification when the storage error banner appears. **Amended (C3 D4, 2026-10-07; Devon accepted pending P10):** the lift haptic is the system's own drag feedback, because `@expo/ui` exposes no lift event to fire a medium impact from JS.
 - **VoiceOver (A20):** each row exposes accessibility actions Later/Restore, Edit, Delete, Move up and Move down, as the accessible path for G2–G5.
 - **Item edit sheet (A18):** edits label, people and list; the selected list's title sits directly under the "LIST" label, above the A/B/C/X control; no Open/Done/Later status selector, because G1, G2 and the VoiceOver actions cover status.
 - **Sizes:** minimum target 44 × 44 pt; checklist rows ≥64 pt; the viewer check button is 68 pt round.
@@ -106,7 +106,7 @@ Copied from the canvas spec (`project/Spec.dc.html`). System font (SF Pro) only;
 - **Touch:** minimum target 44 × 44 pt; pressed state is one step lighter (surface to raised) for 120 ms; selected chip or segment is gold fill with ink text, unselected is bg fill with a 1 px line border.
 - **Poses count line:** "N of M unused · the couple", with "· shuffled" appended while a shuffle is active.
 - **Viewer:** 72 pt left and right edge tap zones also page; 3 pt progress bar; header "7 / 18 · moment · unused".
-- **G4 lift visuals:** the lifted row gets a gold outline and a shadow, and a gold line marks the drop point.
+- **G4 lift visuals:** the lifted row gets a gold outline and a shadow, and a gold line marks the drop point. **Amended (C3 D4, 2026-10-07; Devon accepted pending P10):** the native SwiftUI `List` shows its own lift preview and gap (no gold outline or drop line), and swipe buttons render white text on a tint.
 - **Storage banner:** persistent red banner at the top of every screen, body text "Not saving — screenshot this"; it never auto-dismisses.
 
 ## Data contracts
@@ -389,7 +389,7 @@ The relay's ~1 day (server and tests 3 h, client loop 3–4 h, deploy 1 h) fits 
 
 Drop in this order if behind, and stop cutting as soon as the schedule fits:
 
-1. Example pose thumbnails on checklist items.
+1. Example pose thumbnails on checklist items. **Cut (D5, 2026-10-07).**
 2. User-created lists (keep editing items in the seed lists A, B, C, X).
 3. Shuffle.
 4. In-app tag edit (fall back to editing `tags.json` with `"source":"manual"` on buildhost before the last build).
