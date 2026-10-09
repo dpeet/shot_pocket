@@ -129,7 +129,9 @@ describe('Poses tab', () => {
     const fab = screen.getByTestId('btn-shuffle');
     expect(fab.props.accessibilityLabel).toBe('Shuffle');
     const style = StyleSheet.flatten(fab.props.style);
-    expect(style.backgroundColor).toBe(lightTokens.accent);
+    // Press animates its background, and Animated reports the colour as rgba().
+    expect(style.backgroundColor).toBe('rgba(217, 185, 91, 1)'); // lightTokens.accent #D9B95B
+    expect(lightTokens.accent).toBe('#D9B95B');
     expect(style.width).toBeGreaterThanOrEqual(44);
     expect(style.height).toBeGreaterThanOrEqual(44);
     expect(screen.queryByText('Shuffle')).toBeNull();
