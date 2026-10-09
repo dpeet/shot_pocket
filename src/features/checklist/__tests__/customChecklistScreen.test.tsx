@@ -197,6 +197,28 @@ describe('open row', () => {
     expect(store.getSnapshot().event.itemsById.A2.status).toBe('open');
   });
 
+  it.each([
+    ['closes', 'swipeableWillClose'],
+    ['opens', 'swipeableWillOpen'],
+  ])('the press at the end of a slow swipe that %s the drawer is ignored, even when the drag started over 800 ms ago', async (_what, endEvent) => {
+    const store = await mount((s) => focus(s, 'A'));
+    const now = jest.spyOn(Date, 'now');
+    try {
+      now.mockReturnValue(1_000);
+      await fireEvent(screen.getByTestId('swipe-row-A2'), 'swipeableOpenStartDrag', 'left');
+      now.mockReturnValue(2_500); // the finger held the swipe for 1.5 s
+      await fireEvent(screen.getByTestId('swipe-row-A2'), endEvent, endEvent === 'swipeableWillOpen' ? 'left' : 'right');
+      now.mockReturnValue(2_600);
+      await press('row-A2');
+      expect(store.getSnapshot().event.itemsById.A2.status).toBe('open');
+      now.mockReturnValue(3_500); // a real tap later still toggles
+      await press('row-A2');
+      expect(store.getSnapshot().event.itemsById.A2.status).toBe('done');
+    } finally {
+      now.mockRestore();
+    }
+  });
+
   it('opening a second row closes the first', async () => {
     await mount((s) => focus(s, 'A'));
     await fireEvent(screen.getByTestId('swipe-row-A1'), 'swipeableOpen', 'left');

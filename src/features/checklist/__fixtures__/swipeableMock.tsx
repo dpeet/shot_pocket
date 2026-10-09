@@ -6,7 +6,7 @@
 // - both drawers always render (under `swipe-leading` / `swipe-trailing`), because a closed drawer is hidden from the accessibility tree
 //   and the tests press its buttons by test id;
 // - the swipeable is a View with `testID="swipe-<child testID>"` (e.g. `swipe-row-A2`) carrying its callbacks as events:
-//   `fireEvent(swipe, 'swipeableOpen', 'left')`, `'swipeableWillOpen'`, `'swipeableOpenStartDrag'`, `'swipeableCloseStartDrag'`;
+//   `fireEvent(swipe, 'swipeableOpen', 'left')`, `'swipeableWillOpen'`, `'swipeableWillClose'`, `'swipeableOpenStartDrag'`, `'swipeableCloseStartDrag'`;
 // - `swipeMethods('row-A2')` returns that row's `close` / `openLeft` / `openRight` spies;
 // - `leadingTranslation.value` is what the drawers' translation shared value reads, to simulate the release point of a swipe;
 // - like the real library (ReanimatedSwipeable.tsx), `swipeableOpenStartDrag` reaches the row only while it is closed and
@@ -50,7 +50,7 @@ type MockProps = {
   [prop: string]: unknown;
 };
 
-const EVENT_PROPS = ['onSwipeableOpen', 'onSwipeableClose', 'onSwipeableWillOpen', 'onSwipeableOpenStartDrag', 'onSwipeableCloseStartDrag'] as const;
+const EVENT_PROPS = ['onSwipeableOpen', 'onSwipeableClose', 'onSwipeableWillOpen', 'onSwipeableWillClose', 'onSwipeableOpenStartDrag', 'onSwipeableCloseStartDrag'] as const;
 
 export default function ReanimatedSwipeable(props: MockProps): ReactElement {
   const { children, ref } = props;

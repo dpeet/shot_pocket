@@ -22,8 +22,9 @@ import {
 import type { ItemRowHandlers } from './ItemRow';
 import type { OpenRowController } from './openRowController';
 
-// iOS emits a press when a swipe ends, so a press this soon after a swipe's drag started is the swipe's, not a tap (learnX uses 500 ms
-// after release; this is measured from drag start, so it is longer).
+// iOS emits a press when a swipe ends, so a press this soon after a swipe started or ended is the swipe's, not a tap (learnX uses 500 ms
+// after release). Both the drag start and the release (will-open / will-close) are stamped, because a swipe held longer than this would
+// otherwise let its own end-of-swipe press through.
 const TAP_GUARD_MS = 800;
 // A swipe needs this much horizontal travel before it starts. At the default 10 pt a held finger that drifts sideways while the long press
 // is arming woke the swipeable's pan, which cancelled the press and let the list scroll (todo 0.4, tuning round 1).
@@ -135,7 +136,7 @@ export function CustomItemRow(props: {
   const [swipe, setSwipe] = useState<SwipeableMethods | null>(null);
   const [leading, setLeading] = useState<SharedValue<number> | null>(null);
   const drawerOpen = useSharedValue(false);
-  const lastDragStart = useRef(0);
+  const lastSwipeAt = useRef(0);
 
   // Every callback handed to ReanimatedSwipeable must keep its identity: it rebuilds its pan gesture whenever one changes, which kills
   // a swipe in progress (a swipe was read as a press before this). The latest props reach them through this ref.
@@ -156,21 +157,26 @@ export function CustomItemRow(props: {
   // cannot hit this one. Close-start-drag fires only while this row is open (a drag to close it), so closeAll() there would close the
   // row under the finger; it only stamps the press guard.
   const onOpenStartDrag = useCallback(() => {
-    lastDragStart.current = Date.now();
+    lastSwipeAt.current = Date.now();
     controller.closeAll();
   }, [controller]);
   const onCloseStartDrag = useCallback(() => {
-    lastDragStart.current = Date.now();
+    lastSwipeAt.current = Date.now();
   }, []);
   // The swipeable's open callbacks carry only a direction, not where the finger let go, so a leading swipe is judged here:
   // onSwipeableWillOpen fires at release and the drawer's translation still sits near the release point (todo 0.3 (c)).
   const onWillOpen = useCallback((direction: SwipeDirection) => {
+    lastSwipeAt.current = Date.now();
     if (direction !== SwipeDirection.RIGHT) return;
     const current = latest.current;
     if (swipeOutcome(current.leading?.get() ?? 0, current.width) !== 'full') return;
     if (current.section === 'waiting') current.handlers.onRestore(current.item);
     else current.handlers.onLater(current.item);
     current.swipe?.close();
+  }, []);
+
+  const onWillClose = useCallback(() => {
+    lastSwipeAt.current = Date.now();
   }, []);
 
   const done = item.status === 'done';
@@ -214,6 +220,7 @@ export function CustomItemRow(props: {
         onSwipeableOpen={onOpen}
         onSwipeableClose={onClose}
         onSwipeableWillOpen={onWillOpen}
+        onSwipeableWillClose={onWillClose}
         renderLeftActions={(_progress, translation) => (
           <Drawer translation={translation} side="leading" rowWidth={width} style={[styles.leadingDrawer, { backgroundColor: t.later }]}>
             <LeadingTranslation translation={translation} onTranslation={setLeading} />
@@ -259,7 +266,7 @@ export function CustomItemRow(props: {
           onAccessibilityAction={onAccessibilityAction}
           delayLongPress={LONG_PRESS_MS}
           onPress={() => {
-            if (Date.now() - lastDragStart.current < TAP_GUARD_MS) return;
+            if (Date.now() - lastSwipeAt.current < TAP_GUARD_MS) return;
             if (drawerOpen.get()) swipe?.close();
             else handlers.onTap(item);
           }}
