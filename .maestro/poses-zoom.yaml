@@ -4,6 +4,14 @@ appId: com.devonpeet.shotpocket
 ---
 - launchApp
 - runFlow: subflows/dismiss-name-prompt.yaml
+# the app reopens the viewer it died in (cold-start restore), so close a leftover one first
+- runFlow:
+    when:
+      visible:
+        id: viewer-close
+    commands:
+      - tapOn:
+          id: viewer-close
 - tapOn: "Poses, tab.*"
 - extendedWaitUntil:
     visible:
