@@ -86,6 +86,7 @@ export default function PosesScreen() {
         )}
       </View>
       <FilterPanel
+        label="Filters"
         collapsed={panelCollapsed}
         onCollapsedChange={setPanelCollapsed}
         // Shuffle reorders in place and never opens the viewer; tapping again reshuffles (A17).

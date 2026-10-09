@@ -1,15 +1,17 @@
 // Bottom filter panel shell: a grabber on top, collapsible content below, and a slot for a floating action button that rides the panel's top edge.
-// Shared by the screens that filter from the thumb zone (Poses now, Checklist later); collapsed state lives in FilterPanelStore, not here.
+// Shared by the screens that filter from the thumb zone (Poses and Checklist); collapsed state lives in FilterPanelStore, not here.
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { createCollapseMotion } from './FilterPanelMotion';
-import { radii, space, useTheme } from './theme';
+import { MIN_TARGET, radii, space, useTheme } from './theme';
 
-const GRABBER_ROW_HEIGHT = 28;
-// 28 pt visible row + 16 pt of hit slop above it = the 44 pt minimum target; below the row the chips take the touches.
-const GRABBER_HIT_SLOP = { top: 16, left: 40, right: 40, bottom: 0 };
+// The touchable is the row itself, because Fabric does not hit-test a child (a Pressable hitSlop) outside its non-overflowing parent, so a
+// 28 pt row with a slop above it only ever had a 28 pt target. The visible pill stays 36x5, centered in it.
+const GRABBER_ROW_HEIGHT = MIN_TARGET;
 
 export function FilterPanel(props: {
+  /** What the panel holds, for the grabber's VoiceOver label ("Filters" on Poses, "Lists" on Checklist). */
+  label: string;
   collapsed: boolean;
   onCollapsedChange(collapsed: boolean): void;
   /** Rendered above the panel's top edge, right-aligned, and moves with the panel's height. */
@@ -43,10 +45,9 @@ export function FilterPanel(props: {
         <Pressable
           testID="filter-panel-grabber"
           accessibilityRole="button"
-          accessibilityLabel="Filters"
+          accessibilityLabel={props.label}
           accessibilityHint={collapsed ? 'Shows the filters' : 'Hides the filters'}
           accessibilityState={{ expanded: !collapsed }}
-          hitSlop={GRABBER_HIT_SLOP}
           onPress={() => onCollapsedChange(!collapsed)}
           style={styles.grabberTouch}>
           <View style={[styles.grabber, { backgroundColor: t.textMuted }]} />
@@ -77,7 +78,7 @@ const styles = StyleSheet.create({
   // Absolute against the panel's top edge, so it follows the panel as the height animates; it sits over the content above, not in the layout.
   floating: { position: 'absolute', right: space.l, bottom: '100%', marginBottom: space.m },
   grabberRow: { height: GRABBER_ROW_HEIGHT, alignItems: 'center', justifyContent: 'center' },
-  grabberTouch: { width: 80, height: GRABBER_ROW_HEIGHT, alignItems: 'center', justifyContent: 'center' },
+  grabberTouch: { width: 160, height: GRABBER_ROW_HEIGHT, alignItems: 'center', justifyContent: 'center' },
   grabber: { width: 36, height: 5, borderRadius: radii.chip },
   clip: { overflow: 'hidden' },
   measured: { position: 'absolute', left: 0, right: 0, top: 0 },

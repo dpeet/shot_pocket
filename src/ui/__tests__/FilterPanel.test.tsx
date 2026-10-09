@@ -27,7 +27,7 @@ describe('FilterPanel', () => {
   });
 
   const panel = (collapsed: boolean, onCollapsedChange = jest.fn()) => (
-    <FilterPanel collapsed={collapsed} onCollapsedChange={onCollapsedChange} floating={<Text testID="fab">fab</Text>}>
+    <FilterPanel label="Lists" collapsed={collapsed} onCollapsedChange={onCollapsedChange} floating={<Text testID="fab">fab</Text>}>
       <Text testID="child">chips</Text>
     </FilterPanel>
   );
@@ -38,7 +38,14 @@ describe('FilterPanel', () => {
     expect(screen.getByTestId('fab')).toBeTruthy();
     const grabber = screen.getByTestId('filter-panel-grabber');
     expect(grabber.props.accessibilityState).toMatchObject({ expanded: true });
-    expect(grabber.props.accessibilityLabel).toBe('Filters');
+    expect(grabber.props.accessibilityLabel).toBe('Lists'); // the screen names it: Filters on Poses, Lists on Checklist
+  });
+
+  it('the touchable grabber is itself at least 44 pt tall, because a hit slop outside a non-overflowing parent is not hit-tested on Fabric', async () => {
+    await render(panel(false));
+    const grabber = screen.getByTestId('filter-panel-grabber');
+    expect(StyleSheet.flatten(grabber.props.style).height).toBeGreaterThanOrEqual(44);
+    expect(grabber.props.hitSlop).toBeUndefined();
   });
 
   it('a tap on the grabber asks to collapse, and when collapsed asks to expand', async () => {
