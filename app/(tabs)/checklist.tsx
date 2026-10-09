@@ -2,7 +2,7 @@
 // Every change goes through useDocs().actions, so each one is a CRDT write with an Undo.
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Undo } from '../../src/domain/crdt';
 import type { ItemPatch } from '../../src/domain/eventDoc';
@@ -32,7 +32,7 @@ import { useFilterPanelCollapsed } from '../../src/ui/FilterPanelStore';
 import { lightHaptic } from '../../src/ui/haptics';
 import { ScreenHeader } from '../../src/ui/ScreenHeader';
 import { PillButton } from '../../src/ui/PillButton';
-import { MIN_TARGET, space, useTheme } from '../../src/ui/theme';
+import { space, useTheme } from '../../src/ui/theme';
 import { stackOffsets } from '../../src/ui/toastLayout';
 import { UndoToast, useUndoToast } from '../../src/ui/UndoToast';
 
@@ -253,15 +253,7 @@ export default function ChecklistScreen(): ReactElement {
       <View onLayout={onPanelLayout}>
         <FilterPanel label="Lists" collapsed={panelCollapsed} onCollapsedChange={setPanelCollapsed}>
           <View style={styles.panelBody}>
-            {mode.kind === 'first-visit' ? (
-              <View style={styles.hintRow}>
-                <Text testID="overview-hint" style={[styles.hint, { color: t.textMuted }]}>
-                  Tap a list to focus it
-                </Text>
-              </View>
-            ) : (
-              <ListSwitcher event={event} selected={selectedKey} onSelect={selectList} />
-            )}
+            <ListSwitcher event={event} selected={selectedKey} onSelect={selectList} />
           </View>
         </FilterPanel>
       </View>
@@ -299,6 +291,4 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   listArea: { flex: 1 },
   panelBody: { paddingHorizontal: space.l },
-  hintRow: { minHeight: MIN_TARGET, justifyContent: 'center', paddingLeft: space.xs },
-  hint: { fontSize: 15 },
 });

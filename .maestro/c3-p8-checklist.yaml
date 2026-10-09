@@ -23,8 +23,9 @@ appId: com.devonpeet.shotpocket
     id: checklist-subtitle
     text: "0/45 done · the couple"
 - assertVisible:
-    id: overview-hint
-- assertNotVisible:
+    id: overview-card-C
+- assertNotVisible: "Tap a list to focus it"
+- assertVisible:
     id: switcher-all
 - takeScreenshot: p8-01-first-visit
 # 2. focus C
