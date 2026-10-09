@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { projectPoses, type PoseView } from '../../src/domain/poses';
 import { TagEditSheet } from '../../src/features/poses/TagEditSheet';
@@ -104,8 +105,9 @@ export default function PoseViewerScreen() {
 
   if (current === null) return <View testID="screen-viewer" style={styles.screen} />;
 
+  // fullScreenModal is presented natively on iOS, outside the app root's GestureHandlerRootView, so the zoom gestures need their own root here.
   return (
-    <View testID="screen-viewer" style={[styles.screen, { paddingTop: insets.top }]}>
+    <GestureHandlerRootView testID="screen-viewer" style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable testID="viewer-close" accessibilityRole="button" accessibilityLabel="Close viewer" onPress={closeViewer} style={styles.headerButton}>
           <SymbolView name="xmark" tintColor={t.text} size={20} weight="semibold" />
@@ -227,7 +229,7 @@ export default function PoseViewerScreen() {
           }}
         />
       ) : null}
-    </View>
+    </GestureHandlerRootView>
   );
 }
 
