@@ -1,7 +1,8 @@
 // Moment and look chip rows from Main.dc.html (thumb zone, A2). They sit inside the shared FilterPanel; Hide used moved to the Event screen and Shuffle to a floating button.
 import type { ReactElement } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
-import { MIN_TARGET, radii, space, useTheme } from '../../ui/theme';
+import { ScrollView, StyleSheet } from 'react-native';
+import { Chip } from '../../ui/Chip';
+import { space } from '../../ui/theme';
 import { lookChips, momentChips, type FilterChip } from './posesModel';
 
 export function FilterBar(props: {
@@ -22,25 +23,17 @@ export function FilterBar(props: {
 }
 
 function ChipRow(props: { kind: 'moment' | 'look'; chips: FilterChip[]; onPick(value: string | null): void; bold?: boolean }): ReactElement {
-  const { t } = useTheme();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
       {props.chips.map((chip) => (
-        <Pressable
+        <Chip
           key={chip.slug}
           testID={`chip-${props.kind}-${chip.slug}`}
-          accessibilityRole="button"
-          accessibilityState={{ selected: chip.selected }}
+          label={chip.label}
+          selected={chip.selected}
+          strong={props.bold}
           onPress={() => props.onPick(chip.value)}
-          style={[
-            styles.chip,
-            props.bold ? styles.momentChip : styles.lookChip,
-            chip.selected ? { backgroundColor: t.accent, borderColor: t.accent } : { backgroundColor: t.bg, borderColor: t.line },
-          ]}>
-          <Text style={[styles.chipLabel, { fontWeight: props.bold ? '600' : '500', color: chip.selected ? t.accentInk : t.text }]}>
-            {chip.label}
-          </Text>
-        </Pressable>
+        />
       ))}
     </ScrollView>
   );
@@ -48,8 +41,4 @@ function ChipRow(props: { kind: 'moment' | 'look'; chips: FilterChip[]; onPick(v
 
 const styles = StyleSheet.create({
   chipRow: { gap: space.s, paddingHorizontal: space.m },
-  chip: { minHeight: MIN_TARGET, borderRadius: radii.chip, borderWidth: 1, justifyContent: 'center' },
-  momentChip: { paddingHorizontal: 16 },
-  lookChip: { paddingHorizontal: 14 },
-  chipLabel: { fontSize: 15 },
 });
