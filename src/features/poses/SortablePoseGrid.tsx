@@ -2,7 +2,7 @@
 // Settings and the reasons behind them are in the todo's Design section; the ones that are not obvious from the props are commented here.
 import { useCallback, useEffect, useLayoutEffect, useRef, type ReactElement } from 'react';
 import { StyleSheet, useWindowDimensions } from 'react-native';
-import Animated, { useAnimatedRef, useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { useAnimatedRef, useAnimatedStyle, useScrollOffset } from 'react-native-reanimated';
 import Sortable, { useItemContext, type DropIndicatorComponentProps, type SortableGridRenderItem } from 'react-native-sortables';
 import type { PoseView } from '../../domain/poses';
 import type { PackImageSources } from '../../pack';
@@ -126,6 +126,9 @@ export function SortablePoseGrid(props: {
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const { t } = useTheme();
   const look = liftLook(t, useReduceMotion());
+  // Hides the LIFT_BLEED strip of the ScrollView that overlaps the screen header once the grid has scrolled, and fades it out again at the top so a lifted first-row tile can grow into it.
+  const scrollOffset = useScrollOffset(scrollRef);
+  const bleedCover = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, scrollOffset.value / LIFT_BLEED)) }));
 
   // The screen's handlers change identity every render; the tiles and the library get these stable wrappers instead.
   // A layout effect, because a runOnJS drop arriving between a commit and its passive effects would otherwise read the previous render's handlers.
@@ -183,6 +186,7 @@ export function SortablePoseGrid(props: {
   const keyExtractor = useCallback((pose: PoseView) => pose.id, []);
 
   return (
+    <>
     <Animated.ScrollView testID="sortable-pose-grid" ref={scrollRef} style={styles.scroll} contentContainerStyle={styles.content} onScrollBeginDrag={releaseAllPresses}>
       <Sortable.Grid
         key={props.generation}
@@ -216,6 +220,8 @@ export function SortablePoseGrid(props: {
         onActiveItemDropped={onActiveItemDropped}
       />
     </Animated.ScrollView>
+    <Animated.View pointerEvents="none" style={[styles.bleedCover, { backgroundColor: t.bg }, bleedCover]} />
+    </>
   );
 }
 
@@ -224,5 +230,7 @@ const styles = StyleSheet.create({
   ring: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderWidth: LIFT_RING_WIDTH, borderRadius: radii.tile },
   // Pulled up by LIFT_BLEED and padded back down, so the first row stays put while a lifted top-row tile has room to grow.
   scroll: { marginTop: -LIFT_BLEED },
+  // Same colour as the screen, laid over the strip the ScrollView borrows from the header's 12 pt bottom padding (exactly LIFT_BLEED), because scrolled photos otherwise show under the subtitle.
+  bleedCover: { position: 'absolute', top: -LIFT_BLEED, left: 0, right: 0, height: LIFT_BLEED },
   content: { paddingTop: LIFT_BLEED, paddingHorizontal: GRID_GUTTER, paddingBottom: SHUFFLE_FAB_SIZE + FLOATING_GAP },
 });
