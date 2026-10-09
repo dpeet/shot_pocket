@@ -13,13 +13,13 @@ appId: com.devonpeet.shotpocket
 - scrollUntilVisible: {element: {id: setting-preview-banner}}
 - takeScreenshot: ${THEME}-3-event-bottom
 - tapOn: "Back"
-# Poses: scrolled to the bottom (last tile clear of the shuffle button), then the panel collapsed
+# Poses: scrolled to the bottom (last tile clear of the shuffle button; swipes start above the filter panel), then the panel collapsed
 - tapOn: "Poses, tab.*"
 - extendedWaitUntil: {visible: {id: screen-poses}, timeout: 10000}
 - repeat:
     times: 10
     commands:
-      - swipe: {start: "50%, 85%", end: "50%, 20%", duration: 250}
+      - swipe: {start: "50%, 68%", end: "50%, 12%", duration: 250}
 - takeScreenshot: ${THEME}-4-poses-bottom
 - tapOn: {id: filter-panel-grabber}
 - takeScreenshot: ${THEME}-5-poses-collapsed
