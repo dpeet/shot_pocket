@@ -7,7 +7,7 @@ import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View, type AccessibilityActionEvent } from 'react-native';
 import ReanimatedSwipeable, { SwipeDirection, type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
-import { useAnimatedReaction, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { useAnimatedReaction, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { ItemView } from '../../domain/eventDoc';
 import { ROW_MIN_HEIGHT, useTheme, type Tokens } from '../../ui/theme';
@@ -139,7 +139,6 @@ export function CustomItemRow(props: {
   // State rather than a ref, because the drawers' press handlers below read it during a gesture callback.
   const [swipe, setSwipe] = useState<SwipeableMethods | null>(null);
   const [leading, setLeading] = useState<SharedValue<number> | null>(null);
-  const drawerOpen = useSharedValue(false);
   const lastSwipeAt = useRef(0);
 
   // Every callback handed to ReanimatedSwipeable must keep its identity: it rebuilds its pan gesture whenever one changes, which kills
@@ -149,14 +148,8 @@ export function CustomItemRow(props: {
     latest.current = { handlers, item, section, width, swipe, leading };
   });
   const closeRow = useCallback(() => latest.current.swipe?.close(), []);
-  const onOpen = useCallback(() => {
-    drawerOpen.set(true);
-    controller.opened(closeRow);
-  }, [controller, closeRow, drawerOpen]);
-  const onClose = useCallback(() => {
-    drawerOpen.set(false);
-    controller.closed(closeRow);
-  }, [controller, closeRow, drawerOpen]);
+  const onOpen = useCallback(() => controller.opened(closeRow), [controller, closeRow]);
+  const onClose = useCallback(() => controller.closed(closeRow), [controller, closeRow]);
   // The library fires open-start-drag only while THIS row is closed, so closeAll() here closes the drawer left open on another row and
   // cannot hit this one. Close-start-drag fires only while this row is open (a drag to close it), so closeAll() there would close the
   // row under the finger; it only stamps the press guard.
@@ -216,7 +209,6 @@ export function CustomItemRow(props: {
         ref={setSwipe}
         overshootLeft
         overshootRight={false}
-        friction={1}
         dragOffsetFromLeftEdge={SWIPE_START_OFFSET}
         dragOffsetFromRightEdge={SWIPE_START_OFFSET}
         onSwipeableOpenStartDrag={onOpenStartDrag}
@@ -271,8 +263,8 @@ export function CustomItemRow(props: {
           delayLongPress={LONG_PRESS_MS}
           onPress={() => {
             if (Date.now() - lastSwipeAt.current < TAP_GUARD_MS) return;
-            if (drawerOpen.get()) swipe?.close();
-            else handlers.onTap(item);
+            // No open-row branch: while a drawer is open the library makes the content pointer-events 'box-only' and its own tap closes the row.
+            handlers.onTap(item);
           }}
           onLongPress={onLongPress ?? holdDoesNothing}
           style={[styles.content, { backgroundColor: t.bg }]}>

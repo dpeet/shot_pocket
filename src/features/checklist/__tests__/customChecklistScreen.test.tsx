@@ -179,17 +179,6 @@ describe('full swipe', () => {
 });
 
 describe('open row', () => {
-  it('a tap on an open row closes it instead of toggling', async () => {
-    const store = await mount((s) => focus(s, 'A'));
-    await fireEvent(screen.getByTestId('swipe-row-A2'), 'swipeableOpen', 'left');
-    await press('row-A2');
-    expect(swipeMethods('row-A2').close).toHaveBeenCalledTimes(1);
-    expect(store.getSnapshot().event.itemsById.A2.status).toBe('open');
-    await fireEvent(screen.getByTestId('swipe-row-A2'), 'swipeableClose', 'left');
-    await press('row-A2');
-    expect(store.getSnapshot().event.itemsById.A2.status).toBe('done');
-  });
-
   it('the press iOS emits at the end of a swipe is ignored', async () => {
     const store = await mount((s) => focus(s, 'A'));
     await fireEvent(screen.getByTestId('swipe-row-A2'), 'swipeableOpenStartDrag', 'left');
@@ -261,16 +250,6 @@ describe('open row', () => {
     await fireEvent(screen.getByTestId('swipe-row-A3'), 'swipeableOpen', 'right');
     await act(async () => store.updateUi({ hideDone: true }));
     expect(swipeMethods('row-A3').close).toHaveBeenCalledTimes(1);
-  });
-
-  it('a list switch leaves no open row behind: the same row is closed when its list comes back', async () => {
-    const store = await mount((s) => focus(s, 'A'));
-    await fireEvent(screen.getByTestId('swipe-row-A2'), 'swipeableOpen', 'left');
-    await press('switcher-B');
-    expect(screen.queryByTestId('row-A2')).toBeNull();
-    await press('switcher-A');
-    await press('row-A2');
-    expect(store.getSnapshot().event.itemsById.A2.status).toBe('done'); // toggled, not swallowed as a tap on an open row
   });
 });
 
