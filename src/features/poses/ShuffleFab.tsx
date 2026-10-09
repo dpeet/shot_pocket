@@ -1,5 +1,5 @@
 // Shuffle as a floating action button. Icon-only because the pose grid is the content and a labelled pill would cover ~70 pt more of it;
-// the glyph is the common shuffle mark, VoiceOver reads "Shuffle", and the count line already says "shuffled" while a shuffle is active.
+// the glyph is the common shuffle mark, VoiceOver reads "Shuffle", and `selected` tells VoiceOver a shuffle is active.
 import { SymbolView } from 'expo-symbols';
 import type { ReactElement } from 'react';
 import { Pressable, StyleSheet } from 'react-native';

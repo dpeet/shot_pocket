@@ -105,7 +105,7 @@ describe('Poses tab', () => {
     expect(screen.getByTestId('btn-shuffle').props.accessibilityState).toMatchObject({ selected: true }); // VoiceOver hears that a shuffle is on
     expect(store.getSnapshot().ui.shuffleSeed).toBe(seed);
     expect(tileIds()).toEqual(seededShuffle([...TINY_POSE_IDS], seed));
-    expect(countLine()).toBe('4/4 unused · the couple · shuffled');
+    expect(countLine()).toBe('4/4 unused · the couple');
   });
 
   it('the grid scrolls its last row clear of the floating shuffle button', async () => {
@@ -120,7 +120,7 @@ describe('Poses tab', () => {
     first.updateUi({ poseFilter: { moment: 'ceremony', look: null }, hideUsed: true, shuffleSeed: 12345 });
     await renderPosesApp(makeStore(kv));
     expect(screen.getByTestId('chip-moment-ceremony')).toBeSelected();
-    expect(countLine()).toBe('4/4 unused · the couple · shuffled');
+    expect(countLine()).toBe('4/4 unused · the couple');
     expect(tileIds()).toEqual([C]);
   });
 

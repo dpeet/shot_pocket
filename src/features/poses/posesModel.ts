@@ -34,9 +34,9 @@ export function lookChips(looks: readonly string[], selected: string | null): Fi
   return chips;
 }
 
-/** "N/M unused · the couple", with "· shuffled" while a shuffle is active. */
-export function countLine(unusedTotal: number, total: number, shuffled: boolean): string {
-  return `${unusedTotal}/${total} unused · ${EVENT_SHORT_NAME}${shuffled ? ' · shuffled' : ''}`;
+/** "N/M unused · the couple". An active shuffle is announced by the Shuffle button's selected state, not the text. */
+export function countLine(unusedTotal: number, total: number): string {
+  return `${unusedTotal}/${total} unused · ${EVENT_SHORT_NAME}`;
 }
 
 /** A new shuffle seed is always non-zero, because 0 means "not shuffled". */
