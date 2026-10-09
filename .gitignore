@@ -19,3 +19,6 @@ expo-env.d.ts
 __pycache__/
 .pytest_cache/
 .ruff_cache/
+
+# agent worktrees (Claude Code isolation)
+.claude/worktrees/
