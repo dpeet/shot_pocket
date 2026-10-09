@@ -17,6 +17,7 @@ import {
   usedInPackCount,
 } from '../src/features/event/eventModel';
 import { getEventSeed, pack } from '../src/pack';
+import { useAppearanceMode, type AppearanceMode } from '../src/storage/appearanceMode';
 import { useChecklistListMode, type ChecklistListMode } from '../src/storage/checklistListMode';
 import { useDocs, useUiState } from '../src/storage/useDocs';
 import { formatSyncLine, useSyncStatus } from '../src/sync/syncStatus';
@@ -103,6 +104,31 @@ function ListModeToggle(props: { mode: ChecklistListMode; onChange(mode: Checkli
   );
 }
 
+/** Three-segment control with the same look as ListModeToggle; three labels are wider than the row's value slot allows at 80 pt each, hence the tighter minWidth. */
+function AppearanceToggle(props: { mode: AppearanceMode; onChange(mode: AppearanceMode): void; t: Tokens }): ReactElement {
+  const { mode, onChange, t } = props;
+  const segment = (value: AppearanceMode, label: string): ReactElement => {
+    const selected = mode === value;
+    return (
+      <Pressable
+        testID={`appearance-${value}`}
+        accessibilityRole="button"
+        accessibilityState={{ selected }}
+        onPress={() => onChange(value)}
+        style={[styles.segment, styles.segmentThree, selected ? { backgroundColor: t.accent } : null]}>
+        <Text style={[styles.segmentText, { color: selected ? t.accentInk : t.text }]}>{label}</Text>
+      </Pressable>
+    );
+  };
+  return (
+    <View style={[styles.segments, { backgroundColor: t.raised }]}>
+      {segment('system', 'System')}
+      {segment('light', 'Light')}
+      {segment('dark', 'Dark')}
+    </View>
+  );
+}
+
 /** The tab screens read `hideUsed` / `hideDone` from the same UiState, so flipping one here takes effect on that tab at once. */
 function SwitchRow(props: { label: string; testID: string; value: boolean; onChange(value: boolean): void; t: Tokens; last?: boolean }): ReactElement {
   const { t } = props;
@@ -128,6 +154,7 @@ export default function EventScreen(): ReactElement {
   const { deviceId, eventId, eventDoc, posesDoc, event, health, actions } = useDocs();
   const syncStatus = useSyncStatus();
   const [listMode, setListMode] = useChecklistListMode();
+  const [appearance, setAppearance] = useAppearanceMode();
   const [ui, updateUi] = useUiState();
   const previewBanner = useStorageBannerPreview();
   const toast = useUndoToast();
@@ -251,6 +278,17 @@ export default function EventScreen(): ReactElement {
             <Caption t={t}>Syncs on its own whenever this phone has signal. Nothing to press.</Caption>
           </Section>
 
+          <Section title="Display" t={t}>
+            <Card t={t}>
+              <Row label="Appearance" t={t}>
+                <AppearanceToggle mode={appearance} onChange={setAppearance} t={t} />
+              </Row>
+              <SwitchRow label="Hide used poses" testID="setting-hide-used" value={ui.hideUsed} onChange={(hideUsed) => updateUi({ hideUsed })} t={t} />
+              <SwitchRow label="Hide done shots" testID="setting-hide-done" value={ui.hideDone} onChange={(hideDone) => updateUi({ hideDone })} t={t} last />
+            </Card>
+            <Caption t={t}>Applies to this phone only.</Caption>
+          </Section>
+
           <Section title="On this phone" t={t}>
             <Card t={t}>
               <Row label="This phone" t={t}>
@@ -322,15 +360,6 @@ export default function EventScreen(): ReactElement {
             </Card>
           </Section>
 
-          {/* Below Reset for the same reason as Experimental: a row above Reset pushes it under the fold. */}
-          <Section title="Display" t={t}>
-            <Card t={t}>
-              <SwitchRow label="Hide used poses" testID="setting-hide-used" value={ui.hideUsed} onChange={(hideUsed) => updateUi({ hideUsed })} t={t} />
-              <SwitchRow label="Hide done shots" testID="setting-hide-done" value={ui.hideDone} onChange={(hideDone) => updateUi({ hideDone })} t={t} last />
-            </Card>
-            <Caption t={t}>Applies to this phone only.</Caption>
-          </Section>
-
           {/* Below Reset, not in "On this phone", because a row there pushes the Reset rows under the fold and the Event flows tap them unscrolled. */}
           <Section title="Experimental" t={t}>
             <Card t={t}>
@@ -369,6 +398,7 @@ const styles = StyleSheet.create({
   discLetter: { fontSize: 11, fontWeight: '700' },
   segments: { flexDirection: 'row', borderRadius: radii.chip, padding: 2 },
   segment: { minHeight: 40, minWidth: 80, paddingHorizontal: 14, borderRadius: radii.chip - 2, alignItems: 'center', justifyContent: 'center' },
+  segmentThree: { minWidth: 0, paddingHorizontal: 10 },
   segmentText: { fontSize: 15, fontWeight: '600' },
   caption: { marginHorizontal: 4, fontSize: 13, lineHeight: 18 },
   resetRow: { minHeight: 52, paddingHorizontal: 16, justifyContent: 'center' },

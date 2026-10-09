@@ -1,5 +1,6 @@
 // Design tokens from the canvas Spec.dc.html (plan "Design tokens and interaction details"), dark-first.
 import { useColorScheme } from 'react-native';
+import { useAppearanceMode, type AppearanceMode } from '../storage/appearanceMode';
 
 export type Tokens = {
   bg: string;
@@ -74,9 +75,19 @@ export const lightTokens: Tokens = {
   scrim: 'rgba(0,0,0,0.35)',
 };
 
-/** Dark is the designed default, so a null scheme (not yet resolved) renders dark. */
-export function useTheme(): { t: Tokens; scheme: 'dark' | 'light' } {
-  const scheme = useColorScheme() === 'light' ? 'light' : 'dark';
+export type Scheme = 'dark' | 'light';
+
+/** Dark is the designed default, so a null OS scheme (not yet resolved) renders dark. An explicit Appearance choice beats the OS. */
+export function resolveScheme(mode: AppearanceMode, os: string | null | undefined): Scheme {
+  if (mode === 'light' || mode === 'dark') return mode;
+  return os === 'light' ? 'light' : 'dark';
+}
+
+// Reads the stored choice itself instead of relying on Appearance.setColorScheme alone, so the very first render is already right
+// (no flash of the OS scheme) and a store change re-themes in the same render pass.
+export function useTheme(): { t: Tokens; scheme: Scheme } {
+  const [mode] = useAppearanceMode();
+  const scheme = resolveScheme(mode, useColorScheme());
   return { t: scheme === 'light' ? lightTokens : darkTokens, scheme };
 }
 

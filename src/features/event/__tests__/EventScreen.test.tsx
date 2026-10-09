@@ -10,7 +10,8 @@ import { createMemoryKvStore, type MemoryKvStore } from '../../../storage/kv';
 import { DocsProvider } from '../../../storage/useDocs';
 import { getDefaultSyncStatus } from '../../../sync/syncStatus';
 // jest-expo reports the light colour scheme, so the screen renders the light tokens.
-import { lightTokens } from '../../../ui/theme';
+import { darkTokens, lightTokens } from '../../../ui/theme';
+import { getDefaultAppearanceStore } from '../../../storage/appearanceMode';
 import { getDefaultChecklistListModeStore } from '../../../storage/checklistListMode';
 
 jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '0.0.3', ios: { buildNumber: '3' } } } }));
@@ -330,5 +331,50 @@ describe('Preview storage banner (custom list 1.75)', () => {
     await fireEvent(screen.getByTestId('setting-preview-banner'), 'valueChange', true);
     expect(JSON.stringify(kv.dump())).toBe(before);
     await fireEvent(screen.getByTestId('setting-preview-banner'), 'valueChange', false);
+  });
+});
+
+describe('Appearance toggle (Devon 2026-10-08)', () => {
+  const selected = (testID: string): boolean => screen.getByTestId(testID).props.accessibilityState?.selected === true;
+  afterEach(() => act(() => getDefaultAppearanceStore().set('system')));
+
+  it('starts on System, switches to Dark and Light, and stores the choice in the appearance store', async () => {
+    await mount();
+    expect(selected('appearance-system')).toBe(true);
+
+    await press('appearance-dark');
+    expect(selected('appearance-dark')).toBe(true);
+    expect(selected('appearance-system')).toBe(false);
+    expect(getDefaultAppearanceStore().get()).toBe('dark');
+
+    await press('appearance-light');
+    expect(selected('appearance-light')).toBe(true);
+    expect(getDefaultAppearanceStore().get()).toBe('light');
+  });
+
+  it('re-themes the open screen at once', async () => {
+    await mount();
+    await press('appearance-dark');
+    expect(screen.getByTestId('screen-event').props.style).toEqual(expect.arrayContaining([expect.objectContaining({ backgroundColor: darkTokens.bg })]));
+  });
+});
+
+describe('Section order (Devon 2026-10-08)', () => {
+  it('reads Event, Sync, Display, On this phone, Reset, Experimental', async () => {
+    await mount();
+    const heads = screen.getAllByRole('header').map((h) => String(h.props.children));
+    expect(heads.filter((h) => ['Event', 'Sync', 'Display', 'On this phone', 'Reset', 'Experimental'].includes(h))).toEqual([
+      'Event',
+      'Sync',
+      'Display',
+      'On this phone',
+      'Reset',
+      'Experimental',
+    ]);
+  });
+
+  it('keeps the Display caption', async () => {
+    await mount();
+    expect(screen.getByText('Applies to this phone only.')).toBeTruthy();
   });
 });

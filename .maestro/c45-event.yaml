@@ -14,10 +14,12 @@ appId: com.devonpeet.shotpocket
     timeout: 20000
 - tapOn: {id: btn-gear}
 - extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}   # the Undo toast overlaps the reset rows until it clears
+- scrollUntilVisible: {element: {id: btn-reset-checklist}}   # Display sits above Reset (2026-10-08), so the reset rows are below the fold
 - tapOn: {id: btn-reset-checklist}
 - extendedWaitUntil: {visible: "Reset checklist to original?", timeout: 3000}
 - tapOn: "Reset checklist"
 - extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}   # the Undo toast overlaps the reset rows until it clears
+- scrollUntilVisible: {element: {id: btn-clear-used}}   # Display sits above Reset (2026-10-08), so the reset rows are below the fold
 - tapOn: {id: btn-clear-used}
 - extendedWaitUntil: {visible: "Clear used marks on.*", timeout: 3000, optional: true}   # no sheet when nothing is used
 - tapOn: {text: "Clear used poses", optional: true}
@@ -45,6 +47,7 @@ appId: com.devonpeet.shotpocket
 - scrollUntilVisible: {element: {id: event-summary}, direction: UP}   # the toggle row sits below the fold, so come back up for the steps that follow
 # 3. clear used poses: Cancel changes nothing (A15)
 - extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}   # the Undo toast overlaps the reset rows until it clears
+- scrollUntilVisible: {element: {id: btn-clear-used}}   # Display sits above Reset (2026-10-08), so the reset rows are below the fold
 - tapOn: {id: btn-clear-used}
 - assertVisible: "Clear used marks on 2 poses?"
 - takeScreenshot: c45-02-clear-used-sheet
@@ -53,6 +56,7 @@ appId: com.devonpeet.shotpocket
 - assertNotVisible: {id: toast}
 # 4. confirm: toast, then Undo restores both (A19)
 - extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}   # the Undo toast overlaps the reset rows until it clears
+- scrollUntilVisible: {element: {id: btn-clear-used}}   # Display sits above Reset (2026-10-08), so the reset rows are below the fold
 - tapOn: {id: btn-clear-used}
 - tapOn: "Clear used poses"
 - assertVisible: "Cleared used marks on 2 poses"
@@ -78,12 +82,14 @@ appId: com.devonpeet.shotpocket
 # 6. reset checklist: Cancel changes nothing, confirm resets, Undo brings both back
 - tapOn: {id: btn-gear}
 - extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}   # the Undo toast overlaps the reset rows until it clears
+- scrollUntilVisible: {element: {id: btn-reset-checklist}}   # Display sits above Reset (2026-10-08), so the reset rows are below the fold
 - tapOn: {id: btn-reset-checklist}
 - assertVisible: "Reset checklist to original?"
 - takeScreenshot: c45-06-reset-sheet
 - tapOn: "Cancel"
 - assertVisible: {id: event-summary, text: ".*· 1 / 46 shots · .*"}
 - extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}   # the Undo toast overlaps the reset rows until it clears
+- scrollUntilVisible: {element: {id: btn-reset-checklist}}   # Display sits above Reset (2026-10-08), so the reset rows are below the fold
 - tapOn: {id: btn-reset-checklist}
 - extendedWaitUntil: {visible: "Reset checklist to original?", timeout: 3000}
 - tapOn: "Reset checklist"
@@ -95,11 +101,13 @@ appId: com.devonpeet.shotpocket
 - takeScreenshot: c45-08-reset-undone
 # 7. leave a clean checklist and clean poses behind
 - extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}   # the Undo toast overlaps the reset rows until it clears
+- scrollUntilVisible: {element: {id: btn-reset-checklist}}   # Display sits above Reset (2026-10-08), so the reset rows are below the fold
 - tapOn: {id: btn-reset-checklist}
 - extendedWaitUntil: {visible: "Reset checklist to original?", timeout: 3000}
 - tapOn: "Reset checklist"
 - assertVisible: {id: event-summary, text: ".*· 0 / 45 shots · .*"}
 - extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}   # the Undo toast overlaps the reset rows until it clears
+- scrollUntilVisible: {element: {id: btn-clear-used}}   # Display sits above Reset (2026-10-08), so the reset rows are below the fold
 - tapOn: {id: btn-clear-used}
 - extendedWaitUntil: {visible: "Clear used marks on.*", timeout: 3000}   # wait for the sheet, or the tap hits the row behind it
 - tapOn: "Clear used poses"

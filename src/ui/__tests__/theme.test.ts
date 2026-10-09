@@ -1,4 +1,4 @@
-import { darkTokens, lightTokens } from '../theme';
+import { darkTokens, lightTokens, resolveScheme } from '../theme';
 
 /** WCAG 2.x relative luminance and contrast ratio of two #rrggbb colours. */
 function luminance(hex: string): number {
@@ -33,5 +33,17 @@ describe('swipe drawer ink tokens', () => {
   it('light Edit takes the muted fill with white ink, because light `line` is near-white behind a white glyph', () => {
     expect(lightTokens.editFill).toBe(lightTokens.textMuted);
     expect(lightTokens.editInk).toBe('#FFFFFF');
+  });
+});
+
+describe('resolveScheme (Appearance toggle)', () => {
+  it.each([
+    ['system', 'light', 'light'],
+    ['system', 'dark', 'dark'],
+    ['system', null, 'dark'],
+    ['light', 'dark', 'light'],
+    ['dark', 'light', 'dark'],
+  ] as const)('%s with OS %s resolves to %s', (mode, os, expected) => {
+    expect(resolveScheme(mode, os)).toBe(expected);
   });
 });
