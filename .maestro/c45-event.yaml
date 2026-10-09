@@ -38,11 +38,12 @@ appId: com.devonpeet.shotpocket
 - assertVisible: {id: screen-event}
 - scrollUntilVisible: {element: {id: event-summary}, direction: UP}   # the reset rows sit below the fold, so come back up to read the summary
 - assertVisible: {id: event-summary, text: ".*· 0 / 45 shots · 2 poses used"}
+- assertVisible: {id: event-last-synced}
+- scrollUntilVisible: {element: {id: event-app-build}}   # On this phone sits below the Display section, so scroll to it
 - assertVisible: {id: event-saving, text: "OK"}
 - assertVisible: {id: event-app-build, text: "0.0.3"}
 - assertVisible: {id: event-pack, text: "33 poses · .* tagged"}
 - assertVisible: {id: event-pack-built}
-- assertVisible: {id: event-last-synced}
 - scrollUntilVisible: {element: {id: checklist-list-native}}
 - assertVisible: {id: checklist-list-custom}
 - takeScreenshot: c45-01-event

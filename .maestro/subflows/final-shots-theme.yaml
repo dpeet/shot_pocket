@@ -5,8 +5,8 @@ appId: com.devonpeet.shotpocket
 # Event screen top to bottom, starting with the Appearance control being used
 - tapOn: "Poses, tab.*"
 - tapOn: {id: btn-gear}
-- extendedWaitUntil: {visible: {id: appearance-${THEME}}, timeout: 5000}
-- tapOn: {id: appearance-${THEME}}
+- extendedWaitUntil: {visible: {id: "appearance-${THEME}"}, timeout: 5000}
+- tapOn: {id: "appearance-${THEME}"}
 - takeScreenshot: ${THEME}-1-event-top
 - swipe: {start: "50%, 80%", end: "50%, 35%", duration: 400}
 - takeScreenshot: ${THEME}-2-event-middle
