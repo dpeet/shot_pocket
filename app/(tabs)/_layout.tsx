@@ -1,12 +1,14 @@
 import { Tabs } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { Pressable } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '../../src/ui/theme';
 
 export default function TabsLayout() {
   // Tokens follow iOS appearance, because a hard-coded dark bar showed under a light screen in the C3 simulator run.
   const { t } = useTheme();
+  const { bottom: safeAreaBottom } = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
@@ -35,6 +37,8 @@ export default function TabsLayout() {
           backgroundColor: t.surface,
           borderTopColor: t.hairline,
           borderTopWidth: 1,
+          // Half the home-indicator inset, because the library pads the whole inset below the items, which sit high in the bar (Devon D30b, 2026-10-09: halfway looks centred, full centring did not).
+          paddingBottom: safeAreaBottom / 2,
         },
       }}>
       <Tabs.Screen
