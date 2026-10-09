@@ -6,10 +6,12 @@ import {
   draftFromTag,
   lookChips,
   momentChips,
+  movedAnnouncement,
   newShuffleSeed,
   sentenceCase,
   slugify,
   tagPatch,
+  tileAccessibilityActions,
   tileAccessibilityLabel,
   tileLabel,
   toggleLook,
@@ -18,7 +20,7 @@ import {
   viewerPosition,
 } from '../posesModel';
 
-const view = projectPoses(tinyManifest, tinyTags, emptyDoc(POSES_DOC_ID), new Set(['aaaaaaaaaaaa']), { moment: null, look: null, hideUsed: false }, 0);
+const view = projectPoses(tinyManifest, tinyTags, emptyDoc(POSES_DOC_ID), new Set(['aaaaaaaaaaaa']), { moment: null, look: null, hideUsed: false }, []);
 const poseA = view.poses[0]; // couple portraits · romantic, classic · used
 const poseD = view.poses[3]; // untagged
 
@@ -70,6 +72,14 @@ describe('copy', () => {
   it('builds the tile accessibility label', () => {
     expect(tileAccessibilityLabel(1, poseA)).toBe('Pose 1, Couple portraits, Romantic, Classic, used');
     expect(tileAccessibilityLabel(2, view.poses[1])).toBe('Pose 2, Details, Editorial');
+  });
+
+  it('lists the sortable tile actions and announces a move', () => {
+    expect(tileAccessibilityActions()).toEqual([
+      { name: 'moveEarlier', label: 'Move earlier' },
+      { name: 'moveLater', label: 'Move later' },
+    ]);
+    expect(movedAnnouncement(3, 18)).toBe('Moved to 3 of 18');
   });
 
   it('builds the viewer header lines', () => {

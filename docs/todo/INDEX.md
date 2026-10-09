@@ -21,6 +21,7 @@ Not todos: the PRD (`wedding-shot-companion.md`) and the spec (`wedding-shot-com
 |---|---|---|---|---|---|
 | `design-pass-2026-10` | develop | high | high | med |  |
 | `after-the-wedding` | backlog | med | low | low | Retro, D12 decision, npm float after the cooldown |
+| `pose-grid-reorder` | develop | med | med | med | Long-press drag on the Poses grid (sortables Sortable.Grid) behind an Experimental switch (default on), per-phone order, one-time Shuffle; D4 lift look open for Devon |
 
 ## P2 — Queued
 

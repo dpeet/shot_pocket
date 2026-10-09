@@ -13,6 +13,8 @@ import { getDefaultSyncStatus } from '../../../sync/syncStatus';
 import { darkTokens, lightTokens } from '../../../ui/theme';
 import { getDefaultAppearanceStore } from '../../../storage/appearanceMode';
 import { getDefaultChecklistListModeStore } from '../../../storage/checklistListMode';
+import { getDefaultPoseDragModeStore } from '../../../storage/poseDragMode';
+import { getDefaultPoseOrderStore } from '../../../storage/poseOrderStore';
 
 jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '0.0.3', ios: { buildNumber: '3' } } } }));
 jest.mock('../../../pack', () => jest.requireActual('../../poses/__fixtures__/fixturePack'));
@@ -47,6 +49,7 @@ const press = async (testID: string): Promise<void> => {
 
 let sheet: jest.SpyInstance;
 beforeEach(() => {
+  getDefaultPoseOrderStore().set([]);
   sheet = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation(() => {});
 });
 afterEach(() => {
@@ -262,6 +265,64 @@ describe('resets (A15, A19)', () => {
   });
 });
 
+describe('Reset pose order (pose-grid-reorder 2.6)', () => {
+  it('sits between Clear used poses and Reset checklist', async () => {
+    await mount();
+    expect(screen.getByTestId('btn-reset-pose-order')).toBeTruthy();
+    expect(screen.getByText('Reset pose order to original')).toBeTruthy();
+    const labels = screen.getAllByRole('button').map((b) => b.props.testID).filter((id) => typeof id === 'string' && id.startsWith('btn-'));
+    expect(labels.slice(labels.indexOf('btn-clear-used'), labels.indexOf('btn-reset-checklist') + 1)).toEqual([
+      'btn-clear-used',
+      'btn-reset-pose-order',
+      'btn-reset-checklist',
+    ]);
+  });
+
+  it('with no custom order and no shuffle it toasts instead of asking', async () => {
+    await mount();
+    await press('btn-reset-pose-order');
+    expect(sheet).not.toHaveBeenCalled();
+    expect(toastMessage()).toBe('Pose order is already the original');
+  });
+
+  it('a stored order equal to the pack order also toasts instead of asking', async () => {
+    await mount();
+    await act(async () => {
+      getDefaultPoseOrderStore().set([...TINY_POSE_IDS]);
+    });
+    await press('btn-reset-pose-order');
+    expect(sheet).not.toHaveBeenCalled();
+    expect(toastMessage()).toBe('Pose order is already the original');
+  });
+
+  it('confirm clears the order; Undo restores it', async () => {
+    await mount();
+    await act(async () => {
+      getDefaultPoseOrderStore().set([POSE_B, POSE_A]);
+    });
+    await press('btn-reset-pose-order');
+    expect(lastSheetOptions()).toEqual(
+      expect.objectContaining({
+        title: 'Reset pose order to original?',
+        options: ['Reset pose order', 'Cancel'],
+        destructiveButtonIndex: 0,
+        cancelButtonIndex: 1,
+      }),
+    );
+    await choose(1);
+    expect(getDefaultPoseOrderStore().get()).toEqual([POSE_B, POSE_A]);
+    expect(screen.queryByTestId('toast')).toBeNull();
+
+    await press('btn-reset-pose-order');
+    await choose(0);
+    expect(getDefaultPoseOrderStore().get()).toEqual([]);
+    expect(toastMessage()).toBe('Pose order reset');
+
+    await press('toast-undo');
+    expect(getDefaultPoseOrderStore().get()).toEqual([POSE_B, POSE_A]);
+  });
+});
+
 test('the Reset section has no explanatory caption about asking first or Undo', async () => {
   await mount();
   expect(screen.queryByText(/Whole-event actions ask first/)).toBeNull();
@@ -284,6 +345,23 @@ describe('Checklist list toggle (custom list 1.1)', () => {
     await press('checklist-list-custom');
     expect(selected('checklist-list-custom')).toBe(true);
     expect(getDefaultChecklistListModeStore().get()).toBe('custom');
+  });
+});
+
+describe('Drag to reorder poses switch (pose grid reorder)', () => {
+  // One test, because the drag-mode store is a module singleton shared with the Poses screen.
+  it('is on by default, turns off and on, and stores the choice under app:poseDrag', async () => {
+    await mount();
+    expect(screen.getByText('Drag to reorder poses')).toBeTruthy();
+    expect(screen.getByTestId('setting-pose-drag').props.value).toBe(true);
+
+    await fireEvent(screen.getByTestId('setting-pose-drag'), 'valueChange', false);
+    expect(screen.getByTestId('setting-pose-drag').props.value).toBe(false);
+    expect(getDefaultPoseDragModeStore().get()).toBe(false);
+
+    await fireEvent(screen.getByTestId('setting-pose-drag'), 'valueChange', true);
+    expect(screen.getByTestId('setting-pose-drag').props.value).toBe(true);
+    expect(getDefaultPoseDragModeStore().get()).toBe(true);
   });
 });
 

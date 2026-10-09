@@ -1,0 +1,23 @@
+# Opens the Event screen and resets this phone's pose order; the caller taps Back afterwards.
+# The confirm sheet only appears when there is something to reset ("Pose order is already the original" toast otherwise), hence the conditional tap.
+# The sheet's action button reads "Reset pose order"; the row itself is "Reset pose order to original", and Maestro text matches the whole string, so only the sheet button matches.
+appId: com.devonpeet.shotpocket
+---
+# already on the Event screen (e.g. an onFlowComplete after a mid-flow failure) there is no gear
+- runFlow:
+    when:
+      visible: {id: btn-gear}
+    commands:
+      - tapOn: {id: btn-gear}
+- scrollUntilVisible: {element: {id: btn-reset-pose-order}}
+- tapOn: {id: btn-reset-pose-order}
+# the action sheet animates in and `when: visible` below is a one-shot check; optional because the sheet never appears when there is nothing to reset
+- extendedWaitUntil:
+    visible: "Reset pose order"
+    timeout: 2000
+    optional: true
+- runFlow:
+    when:
+      visible: "Reset pose order"
+    commands:
+      - tapOn: "Reset pose order"

@@ -34,7 +34,7 @@ export function lookChips(looks: readonly string[], selected: string | null): Fi
   return chips;
 }
 
-/** "N/M unused · the couple". An active shuffle is announced by the Shuffle button's selected state, not the text. */
+/** "N/M unused · the couple". */
 export function countLine(unusedTotal: number, total: number): string {
   return `${unusedTotal}/${total} unused · ${EVENT_SHORT_NAME}`;
 }
@@ -56,6 +56,16 @@ export function tileAccessibilityLabel(position: number, pose: PoseView): string
   const parts = [`Pose ${position}`, momentLabel(pose.tag), ...pose.tag.looks.map(sentenceCase)];
   if (pose.used) parts.push('used');
   return parts.join(', ');
+}
+
+/** VoiceOver actions on a sortable-grid tile: the two moves. No 'activate' entry, because Fabric turns every accessibilityActions entry into a rotor custom action (it read as a literal "activate"); double-tap goes through onAccessibilityTap. */
+export function tileAccessibilityActions(): { name: string; label?: string }[] {
+  return [{ name: 'moveEarlier', label: 'Move earlier' }, { name: 'moveLater', label: 'Move later' }];
+}
+
+/** Spoken after a VoiceOver move; `position` is 1-based in the shown order. */
+export function movedAnnouncement(position: number, count: number): string {
+  return `Moved to ${position} of ${count}`;
 }
 
 /** `index` is 0-based; shows "7 / 18". */

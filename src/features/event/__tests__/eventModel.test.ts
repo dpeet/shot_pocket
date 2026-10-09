@@ -155,6 +155,11 @@ describe('resetCopy', () => {
       message: 'All 45 shots go back to unchecked and added shots are removed, on both phones.',
       action: 'Reset checklist',
     });
+    expect(resetCopy('poseOrder', 0)).toEqual({
+      title: 'Reset pose order to original?',
+      message: 'Poses go back to the pack order on this phone. The other phone is not changed.',
+      action: 'Reset pose order',
+    });
   });
 });
 

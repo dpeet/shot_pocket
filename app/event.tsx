@@ -16,9 +16,12 @@ import {
   summaryLine,
   usedInPackCount,
 } from '../src/features/event/eventModel';
+import { orderedIds } from '../src/domain/poseOrder';
 import { getEventSeed, pack } from '../src/pack';
 import { useAppearanceMode, type AppearanceMode } from '../src/storage/appearanceMode';
 import { useChecklistListMode, type ChecklistListMode } from '../src/storage/checklistListMode';
+import { usePoseDragMode } from '../src/storage/poseDragMode';
+import { usePoseOrder } from '../src/storage/poseOrderStore';
 import { useDocs, useUiState } from '../src/storage/useDocs';
 import { formatSyncLine, useSyncStatus } from '../src/sync/syncStatus';
 import { Card, CardButtonRow, CardRow, CardSwitchRow } from '../src/ui/Card';
@@ -71,6 +74,8 @@ export default function EventScreen(): ReactElement {
   const { deviceId, eventId, eventDoc, posesDoc, event, health, actions } = useDocs();
   const syncStatus = useSyncStatus();
   const [listMode, setListMode] = useChecklistListMode();
+  const [poseDrag, setPoseDrag] = usePoseDragMode();
+  const [poseOrder, setPoseOrder] = usePoseOrder();
   const [appearance, setAppearance] = useAppearanceMode();
   const [ui, updateUi] = useUiState();
   const previewBanner = useStorageBannerPreview();
@@ -129,6 +134,22 @@ export default function EventScreen(): ReactElement {
     confirm(resetCopy('used', n), () => {
       const undo = actions.clearUsedPoses();
       if (undo !== null) toast.show({ text: `Cleared used marks on ${poseCount(n)}`, onUndo: () => actions.undo(undo) });
+    });
+  };
+
+  // The order is this phone's own (never synced), so Undo restores the order store directly, not through the docs undo stack.
+  const askResetPoseOrder = (): void => {
+    // A stored order equal to the pack order (e.g. dragged back) is also the original.
+    const manifestIds = pack.manifest.images.map((image) => image.id);
+    const isOriginal = orderedIds(manifestIds, poseOrder).every((id, i) => id === manifestIds[i]);
+    if (isOriginal) {
+      toast.show({ text: 'Pose order is already the original' });
+      return;
+    }
+    confirm(resetCopy('poseOrder', 0), () => {
+      const previousOrder = poseOrder;
+      setPoseOrder([]);
+      toast.show({ text: 'Pose order reset', onUndo: () => setPoseOrder(previousOrder) });
     });
   };
 
@@ -265,6 +286,7 @@ export default function EventScreen(): ReactElement {
           <Section title="Reset">
             <Card>
               <CardButtonRow label="Clear used poses" testID="btn-clear-used" tone="danger" onPress={askClearUsed} />
+              <CardButtonRow label="Reset pose order to original" testID="btn-reset-pose-order" tone="danger" onPress={askResetPoseOrder} />
               <CardButtonRow label="Reset checklist to original" testID="btn-reset-checklist" tone="danger" onPress={askResetChecklist} last />
             </Card>
           </Section>
@@ -274,6 +296,7 @@ export default function EventScreen(): ReactElement {
               <CardRow label="Checklist list" tall>
                 <Segmented options={LIST_MODE_OPTIONS} value={listMode} onChange={setListMode} />
               </CardRow>
+              <CardSwitchRow label="Drag to reorder poses" testID="setting-pose-drag" value={poseDrag} onChange={setPoseDrag} />
               <CardSwitchRow label="Preview storage banner" testID="setting-preview-banner" value={previewBanner} onChange={setStorageBannerPreview} last />
             </Card>
           </Section>

@@ -114,5 +114,6 @@ export type UiState = {
   hideDone: boolean;
   checklistAnchorItemId: string | null;
   viewerPoseId: string | null;
+  /** Retired: Shuffle now saves a permutation as the pose order (`app:poseOrder`). Nothing reads or writes it; the field stays because `isUiState` rejects a stored object missing a field, which would reset focus, filters and the viewer on upgrade. */
   shuffleSeed: number;
 };

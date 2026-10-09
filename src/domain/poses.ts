@@ -1,6 +1,7 @@
 // Poses document (tag overrides shared across events) plus the pose-pool projection.
 import { changedKeys, getValue, writeRegisters } from './crdt';
 import type { CommandResult, WriteCtx } from './crdt';
+import { orderedIds } from './poseOrder';
 import type { CrdtDoc, PackImage, PackManifest, RegisterValue, Tags } from './types';
 
 export const POSES_DOC_KEY = 'poses:doc:v1';
@@ -73,9 +74,12 @@ export function projectPoses(
   posesDoc: CrdtDoc,
   usedPoseIds: ReadonlySet<string>,
   filter: PoseFilter,
-  shuffleSeed: number,
+  /** This phone's stored pose order (ids); `[]` means manifest order. Applied before the filter. */
+  order: readonly string[],
 ): PosesView {
-  const all: PoseView[] = manifest.images.map((image) => ({
+  const imageById = new Map(manifest.images.map((image) => [image.id, image]));
+  const orderedImages = orderedIds(manifest.images.map((image) => image.id), order).flatMap((id) => imageById.get(id) ?? []);
+  const all: PoseView[] = orderedImages.map((image) => ({
     id: image.id,
     image,
     tag: effectiveTag(image.id, tags, posesDoc),
@@ -92,7 +96,7 @@ export function projectPoses(
   };
   const filtered = all.filter(matches);
   return {
-    poses: shuffleSeed === 0 ? filtered : seededShuffle(filtered, shuffleSeed),
+    poses: filtered,
     total: all.length,
     unusedTotal: all.filter((pose) => !pose.used).length,
     hasUntagged: all.some((pose) => pose.tag.moment === null),

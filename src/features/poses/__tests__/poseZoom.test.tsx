@@ -3,9 +3,18 @@ import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 
 import { TINY_POSE_IDS } from '../../../domain/__fixtures__/domainFixtures';
+import { getDefaultPoseDragModeStore } from '../../../storage/poseDragMode';
 import { makeStore, renderPosesApp } from '../__fixtures__/renderPoses';
 
 jest.mock('../../../pack', () => jest.requireActual('../__fixtures__/fixturePack'));
+// The pose order, drag switch and filter panel stores open the sqlite kv, which Jest cannot; a memory kv keeps their reads quiet.
+jest.mock('../../../storage/kv', () => {
+  const actual = jest.requireActual('../../../storage/kv');
+  return { ...actual, createSqliteKvStore: () => actual.createMemoryKvStore() };
+});
+
+// These suites test the viewer, so they open it from the FlatList grid, whose tap opens at once; the sortable grid defers the open (poseReorder.test.tsx).
+beforeEach(() => getDefaultPoseDragModeStore().set(false));
 
 const [A, B] = TINY_POSE_IDS;
 // The worklets mock hands scheduleOnRN calls to queueMicrotask, which the router test harness's fake timers hold back until advanced.

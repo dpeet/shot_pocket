@@ -85,12 +85,19 @@ export function appBuildLabel(version?: string, buildNumber?: string): string {
 export const poseCount = (n: number): string => `${n} ${n === 1 ? 'pose' : 'poses'}`;
 
 /** A15 copy for the two whole-event resets. */
-export function resetCopy(kind: 'used' | 'checklist', n: number): { title: string; message: string; action: string } {
+export function resetCopy(kind: 'used' | 'checklist' | 'poseOrder', n: number): { title: string; message: string; action: string } {
   if (kind === 'used') {
     return {
       title: `Clear used marks on ${poseCount(n)}?`,
       message: 'Every pose in the the couple pack becomes unused again, on both phones.',
       action: 'Clear used poses',
+    };
+  }
+  if (kind === 'poseOrder') {
+    return {
+      title: 'Reset pose order to original?',
+      message: 'Poses go back to the pack order on this phone. The other phone is not changed.',
+      action: 'Reset pose order',
     };
   }
   return {

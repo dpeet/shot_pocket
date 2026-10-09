@@ -21,6 +21,7 @@ appId: com.devonpeet.shotpocket
 - extendedWaitUntil: {visible: "Reset checklist to original?", timeout: 3000}
 - tapOn: "Reset checklist"
 - scrollUntilVisible: {element: {id: checklist-list-custom}}
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}   # the "Checklist reset" toast sits over the Experimental card and swallowed the tap (the drag switch row made the card taller)
 - tapOn: {id: checklist-list-custom}
 - takeScreenshot: cl-00-toggle
 - tapOn: "Back"

@@ -7,3 +7,5 @@ jest.mock('react-native-reanimated', () => {
   const { useRef } = require('react');
   return { ...mock, useSharedValue: (init) => useRef(mock.useSharedValue(init)).current };
 });
+// The real sortable grid needs the Reanimated and gesture runtimes; poses.tsx imports it, so every suite gets the stand-in.
+jest.mock('react-native-sortables', () => require('./src/features/poses/__fixtures__/sortablesMock'));
