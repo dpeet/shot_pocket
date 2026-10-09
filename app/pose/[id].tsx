@@ -99,10 +99,15 @@ export default function PoseViewerScreen() {
     const nowUsed = !current.used;
     const undo = actions.setPoseUsed(current.id, nowUsed);
     lightHaptic();
-    // The check returns to the grid, so the toast goes there: this screen is about to unmount, and the grid is where the tile
-    // changes (see src/ui/pendingToast.ts for why it is a mailbox and not route params).
-    if (undo !== null) postPendingToast({ text: nowUsed ? 'Marked used' : 'Marked unused', onUndo: () => actions.undo(undo) });
-    closeViewer();
+    if (nowUsed) {
+      // Marking used returns to the grid, so the toast goes there: this screen is about to unmount, and the grid is where the tile
+      // changes (see src/ui/pendingToast.ts for why it is a mailbox and not route params).
+      if (undo !== null) postPendingToast({ text: 'Marked used', onUndo: () => actions.undo(undo) });
+      closeViewer();
+      return;
+    }
+    // D18: unmarking stays in the viewer, because it is usually a correction of a mis-tap and the photographer is still on that pose.
+    if (undo !== null) toast.show({ text: 'Marked unused', onUndo: () => actions.undo(undo) });
   }
 
   if (current === null) return <View testID="screen-viewer" style={styles.screen} />;
