@@ -26,13 +26,11 @@ appId: com.devonpeet.shotpocket
 - scrollUntilVisible: {element: {id: event-summary}, direction: UP}   # the reset rows sit below the fold, so come back up to read the summary
 - assertVisible: {id: event-summary, text: ".*· 0 / 45 shots · 0 poses used"}
 - tapOn: "Back"
-# 1. mark two poses used from the viewer (tile order is the pack's; any two tiles do)
+# 1. mark two poses used from the viewer (the check returns to the grid, so there is no close to tap) (tile order is the pack's; any two tiles do)
 - tapOn: {id: "pose-tile-.*", index: 0}
-- tapOn: {id: viewer-check}
-- tapOn: {id: viewer-close}
+- tapOn: {id: viewer-check}   # marking used returns to the grid
 - tapOn: {id: "pose-tile-.*", index: 1}
-- tapOn: {id: viewer-check}
-- tapOn: {id: viewer-close}
+- tapOn: {id: viewer-check}   # marking used returns to the grid
 # 2. Event screen
 - tapOn: {id: btn-gear}
 - assertVisible: {id: screen-event}

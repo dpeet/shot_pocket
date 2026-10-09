@@ -1,0 +1,15 @@
+# Dark and light review shots for the design pass: run final-shots.yaml first (Event, Poses, drawers, pill; it resets the checklist and selects Custom), then this adds
+# the extra screens per theme, ending on Poses so `mac.sh launch` + `shot` lands on the header. Run on a Release build; shots land in .verify/shots/design-pass-shots/.
+appId: com.devonpeet.shotpocket
+---
+- runFlow:
+    file: subflows/design-pass-theme.yaml
+    env:
+      THEME: dark
+- runFlow:
+    file: subflows/design-pass-theme.yaml
+    env:
+      THEME: light
+- tapOn: {id: btn-gear}
+- tapOn: {id: appearance-dark}
+- tapOn: "Back"
