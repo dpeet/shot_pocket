@@ -46,7 +46,10 @@ export function newShuffleSeed(random: () => number = Math.random): number {
 
 const momentLabel = (tag: EffectiveTag): string => (tag.moment === null ? 'Untagged' : sentenceCase(tag.moment));
 
-/** Grid tile strip: "Couple portraits · Romantic" (first look only, because the strip is one 11 pt line). */
+/** Grid tile caption: the moment alone, on one 12 pt line. */
+export const tileCaption = (tag: EffectiveTag): string => momentLabel(tag);
+
+/** Moment plus first look: "Couple portraits · Romantic". */
 export function tileLabel(tag: EffectiveTag): string {
   return tag.looks.length === 0 ? momentLabel(tag) : `${momentLabel(tag)} · ${sentenceCase(tag.looks[0])}`;
 }

@@ -144,9 +144,9 @@ export default function PosesScreen() {
       <View style={styles.body}>
         {view.poses.length > 0 ? (
           dragMode ? (
-            <SortablePoseGrid poses={view.poses} images={pack.images} generation={generation} onOpen={openPose} onStep={onStep} onDrop={onDrop} />
+            <SortablePoseGrid showCaptions={moment === null} poses={view.poses} images={pack.images} generation={generation} onOpen={openPose} onStep={onStep} onDrop={onDrop} />
           ) : (
-            <PoseGrid poses={view.poses} images={pack.images} onOpen={openPose} />
+            <PoseGrid showCaptions={moment === null} poses={view.poses} images={pack.images} onOpen={openPose} />
           )
         ) : allUsed ? (
           <View testID="poses-empty" style={styles.empty}>

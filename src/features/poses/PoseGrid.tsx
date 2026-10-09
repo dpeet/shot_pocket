@@ -1,14 +1,14 @@
-// 3-column thumbnail grid from Main.dc.html: 12 gutter, 6 gap, 3:4 tiles, label strip, gold check badge on used tiles. The tile look is PoseTile.
+// 3-column thumbnail grid: 16 gutter, 8 gap, 3:4 tiles with a moment caption (hidden under a moment filter), gold check badge on used tiles. The tile look is PoseTile.
 import type { ReactElement } from 'react';
-import { FlatList, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { FlatList, StyleSheet, useWindowDimensions } from 'react-native';
 import type { PoseView } from '../../domain/poses';
 import type { PackImageSources } from '../../pack';
 import { FLOATING_GAP } from '../../ui/FilterPanel';
-import { GRID_COLUMNS, GRID_GAP, GRID_GUTTER, PoseTile, tileWidthFor } from './PoseTile';
+import { GRID_COLUMNS, GRID_GAP, GRID_GUTTER, PoseTile, PressableTile, tileWidthFor } from './PoseTile';
 import { SHUFFLE_FAB_SIZE } from './ShuffleFab';
 import { tileAccessibilityLabel } from './posesModel';
 
-export function PoseGrid(props: { poses: PoseView[]; images: PackImageSources; onOpen(id: string): void }): ReactElement {
+export function PoseGrid(props: { poses: PoseView[]; images: PackImageSources; showCaptions: boolean; onOpen(id: string): void }): ReactElement {
   const { width } = useWindowDimensions();
   const tileWidth = tileWidthFor(width);
   return (
@@ -21,13 +21,9 @@ export function PoseGrid(props: { poses: PoseView[]; images: PackImageSources; o
       columnWrapperStyle={styles.row}
       initialNumToRender={18}
       renderItem={({ item, index }) => (
-        <Pressable
-          testID={`pose-tile-${item.id}`}
-          accessibilityRole="button"
-          accessibilityLabel={tileAccessibilityLabel(index + 1, item)}
-          onPress={() => props.onOpen(item.id)}>
-          <PoseTile pose={item} source={props.images[item.id]?.thumb} tileWidth={tileWidth} />
-        </Pressable>
+        <PressableTile testID={`pose-tile-${item.id}`} accessibilityLabel={tileAccessibilityLabel(index + 1, item)} onPress={() => props.onOpen(item.id)}>
+          {(press) => <PoseTile pose={item} source={props.images[item.id]?.thumb} tileWidth={tileWidth} press={press} showCaption={props.showCaptions} />}
+        </PressableTile>
       )}
     />
   );

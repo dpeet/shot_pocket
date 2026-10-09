@@ -8,7 +8,7 @@ import type { PoseView } from '../../domain/poses';
 import type { PackImageSources } from '../../pack';
 import { FLOATING_GAP } from '../../ui/FilterPanel';
 import { mediumHaptic } from '../../ui/haptics';
-import { GRID_COLUMNS, GRID_GAP, GRID_GUTTER, PoseTile, tileWidthFor } from './PoseTile';
+import { GRID_COLUMNS, GRID_GAP, GRID_GUTTER, PoseTile, tileWidthFor, useTilePress } from './PoseTile';
 import { SHUFFLE_FAB_SIZE } from './ShuffleFab';
 import { tileAccessibilityActions, tileAccessibilityLabel } from './posesModel';
 
@@ -31,6 +31,7 @@ type TileProps = {
   index: number;
   source: number | undefined;
   tileWidth: number;
+  showCaption: boolean;
   onOpen(id: string): void;
   onStep(id: string, dir: Step): void;
   /** True from the drag lift until the dropped tile has settled. */
@@ -38,12 +39,15 @@ type TileProps = {
 };
 
 // Its own component so the Touchable's callbacks keep one identity per tile: the library rebuilds the tile's gestures when they change, which kills a gesture in progress.
-function SortableTile({ pose, index, source, tileWidth, onOpen, onStep, isDragging }: TileProps): ReactElement {
+function SortableTile({ pose, index, source, tileWidth, showCaption, onOpen, onStep, isDragging }: TileProps): ReactElement {
   const touchDownAt = useRef(0);
   const { id } = pose;
+  const press = useTilePress();
+  const { pressIn, pressOut } = press;
   const stampTouch = useCallback(() => {
     touchDownAt.current = Date.now();
-  }, []);
+    pressIn();
+  }, [pressIn]);
   const open = useCallback(() => onOpen(id), [onOpen, id]);
   const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
@@ -76,8 +80,9 @@ function SortableTile({ pose, index, source, tileWidth, onOpen, onStep, isDraggi
       onAccessibilityTap={open}
       onAccessibilityAction={accessibilityAction}
       onTouchesDown={stampTouch}
+      onTouchesUp={pressOut}
       onTap={tap}>
-      <PoseTile pose={pose} source={source} tileWidth={tileWidth} />
+      <PoseTile pose={pose} source={source} tileWidth={tileWidth} press={press} showCaption={showCaption} />
     </Sortable.Touchable>
   );
 }
@@ -85,6 +90,7 @@ function SortableTile({ pose, index, source, tileWidth, onOpen, onStep, isDraggi
 export function SortablePoseGrid(props: {
   poses: PoseView[];
   images: PackImageSources;
+  showCaptions: boolean;
   /** Bumped by the screen to remount the grid (AppState active); the key goes on the grid only so the scroll offset survives. */
   generation: number;
   onOpen(id: string): void;
@@ -134,10 +140,10 @@ export function SortablePoseGrid(props: {
     dragging.current = false;
   }, [props.generation]);
 
-  const { images } = props;
+  const { images, showCaptions } = props;
   const renderItem = useCallback<SortableGridRenderItem<PoseView>>(
-    ({ item, index }) => <SortableTile pose={item} index={index} source={images[item.id]?.thumb} tileWidth={tileWidth} onOpen={onOpen} onStep={onStep} isDragging={isDragging} />,
-    [images, tileWidth, onOpen, onStep, isDragging],
+    ({ item, index }) => <SortableTile pose={item} index={index} source={images[item.id]?.thumb} tileWidth={tileWidth} showCaption={showCaptions} onOpen={onOpen} onStep={onStep} isDragging={isDragging} />,
+    [images, tileWidth, showCaptions, onOpen, onStep, isDragging],
   );
   const keyExtractor = useCallback((pose: PoseView) => pose.id, []);
 
