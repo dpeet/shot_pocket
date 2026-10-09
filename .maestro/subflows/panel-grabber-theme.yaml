@@ -1,0 +1,23 @@
+# One theme's pass of panel-grabber.yaml: Poses and Checklist panels expanded, then collapsed. Ends with both expanded again.
+appId: com.devonpeet.shotpocket
+---
+- tapOn: "Poses, tab.*"
+- tapOn: {id: btn-gear}
+- extendedWaitUntil: {visible: {id: "appearance-${THEME}"}, timeout: 5000}
+- tapOn: {id: "appearance-${THEME}"}
+- tapOn: "Back"
+- extendedWaitUntil: {visible: {id: screen-poses}, timeout: 10000}
+- takeScreenshot: ${THEME}-1-poses-expanded
+- tapOn: {id: filter-panel-grabber}
+- assertNotVisible: {id: chip-moment-details}
+- takeScreenshot: ${THEME}-2-poses-collapsed
+- tapOn: {id: filter-panel-grabber}
+- assertVisible: {id: chip-moment-details}
+- tapOn: "Checklist, tab.*"
+- extendedWaitUntil: {visible: {id: screen-checklist}, timeout: 10000}
+- takeScreenshot: ${THEME}-3-checklist-expanded
+- tapOn: {id: filter-panel-grabber}
+- assertNotVisible: "Tap a list to focus it"
+- takeScreenshot: ${THEME}-4-checklist-collapsed
+- tapOn: {id: filter-panel-grabber}
+- assertVisible: "Tap a list to focus it"

@@ -1,0 +1,37 @@
+# Design pass batch 4 (G1, DP14): the filter panel's 44x160 touch area overlaps the content above the 24 pt grabber row. Proves in the real app that
+# it receives taps and drags there (point 50%,10% of the grabber's own bounds is about 15 pt above the panel's top edge, over a grid tile / list row),
+# then captures both panels expanded and collapsed in dark and light. Run on a Release build; shots land in .verify/shots/panel-grabber/.
+appId: com.devonpeet.shotpocket
+---
+- launchApp
+- runFlow: subflows/dismiss-name-prompt.yaml
+- tapOn: "Poses, tab.*"
+- extendedWaitUntil: {visible: {id: screen-poses}, timeout: 20000}
+- assertVisible: {id: chip-moment-details}
+# a tap in the overlap collapses, and does not open the tile under it
+- tapOn: {id: filter-panel-grabber, point: "50%,10%"}
+- assertNotVisible: {id: chip-moment-details}
+- assertVisible: {id: poses-count}
+- tapOn: {id: filter-panel-grabber, point: "50%,10%"}
+- assertVisible: {id: chip-moment-details}
+- assertVisible: {id: poses-count}
+# a drag that starts in the overlap collapses (down) and expands (up)
+# Absolute points on iPhone 18 Pro (402x874): expanded Poses panel top is y=662 and its touch area spans 643..687, so 650 is overlap; collapsed, the
+# panel top is 766 and the touch area spans 747..791, so 755 is overlap.
+- swipe: {start: "201, 650", end: "201, 720", duration: 300}
+- assertNotVisible: {id: chip-moment-details}
+- swipe: {start: "201, 755", end: "201, 690", duration: 300}
+- assertVisible: {id: chip-moment-details}
+- assertVisible: {id: poses-count}
+- runFlow:
+    file: subflows/panel-grabber-theme.yaml
+    env:
+      THEME: dark
+- runFlow:
+    file: subflows/panel-grabber-theme.yaml
+    env:
+      THEME: light
+# end on System
+- tapOn: "Poses, tab.*"
+- tapOn: {id: btn-gear}
+- tapOn: {id: appearance-system}
