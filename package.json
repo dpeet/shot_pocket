@@ -63,11 +63,15 @@
       "<rootDir>/pack/",
       "<rootDir>/ios/",
       "<rootDir>/android/",
-      "<rootDir>/.verify/"
+      "<rootDir>/.verify/",
+      "<rootDir>/.claude/"
     ],
     "setupFiles": [
       "react-native-gesture-handler/jestSetup.js",
       "<rootDir>/jest.setup.js"
+    ],
+    "modulePathIgnorePatterns": [
+      "<rootDir>/.claude/"
     ]
   },
   "allowScripts": {

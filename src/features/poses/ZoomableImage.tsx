@@ -102,6 +102,9 @@ export function ZoomableImage(props: Props): ReactElement {
     Gesture.Tap()
       .enabled(active)
       .numberOfTaps(2)
+      // 350 ms between taps, tighter than RNGH's 500 ms default, because a deliberate double tap is ~150-300 ms and a looser window
+      // would turn two separate taps into a zoom.
+      .maxDelay(350)
       .onEnd((e, success) => {
         if (!success) return;
         const target = doubleTapTarget(scale.get(), { x: translateX.get(), y: translateY.get() }, { x: e.x, y: e.y }, viewWidth.get(), viewHeight.get());

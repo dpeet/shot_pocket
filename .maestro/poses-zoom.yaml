@@ -1,4 +1,5 @@
 # Pose viewer zoom: double tap toggles 1x <-> 2.5x, a one-finger drag while zoomed pans instead of paging, and the pager is back at 1x.
+# The double tap is `tapOn` with repeat 2 and delay 100 ms (a finger-sized gap; `doubleTapOn` lands its taps too far apart for the 350 ms window).
 # Maestro cannot pinch; the pinch itself is driven with the iOS Simulator tool's two-finger path.
 appId: com.devonpeet.shotpocket
 ---
@@ -27,8 +28,10 @@ appId: com.devonpeet.shotpocket
     id: viewer-next-zone
 - takeScreenshot: zoom-01-fit
 # zoom in at a point off the centre
-- doubleTapOn:
+- tapOn:
     point: "65%, 40%"
+    repeat: 2
+    delay: 100
 - assertNotVisible:
     id: viewer-next-zone
 - takeScreenshot: zoom-02-double-tap-in
@@ -42,8 +45,10 @@ appId: com.devonpeet.shotpocket
     text: "1 / \\d+"
 - takeScreenshot: zoom-03-panned
 # second double tap resets, and swiping pages again
-- doubleTapOn:
+- tapOn:
     point: "50%, 40%"
+    repeat: 2
+    delay: 100
 - assertVisible:
     id: viewer-next-zone
 - takeScreenshot: zoom-04-reset
@@ -53,8 +58,10 @@ appId: com.devonpeet.shotpocket
     id: viewer-position
     text: "2 / \\d+"
 # leaving while zoomed: the next viewer opens at 1x
-- doubleTapOn:
+- tapOn:
     point: "50%, 40%"
+    repeat: 2
+    delay: 100
 - assertNotVisible:
     id: viewer-next-zone
 - tapOn:
