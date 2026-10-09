@@ -36,7 +36,7 @@ export function Segmented<T extends string>(props: {
   const { options, value, onChange, tall = false, fill = tall } = props;
   return (
     <View
-      accessibilityRole="tablist"
+      accessibilityRole={tall ? 'tablist' : 'radiogroup'}
       accessibilityLabel={props.accessibilityLabel}
       style={tall ? [styles.tallTrack, { backgroundColor: t.fill }] : [styles.row, fill ? styles.rowFill : null]}>
       {tall ? null : <View style={[styles.track, { backgroundColor: t.fill }]} />}
@@ -46,8 +46,8 @@ export function Segmented<T extends string>(props: {
           <Pressable
             key={option.value}
             testID={option.testID}
-            accessibilityRole="button"
-            accessibilityState={{ selected }}
+            accessibilityRole={tall ? 'tab' : 'radio'}
+            accessibilityState={tall ? { selected } : { checked: selected, selected }}
             accessibilityLabel={option.accessibilityLabel}
             onPress={() => onChange(option.value)}
             style={tall ? styles.tallTarget : [styles.target, fill ? styles.targetFill : null]}>

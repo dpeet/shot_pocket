@@ -41,6 +41,22 @@ describe('Segmented (S1)', () => {
     expect(onChange).toHaveBeenCalledWith('c');
   });
 
+  it('the plain control is a radiogroup of radios, with the selected one checked', async () => {
+    await render(<Segmented options={options} value="b" onChange={() => {}} accessibilityLabel="Appearance" />);
+    expect(screen.getByLabelText('Appearance').props.accessibilityRole).toBe('radiogroup');
+    expect(screen.getByTestId('seg-b').props.accessibilityRole).toBe('radio');
+    expect(screen.getByTestId('seg-b').props.accessibilityState).toMatchObject({ checked: true, selected: true });
+    expect(screen.getByTestId('seg-a').props.accessibilityState).toMatchObject({ checked: false, selected: false });
+  });
+
+  it('only the tall list switcher is a tablist of tabs', async () => {
+    const tall = [{ value: 'all', label: 'All', testID: 'sw-all', count: '0/45' }];
+    await render(<Segmented tall options={tall} value="all" onChange={() => {}} accessibilityLabel="Switch list" />);
+    expect(screen.getByLabelText('Switch list').props.accessibilityRole).toBe('tablist');
+    expect(screen.getByTestId('sw-all').props.accessibilityRole).toBe('tab');
+    expect(screen.getByTestId('sw-all').props.accessibilityState).toMatchObject({ selected: true });
+  });
+
   it('every segment target is at least 44 pt tall', async () => {
     await render(<Segmented options={options} value="a" onChange={() => {}} />);
     expect(flat('seg-a').height).toBeGreaterThanOrEqual(MIN_TARGET);
