@@ -100,7 +100,7 @@ describe('custom list rows', () => {
   it('renders the focused list as rows with the canvas ids and a combined VoiceOver label', async () => {
     await mount((s) => focus(s, 'A'));
     expect(screen.getByTestId('custom-list')).toBeTruthy();
-    expect(activeRowIds().length).toBe(14);
+    expect(activeRowIds().length).toBe(15);
     expect(rowLabel('row-A2')).toBe('A2 Dad, Guest, open');
   });
 

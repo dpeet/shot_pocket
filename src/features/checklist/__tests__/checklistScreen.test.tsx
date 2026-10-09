@@ -61,7 +61,7 @@ describe('overview and focus', () => {
   it('first visit shows four cards and the switcher with All selected, and no hint; the subtitle counts all lists', async () => {
     await mount();
     expect(screen.getByTestId('checklist-title')).toHaveTextContent('Checklist');
-    expect(screen.getByTestId('checklist-subtitle')).toHaveTextContent('0/45 done · the couple');
+    expect(screen.getByTestId('checklist-subtitle')).toHaveTextContent('0/63 done · the couple');
     expect(screen.queryByTestId('overview-hint')).toBeNull();
     expect(screen.queryByText('Tap a list to focus it')).toBeNull();
     expect(screen.getByTestId('switcher-all').props.accessibilityState.selected).toBe(true);
@@ -75,9 +75,9 @@ describe('overview and focus', () => {
     expect(screen.getByTestId('checklist-title')).toHaveTextContent('List A');
     expect(screen.getByTestId('checklist-subtitle')).toHaveTextContent('Bride-side photos');
     const ids = rowIds();
-    expect(ids.length).toBe(14);
+    expect(ids.length).toBe(15);
     expect(ids.every((id) => /^row-A\d+$/.test(id))).toBe(true);
-    expect(screen.getByTestId('list-progress')).toHaveTextContent('0/14');
+    expect(screen.getByTestId('list-progress')).toHaveTextContent('0/15');
     expect(screen.getByTestId('list-meta')).toHaveTextContent(/1:00 · the venue/);
     expect(screen.queryByTestId('overview-hint')).toBeNull();
     expect(screen.getByTestId('switcher-A').props.accessibilityState.selected).toBe(true);
@@ -88,7 +88,7 @@ describe('overview and focus', () => {
     await mount({ prepare: (s) => focus(s, 'C') });
     expect(screen.getByTestId('checklist-subtitle')).toHaveTextContent('Combined family photos');
     expect(screen.getByTestId('list-meta')).toHaveTextContent(/4:35 · the venue.*Every photo includes Guest\./);
-    expect(screen.getByTestId('list-progress')).toHaveTextContent('0/9');
+    expect(screen.getByTestId('list-progress')).toHaveTextContent('0/10');
   });
 
   it('D5: All from the switcher shows the overview with the switcher and no first-visit hint', async () => {
@@ -114,7 +114,7 @@ describe('overview and focus', () => {
       },
     });
     expect(within(screen.getByTestId('overview-card-C')).getByText("Next: C3 Bride's parents · 1 waiting")).toBeTruthy();
-    expect(within(screen.getByTestId('overview-card-C')).getByText('1/9')).toBeTruthy();
+    expect(within(screen.getByTestId('overview-card-C')).getByText('1/10')).toBeTruthy();
   });
 
   it('focus change clears the toast', async () => {
@@ -136,13 +136,13 @@ describe('row gestures', () => {
     const struck = isStruck(within(screen.getByTestId('row-A1')).getByText(/Mom/));
     expect(struck).toBe(true);
     expect(within(screen.getByTestId('row-A1')).getByText('sf:checkmark')).toBeTruthy();
-    expect(screen.getByTestId('list-progress')).toHaveTextContent('1/14');
+    expect(screen.getByTestId('list-progress')).toHaveTextContent('1/15');
 
     await press('row-A1');
     expect(isStruck(within(screen.getByTestId('row-A1')).getByText(/Mom/))).toBe(false);
     expect(store.getSnapshot().event.itemsById.A1.status).toBe('open');
     expect(toastText()).toBe('A1 reopened');
-    expect(screen.getByTestId('list-progress')).toHaveTextContent('0/14');
+    expect(screen.getByTestId('list-progress')).toHaveTextContent('0/15');
   });
 
   it('G5: a new toast replaces the old one and Undo only undoes the latest', async () => {
@@ -279,7 +279,7 @@ describe('G4 reorder', () => {
 
   it('S2: onMove([0], length) moves the first row to the end', async () => {
     const store = await mount({ prepare: (s) => focus(s, 'C') });
-    await fireEvent(screen.getByTestId('foreach-active'), 'move', [0], 9);
+    await fireEvent(screen.getByTestId('foreach-active'), 'move', [0], 10);
     expect(store.getSnapshot().event.lists.find((l) => l.id === 'C')?.active.at(-1)?.id).toBe('C1');
   });
 
@@ -336,7 +336,7 @@ describe('Hide done', () => {
     await act(async () => store.updateUi({ hideDone: true }));
     expect(rowIds()).not.toContain('row-C1');
     expect(rowIds()).toContain('row-C3');
-    expect(screen.getByTestId('list-progress')).toHaveTextContent('2/9');
+    expect(screen.getByTestId('list-progress')).toHaveTextContent('2/10');
     await act(async () => store.updateUi({ hideDone: false }));
     expect(rowIds()).toContain('row-C1');
   });

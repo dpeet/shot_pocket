@@ -18,26 +18,31 @@ const count = (parsed: typeof main, listId: string) =>
   parsed.items.filter((candidate) => candidate.listId === listId).length;
 
 describe('parseChecklist on the real the couple file', () => {
-  it('finds 34 appendix items split A=14, B=11, C=9', () => {
-    expect(main.items).toHaveLength(34);
-    expect([count(main, 'A'), count(main, 'B'), count(main, 'C')]).toEqual([14, 11, 9]);
-    expect(main.lists.map((l) => l.id)).toEqual(['A', 'B', 'C']);
+  it('finds 51 appendix items split A=15, B=11, P=15, C=10', () => {
+    expect(main.items).toHaveLength(51);
+    expect([count(main, 'A'), count(main, 'B'), count(main, 'P'), count(main, 'C')]).toEqual([15, 11, 15, 10]);
+    expect(main.lists.map((l) => l.id)).toEqual(['A', 'B', 'P', 'C']);
   });
 
   it('uses the fixed list titles', () => {
     expect(list(main, 'A')?.title).toBe('Bride-side photos');
     expect(list(main, 'B')?.title).toBe('Groom-side photos');
+    expect(list(main, 'P')?.title).toBe('Ceremony shots');
     expect(list(main, 'C')?.title).toBe('Combined family photos');
   });
 
   it('reads when and where from the meta line', () => {
     expect(list(main, 'A')).toMatchObject({ when: '1:00', where: 'the venue' });
     expect(list(main, 'B')).toMatchObject({ when: '2:00', where: 'the venue' });
+    expect(list(main, 'P')).toMatchObject({ when: '4:00', where: 'the venue' });
     expect(list(main, 'C')).toMatchObject({ when: '4:35', where: 'the venue' });
   });
 
   it('keeps the sentence after the meta line as the note', () => {
     expect(list(main, 'C')?.note).toBe('Every photo includes Guest.');
+    expect(list(main, 'P')?.note).toBe(
+      'Partner A waits in the car and runs across the field once Partner B has walked down the aisle.',
+    );
     expect(list(main, 'A')?.note).toBeNull();
     expect(list(main, 'B')?.note).toBeNull();
   });
@@ -45,19 +50,24 @@ describe('parseChecklist on the real the couple file', () => {
   it('splits label and people at the first colon', () => {
     expect(item(main, 'A12')).toMatchObject({
       label: 'Matron of honor',
-      people: 'Guest-Peet',
+      people: 'Guest',
       order: 12,
       listId: 'A',
       examplePoseIds: [],
     });
     expect(item(main, 'A0')).toMatchObject({ label: 'Bride portraits', people: null, order: 0 });
+    expect(item(main, 'A14')?.people).toBe('Guest, Guest, Guest, Guest, Guest');
+    expect(item(main, 'C9')).toMatchObject({ label: 'Bridesmaids and Groomsmen' });
+    expect(item(main, 'C10')).toMatchObject({ label: 'Full wedding party' });
+    expect(item(main, 'P7')).toMatchObject({ label: 'Guest (flower girl)', people: null });
+    expect(item(main, 'P3')).toMatchObject({ label: 'Groomsmen', people: 'Guest, Guest, Guest' });
     expect(item(main, 'B10')?.people).toBe('Guest, Guest, Guest, Guest');
   });
 });
 
 describe('parseChecklist on extras.md', () => {
-  it('parses X1..X11 under a note-only list header', () => {
-    expect(extras.items.map((i) => i.id)).toEqual(Array.from({ length: 11 }, (_, n) => `X${n + 1}`));
+  it('parses X1..X12 under a note-only list header', () => {
+    expect(extras.items.map((i) => i.id)).toEqual(Array.from({ length: 12 }, (_, n) => `X${n + 1}`));
     expect(list(extras, 'X')).toMatchObject({
       title: 'Details & moments',
       note: 'From the day schedule',
@@ -66,6 +76,7 @@ describe('parseChecklist on extras.md', () => {
       order: 4,
     });
     expect(item(extras, 'X8')?.people).toBe('Partner A & Guest');
+    expect(item(extras, 'X12')).toMatchObject({ label: 'Private dance', order: 10.5 });
   });
 });
 
@@ -75,11 +86,12 @@ describe('buildEvent', () => {
     { md: extrasMd, source: 'extras.md' },
   ]);
 
-  it('totals 45 items and orders the lists 1-4', () => {
-    expect(event.items).toHaveLength(45);
+  it('totals 63 items and orders the lists A, B, P, C, X', () => {
+    expect(event.items).toHaveLength(63);
     expect(event.lists.map((l) => [l.id, l.order])).toEqual([
       ['A', 1],
       ['B', 2],
+      ['P', 2.5],
       ['C', 3],
       ['X', 4],
     ]);

@@ -8,10 +8,15 @@ import type { EventItem, EventList, EventSeed } from './types';
 const LIST_TITLES: Record<string, string> = {
   A: 'Bride-side photos',
   B: 'Groom-side photos',
+  P: 'Ceremony shots',
   C: 'Combined family photos',
   X: 'Details & moments',
 };
-const LIST_ORDER: Record<string, number> = { A: 1, B: 2, C: 3, X: 4 };
+// P sits between B and C at 2.5 (the day runs A, B, P, C, X) so C and X keep their orders: phones that already hold the seed have C=3, X=4 in their CRDT state, and renumbering would make P tie with C there.
+const LIST_ORDER: Record<string, number> = { A: 1, B: 2, P: 2.5, C: 3, X: 4 };
+
+// Item order is the id's number, but X12 (Private dance, added 2026-10-09) belongs at its 10:50 time slot between X10 and X11; ids key phone state, so X12 gets a fractional order rather than renumbering X11.
+const ORDER_OVERRIDE: Record<string, number> = { X12: 10.5 };
 
 const APPENDIX_HEADING = /^#{1,6}\s+\**\s*APPENDIX\s+([A-Z])\s*:/i;
 const EXTRAS_HEADING = /^#{1,6}\s+([A-Z])\s*$/;
@@ -96,7 +101,7 @@ export function parseChecklist(md: string, source: string): { lists: EventList[]
         listId: current.list.id,
         label: unescapeMarkdown(label.trim()),
         people: people.trim() === '' ? null : unescapeMarkdown(people.trim()),
-        order: Number(digits),
+        order: ORDER_OVERRIDE[id] ?? Number(digits),
         examplePoseIds: [],
       });
       current.itemCount += 1;

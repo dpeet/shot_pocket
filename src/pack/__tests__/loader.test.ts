@@ -61,7 +61,7 @@ describe('the real pack', () => {
   });
 
   it('returns the the couple seed and throws on an unknown event id', () => {
-    expect(getEventSeed('sample-event').items).toHaveLength(45);
+    expect(getEventSeed('sample-event').items).toHaveLength(63);
     expect(() => getEventSeed('nope')).toThrow(/unknown event/);
   });
 });

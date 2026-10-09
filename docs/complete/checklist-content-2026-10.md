@@ -13,7 +13,7 @@ related:
 
 # Checklist content (importer, event.json, extras)
 
-The the couple shot list is parsed from the reference markdown plus a hand-authored `extras.md` into the committed `content/events/sample-event/event.json`: 45 items in lists A 14, B 11, C 9, X 11 (P5, `c857805`). Contract: the spec's "Event and checklist" section.
+The the couple shot list is parsed from the reference markdown plus a hand-authored `extras.md` into the committed `content/events/sample-event/event.json`: 63 items in lists A 15, B 11, P 15, C 10, X 12 (45 in P5, `c857805`; P and the Private dance added 2026-10-09, D32a). Contract: the spec's "Event and checklist" section.
 
 ## Why
 
@@ -29,7 +29,7 @@ The the couple shot list is parsed from the reference markdown plus a hand-autho
 
 - `src/domain/checklistImport.ts`: pure parser (`parseChecklist`, `buildEvent`); tolerates escaped `\#`, trailing double-space breaks, `**bold**` ids and the `·` separator.
 - `src/domain/types.ts`: the shared data-contract types (event, pack manifest, tags, CRDT registers, `SyncState`, UI state) used by the app and the relay.
-- `scripts/import-checklist.ts`: `node scripts/import-checklist.ts <md> <eventId> [extras.md] [--check]`; prints `A 14 · B 11 · C 9 · X 11 · total 45`; `--check` exits 1 with `event.json is stale` when the committed file differs.
+- `scripts/import-checklist.ts`: `node scripts/import-checklist.ts <md> <eventId> [extras.md] [--check]`; prints `A 15 · B 11 · P 15 · C 10 · X 12 · total 63`; `--check` exits 1 with `event.json is stale` when the committed file differs.
 - `content/events/sample-event/extras.md` (list X) and `content/events/sample-event/event.json` (committed).
 - Tests: `src/domain/__tests__/checklistImport.test.ts` (real the couple file counts, A12/A0/B10/C note spot checks, every error with its line number) and `eventJsonDrift.test.ts` (runs the CLI with `--check`, so a hand edit to `event.json` or the sources fails Jest).
 

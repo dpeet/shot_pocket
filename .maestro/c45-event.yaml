@@ -24,7 +24,7 @@ appId: com.devonpeet.shotpocket
 - extendedWaitUntil: {visible: "Clear used marks on.*", timeout: 3000, optional: true}   # no sheet when nothing is used
 - tapOn: {text: "Clear used poses", optional: true}
 - scrollUntilVisible: {element: {id: event-summary}, direction: UP}   # the reset rows sit below the fold, so come back up to read the summary
-- assertVisible: {id: event-summary, text: ".*· 0 / 45 shots · 0 poses used"}
+- assertVisible: {id: event-summary, text: ".*· 0 / 63 shots · 0 poses used"}
 - tapOn: "Back"
 # 1. mark two poses used from the viewer (the check returns to the grid, so there is no close to tap) (tile order is the pack's; any two tiles do)
 - tapOn: {id: "pose-tile-.*", index: 0}
@@ -35,11 +35,11 @@ appId: com.devonpeet.shotpocket
 - tapOn: {id: btn-gear}
 - assertVisible: {id: screen-event}
 - scrollUntilVisible: {element: {id: event-summary}, direction: UP}   # the reset rows sit below the fold, so come back up to read the summary
-- assertVisible: {id: event-summary, text: ".*· 0 / 45 shots · 2 poses used"}
+- assertVisible: {id: event-summary, text: ".*· 0 / 63 shots · 2 poses used"}
 - assertVisible: {id: event-last-synced}
 - scrollUntilVisible: {element: {id: event-app-build}}   # On this phone sits below the Display section, so scroll to it
 - assertVisible: {id: event-saving, text: "OK"}
-- assertVisible: {id: event-app-build, text: "1.0.0"}
+- assertVisible: {id: event-app-build, text: "1.0.1"}
 - assertVisible: {id: event-pack, text: "33 poses · .* tagged"}
 - assertVisible: {id: event-pack-built}
 - scrollUntilVisible: {element: {id: checklist-list-native}}
@@ -79,7 +79,7 @@ appId: com.devonpeet.shotpocket
 - tapOn: {id: sheet-save}
 - assertVisible: "Added C45 reset probe"
 - tapOn: {id: switcher-all}
-- assertVisible: {id: checklist-subtitle, text: "1/46 done · the couple"}
+- assertVisible: {id: checklist-subtitle, text: "1/64 done · the couple"}
 - takeScreenshot: c45-05-checklist-before-reset
 # 6. reset checklist: Cancel changes nothing, confirm resets, Undo brings both back
 - tapOn: {id: btn-gear}
@@ -90,7 +90,7 @@ appId: com.devonpeet.shotpocket
 - takeScreenshot: c45-06-reset-sheet
 - tapOn: "Cancel"
 - scrollUntilVisible: {element: {id: event-summary}, direction: UP}   # the reset rows sit below the fold, so come back up to read the summary
-- assertVisible: {id: event-summary, text: ".*· 1 / 46 shots · .*"}
+- assertVisible: {id: event-summary, text: ".*· 1 / 64 shots · .*"}
 - extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}   # the Undo toast overlaps the reset rows until it clears
 - scrollUntilVisible: {element: {id: btn-reset-checklist}}   # Display sits above Reset (2026-10-08), so the reset rows are below the fold
 - tapOn: {id: btn-reset-checklist}
@@ -100,7 +100,7 @@ appId: com.devonpeet.shotpocket
 - takeScreenshot: c45-07-reset-toast
 - tapOn: {id: toast-undo}
 - scrollUntilVisible: {element: {id: event-summary}, direction: UP}   # the reset rows sit below the fold, so come back up to read the summary
-- assertVisible: {id: event-summary, text: ".*· 1 / 46 shots · .*"}
+- assertVisible: {id: event-summary, text: ".*· 1 / 64 shots · .*"}
 - takeScreenshot: c45-08-reset-undone
 # 7. leave a clean checklist and clean poses behind
 - extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}   # the Undo toast overlaps the reset rows until it clears
@@ -109,7 +109,7 @@ appId: com.devonpeet.shotpocket
 - extendedWaitUntil: {visible: "Reset checklist to original?", timeout: 3000}
 - tapOn: "Reset checklist"
 - scrollUntilVisible: {element: {id: event-summary}, direction: UP}   # the reset rows sit below the fold, so come back up to read the summary
-- assertVisible: {id: event-summary, text: ".*· 0 / 45 shots · .*"}
+- assertVisible: {id: event-summary, text: ".*· 0 / 63 shots · .*"}
 - extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}   # the Undo toast overlaps the reset rows until it clears
 - scrollUntilVisible: {element: {id: btn-clear-used}}   # Display sits above Reset (2026-10-08), so the reset rows are below the fold
 - tapOn: {id: btn-clear-used}

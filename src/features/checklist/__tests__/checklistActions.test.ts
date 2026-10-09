@@ -70,7 +70,7 @@ describe('visibleActive', () => {
 });
 
 describe('mapMove', () => {
-  const list = listOf(view(), 'C'); // C1..C9 in order
+  const list = listOf(view(), 'C'); // C1..C10 in order
   const visible = ids(list.active);
 
   it('onMove([2], 0) moves the third row to the front', () => {
@@ -86,7 +86,7 @@ describe('mapMove', () => {
   it('a drop where the row already is, a multi-row drag and out-of-range input are ignored', () => {
     expect(mapMove(list, visible, [2], 2)).toBeNull();
     expect(mapMove(list, visible, [2], 3)).toBeNull();
-    expect(mapMove(list, visible, [8], visible.length)).toBeNull();
+    expect(mapMove(list, visible, [9], visible.length)).toBeNull();
     expect(mapMove(list, visible, [1, 2], 0)).toBeNull();
     expect(mapMove(list, visible, [], 0)).toBeNull();
     expect(mapMove(list, visible, [20], 0)).toBeNull();
@@ -95,15 +95,15 @@ describe('mapMove', () => {
   });
 
   it('D11: under Hide done the visible neighbour decides, not the native index', () => {
-    // C1 and C2 done and hidden: the native list shows C3..C9, so native index 0 is C3.
+    // C1 and C2 done and hidden: the native list shows C3..C10, so native index 0 is C3.
     const event = withStatus({ C1: 'done', C2: 'done' });
     const c = listOf(event, 'C');
     const shown = ids(visibleActive(c, true));
     expect(shown[0]).toBe('C3');
     // C5 (native 2) dropped before C3 (native 0) lands before C3 in the full section: index 2 (after C1, C2).
     expect(mapMove(c, shown, [2], 0)).toEqual({ itemId: 'C5', toIndex: 2 });
-    // C3 (native 0) dropped at the end lands after C9, the last visible row.
-    expect(mapMove(c, shown, [0], shown.length)).toEqual({ itemId: 'C3', toIndex: 8 });
+    // C3 (native 0) dropped at the end lands after C10, the last visible row.
+    expect(mapMove(c, shown, [0], shown.length)).toEqual({ itemId: 'C3', toIndex: 9 });
     // Dropping C4 before C5 (its own next neighbour) changes nothing.
     expect(mapMove(c, shown, [1], 2)).toBeNull();
   });
@@ -135,7 +135,7 @@ describe('moveStep', () => {
 
   it('both ends return null', () => {
     expect(moveStep(list, 'C1', 'up', false)).toBeNull();
-    expect(moveStep(list, 'C9', 'down', false)).toBeNull();
+    expect(moveStep(list, 'C10', 'down', false)).toBeNull();
   });
 
   it('skips hidden done rows and refuses Waiting rows', () => {
@@ -221,11 +221,11 @@ describe('overviewCard', () => {
     const card = overviewCard(listOf(event, 'A'));
     expect(card.heading).toBe('A · Bride-side photos');
     expect(card.meta).toBe('1:00 · the venue');
-    expect(card.progress).toBe('3/14');
-    expect(card.pct).toBeCloseTo((3 / 14) * 100);
+    expect(card.progress).toBe('3/15');
+    expect(card.pct).toBeCloseTo((3 / 15) * 100);
     expect(card.next).toBe('Next: A4 Guest grandparents · 1 waiting');
     expect(card.nextTone).toBe('text');
-    expect(card.aria).toContain('3/14 done');
+    expect(card.aria).toContain('3/15 done');
   });
 
   it('G5: a done C4 does not stay "next"', () => {
@@ -246,7 +246,7 @@ describe('overviewCard', () => {
     const c = listOf(view(), 'C');
     const event = withStatus(Object.fromEntries(c.active.map((item) => [item.id, 'done' as const])));
     const card = overviewCard(listOf(event, 'C'));
-    expect(card).toMatchObject({ next: 'All done', nextTone: 'accent', pct: 100, progress: '9/9' });
+    expect(card).toMatchObject({ next: 'All done', nextTone: 'accent', pct: 100, progress: '10/10' });
   });
 
   it('uses the note when a list has no time or place, and no id prefix for user lists', () => {
@@ -260,10 +260,10 @@ describe('overviewCard', () => {
 describe('switcherSegments', () => {
   it('has All plus one segment per list with done/total counts and the selected one flagged', () => {
     const segments = switcherSegments(withStatus({ C1: 'done' }), 'C');
-    expect(segments.map((s) => s.key)).toEqual([ALL_LISTS, 'A', 'B', 'C', 'X']);
-    expect(segments.map((s) => s.label)).toEqual(['All', 'A', 'B', 'C', 'X']);
-    expect(segments[0].count).toBe('1/45');
-    expect(segments.find((s) => s.key === 'C')).toMatchObject({ count: '1/9', selected: true });
+    expect(segments.map((s) => s.key)).toEqual([ALL_LISTS, 'A', 'B', 'P', 'C', 'X']);
+    expect(segments.map((s) => s.label)).toEqual(['All', 'A', 'B', 'P', 'C', 'X']);
+    expect(segments[0].count).toBe('1/63');
+    expect(segments.find((s) => s.key === 'C')).toMatchObject({ count: '1/10', selected: true });
     expect(segments.filter((s) => s.selected)).toHaveLength(1);
   });
 
@@ -316,9 +316,9 @@ describe('mapReorder', () => {
 
   it('D11: under Hide done the visible neighbour decides', () => {
     const c = listOf(withStatus({ C1: 'done', C2: 'done' }), 'C');
-    const shown = ids(visibleActive(c, true)); // C3..C9
+    const shown = ids(visibleActive(c, true)); // C3..C10
     expect(mapReorder(c, shown, 2, 0)).toEqual({ itemId: 'C5', toIndex: 2 });
-    expect(mapReorder(c, shown, 0, shown.length - 1)).toEqual({ itemId: 'C3', toIndex: 8 });
+    expect(mapReorder(c, shown, 0, shown.length - 1)).toEqual({ itemId: 'C3', toIndex: 9 });
   });
 });
 

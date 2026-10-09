@@ -517,7 +517,7 @@ describe('payload size', () => {
     const seed = JSON.parse(
       fs.readFileSync(path.join(__dirname, '../../../content/events/sample-event/event.json'), 'utf8'),
     ) as EventSeed;
-    expect(seed.items).toHaveLength(45);
+    expect(seed.items).toHaveLength(63);
     let eventDoc = applySeed(null, seed);
     const ids = Array.from({ length: 30 }, (_, i) => `${String(i).padStart(2, '0')}abcdef0123`.slice(0, 12));
     at(1000);

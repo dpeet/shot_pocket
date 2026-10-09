@@ -143,7 +143,7 @@ appId: com.devonpeet.shotpocket
     id: row-C2
     above: {id: row-C1}
 - takeScreenshot: cl-08-drag-after-restore
-# 8. the Waiting pill on list A (14 rows, so Waiting starts off screen): one tap scrolls to the header, no manual scroll
+# 8. the Waiting pill on list A (15 rows, so Waiting starts off screen): one tap scrolls to the header, no manual scroll
 - extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}
 - tapOn: {id: switcher-A}
 - extendedWaitUntil: {visible: {id: row-A2}, timeout: 10000}
