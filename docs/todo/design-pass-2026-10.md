@@ -57,8 +57,8 @@ Pending after batches 1-3 landed in code (2026-10-09): the simulator pass (commi
 - [x] 3.3 D18: unmarking from the viewer stays in the viewer (marking used still returns to the grid with Undo); update the viewer tests and `c3-p7-poses` if it asserts this.
 
 ### Batch 4: Panel
-- [ ] 4.1 G1: 24 pt visible grabber row; a transparent 44×160 pt Pressable absolutely positioned at `top: -20`, overlapping the list; spike in the simulator that it receives taps and drags (the earlier `hitSlop` approach did not); one grabber spec shared with `SheetFrame` (36×5, `textMuted` at 40%). Update `DEFAULT_PANEL_HEIGHT`.
-- [ ] 4.2 DP14: release settles with `Animated.spring` (no bounce, velocity from the gesture); taps keep the timing curves; Reduce Motion unchanged.
+- [x] 4.1 G1: 24 pt visible grabber row; a transparent 44×160 pt Pressable absolutely positioned at `top: -20`, overlapping the list; spike in the simulator that it receives taps and drags (the earlier `hitSlop` approach did not); one grabber spec shared with `SheetFrame` (36×5, `textMuted` at 40%). Update `DEFAULT_PANEL_HEIGHT`. Done 2026-10-09: spiked in the Release build on the iOS 27.0 simulator (`.maestro/panel-grabber.yaml`): taps and drags starting in the overlap (15 pt above the panel top, over the grid) toggle the panel and do not open the tile under it. Shared spec in `src/ui/SheetFrameGrabber.tsx`; `DEFAULT_PANEL_HEIGHT` is 93.
+- [x] 4.2 DP14: release settles with `Animated.spring` (no bounce, velocity from the gesture); taps keep the timing curves; Reduce Motion unchanged. Done 2026-10-09: critically damped (stiffness 300, `overshootClamping`), velocity `-vy*1000/contentHeight`; a guard stops the panel's follow-the-prop effect replacing the spring with a timing curve. The feel under a real thumb is not judged from the simulator; try it on the phone.
 
 ### Batch 5: Grid (after pose-reorder merges)
 - [ ] 5.1 P1 on `PoseTile`: gradient scrim (transparent → rgba(0,0,0,0.6) over the bottom 40%), one-line moment caption 12/600, hidden while a moment filter is active; hairline inset outline; gap 8, gutter 16; pressed scale 0.97 + opacity 0.9.
