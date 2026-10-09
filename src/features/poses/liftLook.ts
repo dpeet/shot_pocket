@@ -12,6 +12,12 @@ export function withAlpha(hex: string, alpha: number): string {
   return `rgba(${r},${g},${b},${alpha})`;
 }
 
+/**
+ * Room above the first row for the lifted tile: half its 1.06 growth (~5 pt on a 163 pt tile) plus the ring and some shadow. The grid's ScrollView clips at its edge, and it is
+ * moved up by this much (negative margin) so the first row stays where it was. Sides need none: the 16 pt gutter already holds ~4 pt growth plus the ring.
+ */
+export const LIFT_BLEED = 12;
+
 export type LiftLook = {
   activeItemScale: number;
   /** The library's own shadow (black, radius 5, no offset). Its colour cannot change, so on dark the ring shadow below carries the rim. */

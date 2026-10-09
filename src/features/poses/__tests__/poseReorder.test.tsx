@@ -1,7 +1,7 @@
 // Poses grid drag-to-reorder (docs/todo/pose-grid-reorder.md) through the sortables stand-in (__fixtures__/sortablesMock, registered in jest.setup.js).
 // The gestures themselves are proven in the simulator; these tests cover what the screen does with a drop, a VoiceOver step and a tap.
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, AppState, type AppStateStatus } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, StyleSheet, type AppStateStatus } from 'react-native';
 
 import { TINY_POSE_IDS } from '../../../domain/__fixtures__/domainFixtures';
 import { seededShuffle } from '../../../domain/poses';
@@ -9,6 +9,7 @@ import { getDefaultPoseDragModeStore } from '../../../storage/poseDragMode';
 import { POSE_ORDER_KEY, getDefaultPoseOrderStore } from '../../../storage/poseOrderStore';
 import { makeStore, renderPosesApp } from '../__fixtures__/renderPoses';
 import { gridMounts } from '../__fixtures__/sortablesMock';
+import { LIFT_BLEED } from '../liftLook';
 import { TAP_MAX_HOLD_MS } from '../SortablePoseGrid';
 
 jest.mock('../../../pack', () => jest.requireActual('../__fixtures__/fixturePack'));
@@ -372,5 +373,23 @@ describe('AppState remount', () => {
     await settle([B, A, C, D]);
     expect(warn).toHaveBeenCalledWith('pose drop ignored: the grid changed during the drag');
     expect(storedOrder()).toEqual([]);
+  });
+});
+
+describe('lift room and a scroll that takes over a touch (D4 follow-ups)', () => {
+  it('leaves room above the first row for the lifted tile, without moving the row', async () => {
+    await renderPosesApp(makeStore());
+    const scroll = screen.getByTestId('sortable-pose-grid');
+    expect(StyleSheet.flatten(scroll.props.style).marginTop).toBe(-LIFT_BLEED);
+    expect(StyleSheet.flatten(scroll.props.contentContainerStyle).paddingTop).toBe(LIFT_BLEED);
+  });
+
+  it('a scroll that starts after a touch lands on a tile releases its press look, because the library reports no cancel', async () => {
+    await renderPosesApp(makeStore());
+    const timing = jest.spyOn(Animated, 'timing');
+    await fireEvent(screen.getByTestId(`pose-tile-${B}`), 'touchesDown');
+    expect(timing).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ toValue: 1 }));
+    await fireEvent(screen.getByTestId('sortable-pose-grid'), 'scrollBeginDrag');
+    expect(timing).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ toValue: 0 }));
   });
 });

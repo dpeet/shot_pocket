@@ -1,6 +1,7 @@
 // D4 (docs/todo/pose-grid-reorder.md): the lifted tile's gold ring and shadow, and the drop indicator, per scheme and Reduce Motion.
 import { darkTokens, lightTokens, radii } from '../../../ui/theme';
-import { LIFT_RING_WIDTH, liftLook, withAlpha } from '../liftLook';
+import { GRID_GUTTER, tileWidthFor } from '../PoseTile';
+import { LIFT_BLEED, LIFT_RING_WIDTH, liftLook, withAlpha } from '../liftLook';
 
 describe('withAlpha', () => {
   it('turns a #RRGGBB hex into an rgba string', () => {
@@ -32,5 +33,16 @@ describe.each([
   it('scales the lifted tile 1.06, and not at all under Reduce Motion', () => {
     expect(liftLook(t, false).activeItemScale).toBe(1.06);
     expect(liftLook(t, true).activeItemScale).toBe(1);
+  });
+});
+
+describe('LIFT_BLEED', () => {
+  it.each([320, 402, 440])('covers half the 1.06 growth of a tile plus the ring on a %i pt wide screen', (width) => {
+    const tileHeight = (tileWidthFor(width) * 4) / 3;
+    expect(LIFT_BLEED).toBeGreaterThanOrEqual(((1.06 - 1) / 2) * tileHeight + LIFT_RING_WIDTH);
+  });
+
+  it('the side gutter already covers the growth of a column tile', () => {
+    expect(GRID_GUTTER).toBeGreaterThanOrEqual(((1.06 - 1) / 2) * tileWidthFor(440) + LIFT_RING_WIDTH);
   });
 });

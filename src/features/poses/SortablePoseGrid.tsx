@@ -10,7 +10,7 @@ import { FLOATING_GAP } from '../../ui/FilterPanel';
 import { mediumHaptic } from '../../ui/haptics';
 import { radii, useTheme } from '../../ui/theme';
 import { useReduceMotion } from '../../ui/usePresence';
-import { LIFT_RING_WIDTH, liftLook } from './liftLook';
+import { LIFT_BLEED, LIFT_RING_WIDTH, liftLook } from './liftLook';
 import { GRID_COLUMNS, GRID_GAP, GRID_GUTTER, PoseTile, tileWidthFor, useTilePress } from './PoseTile';
 import { SHUFFLE_FAB_SIZE } from './ShuffleFab';
 import { tileAccessibilityActions, tileAccessibilityLabel } from './posesModel';
@@ -37,6 +37,8 @@ type TileProps = {
   showCaption: boolean;
   onOpen(id: string): void;
   onStep(id: string, dir: Step): void;
+  /** Registers this tile's press release with the grid, which calls it when a scroll starts; returns the unregister. */
+  onScrollRelease(release: () => void): () => void;
   /** True from the drag lift until the dropped tile has settled. */
   isDragging(): boolean;
 };
@@ -57,11 +59,13 @@ function DropSlot({ activeAnimationProgress, style }: DropIndicatorComponentProp
 }
 
 // Its own component so the Touchable's callbacks keep one identity per tile: the library rebuilds the tile's gestures when they change, which kills a gesture in progress.
-function SortableTile({ pose, index, source, tileWidth, showCaption, onOpen, onStep, isDragging }: TileProps): ReactElement {
+function SortableTile({ pose, index, source, tileWidth, showCaption, onOpen, onStep, onScrollRelease, isDragging }: TileProps): ReactElement {
   const touchDownAt = useRef(0);
   const { id } = pose;
   const press = useTilePress();
   const { pressIn, pressOut } = press;
+  // The library's Touchable reports touch down and up but not a cancel, so a scroll that takes over the touch would leave the press look stuck (checked in the simulator, 2026-10-09).
+  useEffect(() => onScrollRelease(pressOut), [onScrollRelease, pressOut]);
   const stampTouch = useCallback(() => {
     touchDownAt.current = Date.now();
     pressIn();
@@ -131,6 +135,16 @@ export function SortablePoseGrid(props: {
   });
   const onOpen = useCallback((id: string) => latest.current.onOpen(id), []);
   const onStep = useCallback((id: string, dir: Step) => latest.current.onStep(id, dir), []);
+  const scrollReleases = useRef(new Set<() => void>());
+  const onScrollRelease = useCallback((release: () => void) => {
+    scrollReleases.current.add(release);
+    return () => {
+      scrollReleases.current.delete(release);
+    };
+  }, []);
+  const releaseAllPresses = useCallback(() => {
+    scrollReleases.current.forEach((release) => release());
+  }, []);
   // Set on the lift, cleared once the dropped tile has settled; tiles read it to ignore a tap in between. onDragEnd does not clear it, because a drop always follows it and the settle is the part that needs guarding.
   const dragging = useRef(false);
   const isDragging = useCallback(() => dragging.current, []);
@@ -163,13 +177,13 @@ export function SortablePoseGrid(props: {
 
   const { images, showCaptions } = props;
   const renderItem = useCallback<SortableGridRenderItem<PoseView>>(
-    ({ item, index }) => <SortableTile pose={item} index={index} source={images[item.id]?.thumb} tileWidth={tileWidth} showCaption={showCaptions} onOpen={onOpen} onStep={onStep} isDragging={isDragging} />,
-    [images, tileWidth, showCaptions, onOpen, onStep, isDragging],
+    ({ item, index }) => <SortableTile pose={item} index={index} source={images[item.id]?.thumb} tileWidth={tileWidth} showCaption={showCaptions} onOpen={onOpen} onStep={onStep} onScrollRelease={onScrollRelease} isDragging={isDragging} />,
+    [images, tileWidth, showCaptions, onOpen, onStep, onScrollRelease, isDragging],
   );
   const keyExtractor = useCallback((pose: PoseView) => pose.id, []);
 
   return (
-    <Animated.ScrollView testID="sortable-pose-grid" ref={scrollRef} contentContainerStyle={styles.content}>
+    <Animated.ScrollView testID="sortable-pose-grid" ref={scrollRef} style={styles.scroll} contentContainerStyle={styles.content} onScrollBeginDrag={releaseAllPresses}>
       <Sortable.Grid
         key={props.generation}
         data={props.poses}
@@ -208,5 +222,7 @@ export function SortablePoseGrid(props: {
 const styles = StyleSheet.create({
   // Same gutter and bottom room as PoseGrid: the shuffle button floats over the last row.
   ring: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderWidth: LIFT_RING_WIDTH, borderRadius: radii.tile },
-  content: { paddingHorizontal: GRID_GUTTER, paddingBottom: SHUFFLE_FAB_SIZE + FLOATING_GAP },
+  // Pulled up by LIFT_BLEED and padded back down, so the first row stays put while a lifted top-row tile has room to grow.
+  scroll: { marginTop: -LIFT_BLEED },
+  content: { paddingTop: LIFT_BLEED, paddingHorizontal: GRID_GUTTER, paddingBottom: SHUFFLE_FAB_SIZE + FLOATING_GAP },
 });
