@@ -13,6 +13,8 @@ export type Tokens = {
   floating: string;
   /** Segmented tracks, unselected chips, switch off, pressed surfaces. */
   fill: string;
+  /** Fill of the round icon buttons (gear, viewer close and tag): `fill` plus the L3 rim on dark, white plus the L3 shadow on light. */
+  circle: string;
   /** Old name for `fill` (E1 mapping: the old `raised` was the lifted step, which `fill` now is); new code uses `fill` or `floating`. */
   raised: string;
   line: string;
@@ -55,6 +57,7 @@ export const darkTokens: Tokens = {
   floating: '#302F2C',
   fill: '#383633',
   raised: '#383633',
+  circle: '#383633',
   line: '#3E3D3A',
   hairline: '#2B2926',
   shadowSurface: 'inset 0 0.5 0 0 rgba(255,255,255,0.05)',
@@ -86,6 +89,7 @@ export const lightTokens: Tokens = {
   floating: '#FFFFFF',
   fill: '#E8E6E2',
   raised: '#E8E6E2',
+  circle: '#FFFFFF',
   line: '#D3D1CD',
   hairline: '#DDDBD6',
   shadowSurface: '0 0 0 0.5 rgba(0,0,0,0.06), 0 1 2 0 rgba(0,0,0,0.05)',

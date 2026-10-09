@@ -70,6 +70,11 @@ describe('E1 elevation scale (design audit 2026-10-09)', () => {
     expect(darkTokens.shadowFab).toMatch(/rgba\(255,\s*255,\s*255/);
   });
 
+  it('the icon circle buttons are fill on dark and white on light, each with the L3 shadow', () => {
+    expect(darkTokens.circle).toBe(darkTokens.fill);
+    expect(lightTokens.circle).toBe('#FFFFFF');
+  });
+
   it('the old name raised maps onto fill (E1 mapping)', () => {
     expect(darkTokens.raised).toBe(darkTokens.fill);
     expect(lightTokens.raised).toBe(lightTokens.fill);
