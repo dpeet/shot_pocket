@@ -156,13 +156,15 @@ export function CustomItemRow(props: {
   // onSwipeableWillOpen fires at release and the drawer's translation still sits near the release point (todo 0.3 (c)).
   const onWillOpen = useCallback((direction: SwipeDirection) => {
     lastSwipeAt.current = Date.now();
+    // Registered here, not only in onOpen: onOpen fires after the spring settles, and a swipe started on another row meanwhile must find this one.
+    controller.opened(closeRow);
     if (direction !== SwipeDirection.RIGHT) return;
     const current = latest.current;
     if (swipeOutcome(current.leading?.get() ?? 0, current.width) !== 'full') return;
     if (current.section === 'waiting') current.handlers.onRestore(current.item);
     else current.handlers.onLater(current.item);
     current.swipe?.close();
-  }, []);
+  }, [controller, closeRow]);
 
   const onWillClose = useCallback(() => {
     lastSwipeAt.current = Date.now();

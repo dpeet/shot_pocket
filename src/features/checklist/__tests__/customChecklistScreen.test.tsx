@@ -224,6 +224,13 @@ describe('open row', () => {
     expect(swipeMethods('row-A2').close).not.toHaveBeenCalled();
   });
 
+  it('a row still springing open is already registered: a swipe on a second row closes it', async () => {
+    await mount((s) => focus(s, 'A'));
+    await fireEvent(screen.getByTestId('swipe-row-A1'), 'swipeableWillOpen', 'left'); // released, spring running, no swipeableOpen yet
+    await fireEvent(screen.getByTestId('swipe-row-A2'), 'swipeableOpenStartDrag', 'left');
+    expect(swipeMethods('row-A1').close).toHaveBeenCalledTimes(1);
+  });
+
   it('dragging an open row leaves closing it to the library: the row does not close itself mid-drag', async () => {
     await mount((s) => focus(s, 'A'));
     await fireEvent(screen.getByTestId('swipe-row-A1'), 'swipeableOpen', 'left');
