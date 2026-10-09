@@ -19,6 +19,7 @@ Not todos: the PRD (`wedding-shot-companion.md`) and the spec (`wedding-shot-com
 
 | Todo | Status | I | E | R | Notes |
 |---|---|---|---|---|---|
+| `design-pass-2026-10` | develop | high | high | med |  |
 | `after-the-wedding` | backlog | med | low | low | Retro, D12 decision, npm float after the cooldown |
 
 ## P2 — Queued
