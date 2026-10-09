@@ -2,7 +2,7 @@
 import Constants from 'expo-constants';
 import { Stack } from 'expo-router';
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
-import { ActionSheetIOS, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActionSheetIOS, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   DEVICE_NAME_MAX,
@@ -16,6 +16,9 @@ import {
   summaryLine,
   usedInPackCount,
 } from '../src/features/event/eventModel';
+import { Row } from '../src/features/event/Row';
+import { SegmentedControl, type SegmentOption } from '../src/features/event/SegmentedControl';
+import { SwitchRow } from '../src/features/event/SwitchRow';
 import { getEventSeed, pack } from '../src/pack';
 import { useAppearanceMode, type AppearanceMode } from '../src/storage/appearanceMode';
 import { useChecklistListMode, type ChecklistListMode } from '../src/storage/checklistListMode';
@@ -32,6 +35,16 @@ const CLOCK_TICK_MS = 30_000;
 // react-hooks purity rule from reading that as an accident.
 const nowMs = (): number => Date.now();
 
+const APPEARANCE_OPTIONS: readonly SegmentOption<AppearanceMode>[] = [
+  { value: 'system', label: 'System', testID: 'appearance-system' },
+  { value: 'light', label: 'Light', testID: 'appearance-light' },
+  { value: 'dark', label: 'Dark', testID: 'appearance-dark' },
+];
+const LIST_MODE_OPTIONS: readonly SegmentOption<ChecklistListMode>[] = [
+  { value: 'custom', label: 'Custom', testID: 'checklist-list-custom' },
+  { value: 'native', label: 'Native', testID: 'checklist-list-native' },
+];
+
 function Section(props: { title: string; t: Tokens; children: ReactNode }): ReactElement {
   return (
     <View style={styles.section}>
@@ -47,15 +60,6 @@ function Card(props: { t: Tokens; children: ReactNode; padded?: boolean }): Reac
   return (
     <View style={[styles.card, props.padded === false ? null : styles.cardPadded, { backgroundColor: props.t.surface }]}>
       {props.children}
-    </View>
-  );
-}
-
-function Row(props: { label: string; t: Tokens; last?: boolean; children: ReactNode }): ReactElement {
-  return (
-    <View style={[styles.row, props.last ? null : { borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: props.t.hairline }]}>
-      <Text style={[styles.rowLabel, { color: props.t.textMuted }]}>{props.label}</Text>
-      <View style={styles.rowValue}>{props.children}</View>
     </View>
   );
 }
@@ -77,74 +81,6 @@ function Disc(props: { letter: string; self: boolean; t: Tokens; testID: string 
       style={[styles.disc, props.self ? { borderWidth: 1, borderColor: t.ringIdle } : { backgroundColor: t.line }]}>
       <Text style={[styles.discLetter, { color: props.self ? t.textMuted : t.text }]}>{props.letter}</Text>
     </View>
-  );
-}
-
-/** Two-segment control; each segment is a button so Maestro and VoiceOver reach it, with `selected` carrying the state. */
-function ListModeToggle(props: { mode: ChecklistListMode; onChange(mode: ChecklistListMode): void; t: Tokens }): ReactElement {
-  const { mode, onChange, t } = props;
-  const segment = (value: ChecklistListMode, label: string): ReactElement => {
-    const selected = mode === value;
-    return (
-      <Pressable
-        testID={`checklist-list-${value}`}
-        accessibilityRole="button"
-        accessibilityState={{ selected }}
-        onPress={() => onChange(value)}
-        style={[styles.segment, selected ? { backgroundColor: t.accent } : null]}>
-        <Text style={[styles.segmentText, { color: selected ? t.accentInk : t.text }]}>{label}</Text>
-      </Pressable>
-    );
-  };
-  return (
-    <View style={[styles.segments, { backgroundColor: t.raised }]}>
-      {segment('custom', 'Custom')}
-      {segment('native', 'Native')}
-    </View>
-  );
-}
-
-/** Three-segment control with the same look as ListModeToggle; three labels are wider than the row's value slot allows at 80 pt each, hence the tighter minWidth. */
-function AppearanceToggle(props: { mode: AppearanceMode; onChange(mode: AppearanceMode): void; t: Tokens }): ReactElement {
-  const { mode, onChange, t } = props;
-  const segment = (value: AppearanceMode, label: string): ReactElement => {
-    const selected = mode === value;
-    return (
-      <Pressable
-        testID={`appearance-${value}`}
-        accessibilityRole="button"
-        accessibilityState={{ selected }}
-        onPress={() => onChange(value)}
-        style={[styles.segment, styles.segmentThree, selected ? { backgroundColor: t.accent } : null]}>
-        <Text style={[styles.segmentText, { color: selected ? t.accentInk : t.text }]}>{label}</Text>
-      </Pressable>
-    );
-  };
-  return (
-    <View style={[styles.segments, { backgroundColor: t.raised }]}>
-      {segment('system', 'System')}
-      {segment('light', 'Light')}
-      {segment('dark', 'Dark')}
-    </View>
-  );
-}
-
-/** The tab screens read `hideUsed` / `hideDone` from the same UiState, so flipping one here takes effect on that tab at once. */
-function SwitchRow(props: { label: string; testID: string; value: boolean; onChange(value: boolean): void; t: Tokens; last?: boolean }): ReactElement {
-  const { t } = props;
-  return (
-    <Row label={props.label} t={t} last={props.last}>
-      <Switch
-        testID={props.testID}
-        accessibilityLabel={props.label}
-        value={props.value}
-        onValueChange={props.onChange}
-        trackColor={{ true: t.accent, false: t.line }}
-        ios_backgroundColor={t.line}
-        // RN's iOS Switch defaults to alignSelf flex-start, which overrides the row's alignItems.
-        style={styles.switch}
-      />
-    </Row>
   );
 }
 
@@ -281,7 +217,7 @@ export default function EventScreen(): ReactElement {
           <Section title="Display" t={t}>
             <Card t={t}>
               <Row label="Appearance" t={t}>
-                <AppearanceToggle mode={appearance} onChange={setAppearance} t={t} />
+                <SegmentedControl options={APPEARANCE_OPTIONS} value={appearance} onChange={setAppearance} t={t} />
               </Row>
               <SwitchRow label="Hide used poses" testID="setting-hide-used" value={ui.hideUsed} onChange={(hideUsed) => updateUi({ hideUsed })} t={t} />
               <SwitchRow label="Hide done shots" testID="setting-hide-done" value={ui.hideDone} onChange={(hideDone) => updateUi({ hideDone })} t={t} last />
@@ -360,11 +296,10 @@ export default function EventScreen(): ReactElement {
             </Card>
           </Section>
 
-          {/* Below Reset, not in "On this phone", because a row there pushes the Reset rows under the fold and the Event flows tap them unscrolled. */}
           <Section title="Experimental" t={t}>
             <Card t={t}>
               <Row label="Checklist list" t={t}>
-                <ListModeToggle mode={listMode} onChange={setListMode} t={t} />
+                <SegmentedControl options={LIST_MODE_OPTIONS} value={listMode} onChange={setListMode} t={t} />
               </Row>
               <SwitchRow label="Preview storage banner" testID="setting-preview-banner" value={previewBanner} onChange={setStorageBannerPreview} t={t} last />
             </Card>
@@ -386,20 +321,12 @@ const styles = StyleSheet.create({
   cardPadded: { paddingHorizontal: 16, paddingVertical: 4 },
   eventName: { fontSize: 17, lineHeight: 22, fontWeight: '600', paddingTop: 8 },
   eventSummary: { fontSize: 15, lineHeight: 20, paddingBottom: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, gap: 12 },
-  rowLabel: { fontSize: 15 },
-  rowValue: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 },
   value: { fontSize: 15 },
   valueRight: { flexShrink: 1, textAlign: 'right' },
   tabular: { fontVariant: ['tabular-nums'] },
-  switch: { alignSelf: 'center' },
   nameInput: { flex: 1, minHeight: MIN_TARGET, textAlign: 'right' },
   disc: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   discLetter: { fontSize: 11, fontWeight: '700' },
-  segments: { flexDirection: 'row', borderRadius: radii.chip, padding: 2 },
-  segment: { minHeight: MIN_TARGET, minWidth: 80, paddingHorizontal: 14, borderRadius: radii.chip - 2, alignItems: 'center', justifyContent: 'center' },
-  segmentThree: { minWidth: 0, paddingHorizontal: 10 },
-  segmentText: { fontSize: 15, fontWeight: '600' },
   caption: { marginHorizontal: 4, fontSize: 13, lineHeight: 18 },
   resetRow: { minHeight: 52, paddingHorizontal: 16, justifyContent: 'center' },
   resetLabel: { fontSize: 17 },
