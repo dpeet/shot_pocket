@@ -1,6 +1,6 @@
 // The focused-list cases of checklistScreen.test.tsx, run against the custom list (toggle on Custom) with the gesture libraries stood in
 // by __fixtures__/reorderableMock and __fixtures__/swipeableMock. Gestures themselves are proven in the simulator (.maestro/custom-list.yaml).
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 import ChecklistScreen from '../../../../app/(tabs)/checklist';
@@ -281,6 +281,13 @@ describe('drag and reorder', () => {
     expect(dragSpy).not.toHaveBeenCalled();
     await fireEvent(screen.getByTestId('row-A1'), 'longPress');
     expect(dragSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('holding a Waiting row does nothing: the long press is handled, so releasing it is not a tap', async () => {
+    const store = await mount((s) => { focus(s, 'A'); s.actions.setStatus('A2', 'later'); });
+    // userEvent drives the real Pressability responder flow; Pressability skips onPress after a hold only when an onLongPress handler exists.
+    await userEvent.setup().longPress(screen.getByTestId('row-A2'), { duration: 600 });
+    expect(store.getSnapshot().event.itemsById.A2.status).toBe('later');
   });
 
   it('a reorder event writes exactly one move, with the final index', async () => {

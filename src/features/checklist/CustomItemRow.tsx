@@ -39,6 +39,10 @@ const CONTENT_MIN_HEIGHT = ROW_MIN_HEIGHT - SEPARATOR;
 // The leading fill is painted this much wider than its 140 pt drawer so a full swipe (overshoot) never shows a gap behind the row.
 const FILL_EXTENT = 1200;
 
+// Waiting rows never drag, but without a long-press handler Pressability fires onPress when a held finger lifts, which would mark the
+// row done after any hold. A handler that does nothing makes it swallow that press.
+function holdDoesNothing(): void {}
+
 function crossingHaptic(): void {
   try {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -270,7 +274,7 @@ export function CustomItemRow(props: {
             if (drawerOpen.get()) swipe?.close();
             else handlers.onTap(item);
           }}
-          onLongPress={onLongPress}
+          onLongPress={onLongPress ?? holdDoesNothing}
           style={[styles.content, { backgroundColor: t.bg }]}>
           <StatusMark item={item} t={t} />
           <View style={styles.labelColumn}>
