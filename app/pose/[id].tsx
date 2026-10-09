@@ -10,6 +10,7 @@ import { TagEditSheet } from '../../src/features/poses/TagEditSheet';
 import { ZoomableImage } from '../../src/features/poses/ZoomableImage';
 import { sentenceCase, tileLabel, viewerMeta, viewerPageIds, viewerPosition } from '../../src/features/poses/posesModel';
 import { pack } from '../../src/pack';
+import { usePoseOrder } from '../../src/storage/poseOrderStore';
 import { useDocs, useUiState } from '../../src/storage/useDocs';
 import { ErrorBanner } from '../../src/ui/ErrorBanner';
 import { lightHaptic } from '../../src/ui/haptics';
@@ -30,6 +31,7 @@ export default function PoseViewerScreen() {
   const { width } = useWindowDimensions();
   const { event, posesDoc, actions } = useDocs();
   const [ui, updateUi] = useUiState();
+  const [order] = usePoseOrder();
   const toast = useUndoToast();
   const listRef = useRef<FlatList<PoseView>>(null);
   const [blockHeight, setBlockHeight] = useState(104);
@@ -38,8 +40,8 @@ export default function PoseViewerScreen() {
   const [zoomed, setZoomed] = useState(false);
 
   const allPoses = useMemo(
-    () => projectPoses(pack.manifest, pack.tags, posesDoc, event.usedPoseIds, NO_FILTER, 0, []).poses,
-    [posesDoc, event.usedPoseIds],
+    () => projectPoses(pack.manifest, pack.tags, posesDoc, event.usedPoseIds, NO_FILTER, 0, order).poses,
+    [posesDoc, event.usedPoseIds, order],
   );
   const byId = useMemo(() => new Map(allPoses.map((pose) => [pose.id, pose])), [allPoses]);
 
@@ -53,7 +55,7 @@ export default function PoseViewerScreen() {
       event.usedPoseIds,
       { moment: ui.poseFilter.moment, look: ui.poseFilter.look, hideUsed: ui.hideUsed },
       ui.shuffleSeed,
-      [],
+      order,
     ).poses.map((pose) => pose.id);
     return viewerPageIds(filtered, allPoses.map((pose) => pose.id), openId);
   });

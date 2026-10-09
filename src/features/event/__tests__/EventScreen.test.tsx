@@ -13,6 +13,7 @@ import { getDefaultSyncStatus } from '../../../sync/syncStatus';
 import { darkTokens, lightTokens } from '../../../ui/theme';
 import { getDefaultAppearanceStore } from '../../../storage/appearanceMode';
 import { getDefaultChecklistListModeStore } from '../../../storage/checklistListMode';
+import { getDefaultPoseDragModeStore } from '../../../storage/poseDragMode';
 
 jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '0.0.3', ios: { buildNumber: '3' } } } }));
 jest.mock('../../../pack', () => jest.requireActual('../../poses/__fixtures__/fixturePack'));
@@ -284,6 +285,23 @@ describe('Checklist list toggle (custom list 1.1)', () => {
     await press('checklist-list-native');
     expect(selected('checklist-list-native')).toBe(true);
     expect(getDefaultChecklistListModeStore().get()).toBe('native');
+  });
+});
+
+describe('Drag to reorder poses switch (pose grid reorder)', () => {
+  // One test, because the drag-mode store is a module singleton shared with the Poses screen.
+  it('is off by default, turns on and off, and stores the choice under app:poseDrag', async () => {
+    await mount();
+    expect(screen.getByText('Drag to reorder poses')).toBeTruthy();
+    expect(screen.getByTestId('setting-pose-drag').props.value).toBe(false);
+
+    await fireEvent(screen.getByTestId('setting-pose-drag'), 'valueChange', true);
+    expect(screen.getByTestId('setting-pose-drag').props.value).toBe(true);
+    expect(getDefaultPoseDragModeStore().get()).toBe(true);
+
+    await fireEvent(screen.getByTestId('setting-pose-drag'), 'valueChange', false);
+    expect(screen.getByTestId('setting-pose-drag').props.value).toBe(false);
+    expect(getDefaultPoseDragModeStore().get()).toBe(false);
   });
 });
 

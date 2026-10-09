@@ -9,6 +9,11 @@ import { createMemoryKvStore } from '../../../storage/kv';
 import { makeStore, renderPosesApp } from '../__fixtures__/renderPoses';
 
 jest.mock('../../../pack', () => jest.requireActual('../__fixtures__/fixturePack'));
+// The pose order, drag switch and filter panel stores open the sqlite kv, which Jest cannot; a memory kv keeps their reads quiet.
+jest.mock('../../../storage/kv', () => {
+  const actual = jest.requireActual('../../../storage/kv');
+  return { ...actual, createSqliteKvStore: () => actual.createMemoryKvStore() };
+});
 
 const [A, B, C, D] = TINY_POSE_IDS; // A couple portraits · B details · C ceremony · D untagged
 // Hide used lives on the Event screen now, so the tests set the UiState field the Poses tab reads.

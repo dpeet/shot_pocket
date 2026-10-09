@@ -58,6 +58,16 @@ export function tileAccessibilityLabel(position: number, pose: PoseView): string
   return parts.join(', ');
 }
 
+/** VoiceOver actions on a sortable-grid tile: activate (open, because custom actions replace the default tap) plus the two moves. */
+export function tileAccessibilityActions(): { name: string; label?: string }[] {
+  return [{ name: 'activate' }, { name: 'moveEarlier', label: 'Move earlier' }, { name: 'moveLater', label: 'Move later' }];
+}
+
+/** Spoken after a VoiceOver move; `position` is 1-based in the shown order. */
+export function movedAnnouncement(position: number, count: number): string {
+  return `Moved to ${position} of ${count}`;
+}
+
 /** `index` is 0-based; shows "7 / 18". */
 export function viewerPosition(index: number, count: number): string {
   return `${index + 1} / ${count}`;

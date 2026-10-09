@@ -1,0 +1,134 @@
+// The Poses grid with long-press drag to reorder (docs/todo/pose-grid-reorder.md), shown instead of PoseGrid while the Event screen's "Drag to reorder poses" switch is on.
+// Settings and the reasons behind them are in the todo's Design section; the ones that are not obvious from the props are commented here.
+import { useCallback, useEffect, useRef, type ReactElement } from 'react';
+import { StyleSheet, useWindowDimensions } from 'react-native';
+import Animated, { useAnimatedRef } from 'react-native-reanimated';
+import Sortable, { type SortableGridRenderItem } from 'react-native-sortables';
+import type { PoseView } from '../../domain/poses';
+import type { PackImageSources } from '../../pack';
+import { FLOATING_GAP } from '../../ui/FilterPanel';
+import { mediumHaptic } from '../../ui/haptics';
+import { GRID_COLUMNS, GRID_GAP, GRID_GUTTER, PoseTile, tileWidthFor } from './PoseTile';
+import { SHUFFLE_FAB_SIZE } from './ShuffleFab';
+import { tileAccessibilityActions, tileAccessibilityLabel } from './posesModel';
+
+/**
+ * A touch held longer than this does not open the viewer. 350 ms is under the 400 ms drag lift, so the hold that lifts a tile never also opens it,
+ * because the Touchable's tap runs alongside the drag and gesture-handler's Tap only fails after 0.5 s. A fresh tap right after a drop is a new touch and still opens.
+ */
+export const TAP_MAX_HOLD_MS = 350;
+const DRAG_ACTIVATION_DELAY_MS = 400;
+// The checklist's drift rule: a finger that moves more than 10 pt before the hold completes is a scroll, not a drag.
+const DRAG_ACTIVATION_FAIL_OFFSET = 10;
+
+type Step = 'earlier' | 'later';
+
+type TileProps = {
+  pose: PoseView;
+  index: number;
+  source: number | undefined;
+  tileWidth: number;
+  onOpen(id: string): void;
+  onStep(id: string, dir: Step): void;
+};
+
+// Its own component so the Touchable's callbacks keep one identity per tile: the library rebuilds the tile's gestures when they change, which kills a gesture in progress.
+function SortableTile({ pose, index, source, tileWidth, onOpen, onStep }: TileProps): ReactElement {
+  const touchDownAt = useRef(0);
+  const { id } = pose;
+  const stampTouch = useCallback(() => {
+    touchDownAt.current = Date.now();
+  }, []);
+  const open = useCallback(() => onOpen(id), [onOpen, id]);
+  const tap = useCallback(() => {
+    if (Date.now() - touchDownAt.current > TAP_MAX_HOLD_MS) return;
+    onOpen(id);
+  }, [onOpen, id]);
+  const accessibilityAction = useCallback(
+    (event: { nativeEvent: { actionName: string } }) => {
+      const { actionName } = event.nativeEvent;
+      if (actionName === 'activate') onOpen(id);
+      else if (actionName === 'moveEarlier') onStep(id, 'earlier');
+      else if (actionName === 'moveLater') onStep(id, 'later');
+    },
+    [onOpen, onStep, id],
+  );
+  return (
+    <Sortable.Touchable
+      testID={`pose-tile-${id}`}
+      accessible
+      accessibilityRole="button"
+      accessibilityLabel={tileAccessibilityLabel(index + 1, pose)}
+      accessibilityActions={tileAccessibilityActions()}
+      onAccessibilityTap={open}
+      onAccessibilityAction={accessibilityAction}
+      onTouchesDown={stampTouch}
+      onTap={tap}>
+      <PoseTile pose={pose} source={source} tileWidth={tileWidth} />
+    </Sortable.Touchable>
+  );
+}
+
+export function SortablePoseGrid(props: {
+  poses: PoseView[];
+  images: PackImageSources;
+  /** Bumped by the screen to remount the grid (AppState active); the key goes on the grid only so the scroll offset survives. */
+  generation: number;
+  onOpen(id: string): void;
+  onStep(id: string, dir: Step): void;
+  /** The library's `indexToKey` once the dropped tile has settled. */
+  onDrop(indexToKey: string[]): void;
+}): ReactElement {
+  const { width } = useWindowDimensions();
+  const tileWidth = tileWidthFor(width);
+  const scrollRef = useAnimatedRef<Animated.ScrollView>();
+
+  // The screen's handlers change identity every render; the tiles and the library get these stable wrappers instead.
+  const latest = useRef(props);
+  useEffect(() => {
+    latest.current = props;
+  });
+  const onOpen = useCallback((id: string) => latest.current.onOpen(id), []);
+  const onStep = useCallback((id: string, dir: Step) => latest.current.onStep(id, dir), []);
+  const onActiveItemDropped = useCallback(({ indexToKey }: { indexToKey: string[] }) => latest.current.onDrop(indexToKey), []);
+
+  const { images } = props;
+  const renderItem = useCallback<SortableGridRenderItem<PoseView>>(
+    ({ item, index }) => <SortableTile pose={item} index={index} source={images[item.id]?.thumb} tileWidth={tileWidth} onOpen={onOpen} onStep={onStep} />,
+    [images, tileWidth, onOpen, onStep],
+  );
+  const keyExtractor = useCallback((pose: PoseView) => pose.id, []);
+
+  return (
+    <Animated.ScrollView testID="sortable-pose-grid" ref={scrollRef} contentContainerStyle={styles.content}>
+      <Sortable.Grid
+        key={props.generation}
+        data={props.poses}
+        renderItem={renderItem}
+        keyExtractor={keyExtractor}
+        columns={GRID_COLUMNS}
+        rowGap={GRID_GAP}
+        columnGap={GRID_GAP}
+        scrollableRef={scrollRef}
+        dragActivationDelay={DRAG_ACTIVATION_DELAY_MS}
+        dragActivationFailOffset={DRAG_ACTIVATION_FAIL_OFFSET}
+        activeItemScale={1.06}
+        // Other tiles stay fully opaque, because 0.45 opacity already means "used" on this grid.
+        inactiveItemOpacity={1}
+        // The FlatList has no enter/exit animation and a remount must not animate.
+        itemEntering={null}
+        itemExiting={null}
+        // The library's haptics need an optional native module; mediumHaptic (expo-haptics) runs from onDragStart instead. That callback is called on the JS thread (the library wraps a plain function with runOnJS).
+        hapticsEnabled={false}
+        onDragStart={mediumHaptic}
+        // Commit on drop, not onDragEnd: changing `data` before the dropped tile settles can leave Fabric unable to reorder again.
+        onActiveItemDropped={onActiveItemDropped}
+      />
+    </Animated.ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  // Same gutter and bottom room as PoseGrid: the shuffle button floats over the last row.
+  content: { paddingHorizontal: GRID_GUTTER, paddingBottom: SHUFFLE_FAB_SIZE + FLOATING_GAP },
+});

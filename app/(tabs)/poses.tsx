@@ -1,14 +1,18 @@
 // Poses tab: count line, thumbnail grid, bottom filter bar (Main.dc.html). Filter, Hide used (set on the Event screen) and shuffle seed live in per-device UI state; the filter panel's collapsed state has its own kv key.
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { slotFill, stepVisible } from '../../src/domain/poseOrder';
 import { UNTAGGED, projectPoses } from '../../src/domain/poses';
 import { FilterBar } from '../../src/features/poses/FilterBar';
 import { SHUFFLE_FAB_SIZE, ShuffleFab } from '../../src/features/poses/ShuffleFab';
 import { PoseGrid } from '../../src/features/poses/PoseGrid';
-import { countLine, newShuffleSeed } from '../../src/features/poses/posesModel';
+import { SortablePoseGrid } from '../../src/features/poses/SortablePoseGrid';
+import { countLine, movedAnnouncement, newShuffleSeed } from '../../src/features/poses/posesModel';
 import { pack } from '../../src/pack';
+import { usePoseDragMode } from '../../src/storage/poseDragMode';
+import { usePoseOrder } from '../../src/storage/poseOrderStore';
 import { useDocs, useUiState } from '../../src/storage/useDocs';
 import { ErrorBanner } from '../../src/ui/ErrorBanner';
 import { FLOATING_GAP, FilterPanel } from '../../src/ui/FilterPanel';
@@ -24,6 +28,8 @@ export default function PosesScreen() {
   const { t } = useTheme();
   const { event, posesDoc } = useDocs();
   const [ui, updateUi] = useUiState();
+  const [order, setOrder] = usePoseOrder();
+  const [dragMode] = usePoseDragMode();
   const [panelCollapsed, setPanelCollapsed] = useFilterPanelCollapsed('poses');
   const { moment, look } = ui.poseFilter;
   const toast = useUndoToast();
@@ -49,8 +55,8 @@ export default function PosesScreen() {
   }, []);
 
   const view = useMemo(
-    () => projectPoses(pack.manifest, pack.tags, posesDoc, event.usedPoseIds, { moment, look, hideUsed: ui.hideUsed }, ui.shuffleSeed, []),
-    [posesDoc, event.usedPoseIds, moment, look, ui.hideUsed, ui.shuffleSeed],
+    () => projectPoses(pack.manifest, pack.tags, posesDoc, event.usedPoseIds, { moment, look, hideUsed: ui.hideUsed }, ui.shuffleSeed, order),
+    [posesDoc, event.usedPoseIds, moment, look, ui.hideUsed, ui.shuffleSeed, order],
   );
 
   // Tagging the last untagged pose away would leave the Untagged filter selected with no chip to show it.
@@ -62,8 +68,59 @@ export default function PosesScreen() {
   // Distinguishes "everything here is used" from "nothing matches this moment and look".
   const allUsed = useMemo(() => {
     if (view.poses.length > 0 || !ui.hideUsed) return false;
-    return projectPoses(pack.manifest, pack.tags, posesDoc, event.usedPoseIds, { moment, look, hideUsed: false }, 0, []).poses.length > 0;
-  }, [view.poses.length, ui.hideUsed, posesDoc, event.usedPoseIds, moment, look]);
+    return projectPoses(pack.manifest, pack.tags, posesDoc, event.usedPoseIds, { moment, look, hideUsed: false }, 0, order).poses.length > 0;
+  }, [view.poses.length, ui.hideUsed, posesDoc, event.usedPoseIds, moment, look, order]);
+
+  // The grid remounts when the app comes back to the foreground, because a long background can leave the sortable grid's tiles overlapped (sortables #592) or a drag stuck.
+  const [generation, setGeneration] = useState(0);
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') setGeneration((value) => value + 1);
+    });
+    return () => subscription.remove();
+  }, []);
+
+  const openPose = (id: string) => router.push({ pathname: '/pose/[id]', params: { id } });
+
+  // The whole pack in this phone's order (no filter, no shuffle): the sequence a drop is written into.
+  const fullIds = () =>
+    projectPoses(pack.manifest, pack.tags, posesDoc, event.usedPoseIds, { moment: null, look: null, hideUsed: false }, 0, order).poses.map((pose) => pose.id);
+
+  // Saves a new full order; false when it equals the current one. D1: a shuffled view is kept as shown and shuffle turns off, so the grid does not jump after the drop. Undo restores both.
+  const commitOrder = (current: string[], next: string[]): boolean => {
+    if (next.every((id, i) => id === current[i])) return false;
+    const previousOrder = order;
+    const previousSeed = ui.shuffleSeed;
+    setOrder(next);
+    if (previousSeed !== 0) updateUi({ shuffleSeed: 0 });
+    showToast({
+      text: 'Pose moved',
+      onUndo: () => {
+        setOrder(previousOrder);
+        if (previousSeed !== 0) updateUi({ shuffleSeed: previousSeed });
+      },
+    });
+    return true;
+  };
+
+  const onDrop = (indexToKey: string[]) => {
+    const current = fullIds();
+    const next = slotFill(current, view.poses.map((pose) => pose.id), indexToKey);
+    if (next === null) {
+      console.warn('pose drop ignored: the grid changed during the drag');
+      return;
+    }
+    commitOrder(current, next);
+  };
+
+  const onStep = (id: string, dir: 'earlier' | 'later') => {
+    const current = fullIds();
+    const visible = view.poses.map((pose) => pose.id);
+    const next = stepVisible(current, visible, id, dir);
+    if (next === null || !commitOrder(current, next)) return;
+    const newPosition = visible.indexOf(id) + (dir === 'earlier' ? 0 : 2); // 1-based
+    AccessibilityInfo.announceForAccessibility(movedAnnouncement(newPosition, visible.length));
+  };
 
   return (
     <View testID="screen-poses" style={[styles.screen, { backgroundColor: t.bg, paddingTop: insets.top }]}>
@@ -75,7 +132,11 @@ export default function PosesScreen() {
       <ErrorBanner />
       <View style={styles.body}>
         {view.poses.length > 0 ? (
-          <PoseGrid poses={view.poses} images={pack.images} onOpen={(id) => router.push({ pathname: '/pose/[id]', params: { id } })} />
+          dragMode ? (
+            <SortablePoseGrid poses={view.poses} images={pack.images} generation={generation} onOpen={openPose} onStep={onStep} onDrop={onDrop} />
+          ) : (
+            <PoseGrid poses={view.poses} images={pack.images} onOpen={openPose} />
+          )
         ) : allUsed ? (
           <View testID="poses-empty" style={styles.empty}>
             <Text style={[styles.emptyTitle, { color: t.text }]}>No unused poses here</Text>

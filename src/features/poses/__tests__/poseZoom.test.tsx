@@ -6,6 +6,11 @@ import { TINY_POSE_IDS } from '../../../domain/__fixtures__/domainFixtures';
 import { makeStore, renderPosesApp } from '../__fixtures__/renderPoses';
 
 jest.mock('../../../pack', () => jest.requireActual('../__fixtures__/fixturePack'));
+// The pose order, drag switch and filter panel stores open the sqlite kv, which Jest cannot; a memory kv keeps their reads quiet.
+jest.mock('../../../storage/kv', () => {
+  const actual = jest.requireActual('../../../storage/kv');
+  return { ...actual, createSqliteKvStore: () => actual.createMemoryKvStore() };
+});
 
 const [A, B] = TINY_POSE_IDS;
 // The worklets mock hands scheduleOnRN calls to queueMicrotask, which the router test harness's fake timers hold back until advanced.

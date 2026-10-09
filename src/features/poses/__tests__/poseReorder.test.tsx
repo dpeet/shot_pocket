@@ -1,0 +1,222 @@
+// Poses grid drag-to-reorder (docs/todo/pose-grid-reorder.md) through the sortables stand-in (__fixtures__/sortablesMock, registered in jest.setup.js).
+// The gestures themselves are proven in the simulator; these tests cover what the screen does with a drop, a VoiceOver step and a tap.
+import { fireEvent, screen } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
+
+import { TINY_POSE_IDS } from '../../../domain/__fixtures__/domainFixtures';
+import { seededShuffle } from '../../../domain/poses';
+import { getDefaultPoseDragModeStore } from '../../../storage/poseDragMode';
+import { POSE_ORDER_KEY, getDefaultPoseOrderStore } from '../../../storage/poseOrderStore';
+import { makeStore, renderPosesApp } from '../__fixtures__/renderPoses';
+import { TAP_MAX_HOLD_MS } from '../SortablePoseGrid';
+
+jest.mock('../../../pack', () => jest.requireActual('../__fixtures__/fixturePack'));
+// The default stores and the filter panel open the sqlite kv, which Jest cannot; swap it for one shared memory kv the tests can spy on.
+const mockKv = jest.requireActual('../../../storage/kv').createMemoryKvStore();
+jest.mock('../../../storage/kv', () => ({ ...jest.requireActual('../../../storage/kv'), createSqliteKvStore: () => mockKv }));
+
+const [A, B, C, D] = TINY_POSE_IDS; // A couple portraits · B details · C ceremony · D untagged
+
+const tileIds = () => screen.queryAllByTestId(/^pose-tile-/).map((el) => String(el.props.testID).replace('pose-tile-', ''));
+const label = (id: string): string => screen.getByTestId(`pose-tile-${id}`).props.accessibilityLabel;
+const drop = (indexToKey: string[]) => fireEvent(screen.getByTestId('sortable-pose-grid-inner'), 'activeItemDropped', { indexToKey });
+const accessibilityAction = (id: string, actionName: string) =>
+  fireEvent(screen.getByTestId(`pose-tile-${id}`), 'accessibilityAction', { nativeEvent: { actionName } });
+const storedOrder = () => getDefaultPoseOrderStore().get();
+
+beforeEach(() => {
+  // The default stores are module singletons that cache their first read, so reset them (and the kv they wrote) between tests.
+  getDefaultPoseOrderStore().set([]);
+  getDefaultPoseDragModeStore().set(false);
+  for (const key of mockKv.getAllKeys()) mockKv.removeItem(key);
+});
+afterEach(() => jest.restoreAllMocks());
+
+const dragOn = () => getDefaultPoseDragModeStore().set(true);
+
+describe('grid choice', () => {
+  it('switch off renders the FlatList grid', async () => {
+    await renderPosesApp(makeStore());
+    expect(screen.queryByTestId('pose-grid')).not.toBeNull();
+    expect(screen.queryByTestId('sortable-pose-grid')).toBeNull();
+  });
+
+  it('switch on renders the sortable grid with the same tile test ids', async () => {
+    dragOn();
+    await renderPosesApp(makeStore());
+    expect(screen.queryByTestId('sortable-pose-grid')).not.toBeNull();
+    expect(screen.queryByTestId('pose-grid')).toBeNull();
+    expect(tileIds()).toEqual([A, B, C, D]);
+  });
+
+  it('a stored order shows on the default grid too', async () => {
+    getDefaultPoseOrderStore().set([D, C]);
+    await renderPosesApp(makeStore());
+    expect(tileIds()).toEqual([D, C, A, B]);
+  });
+});
+
+describe('drop', () => {
+  beforeEach(dragOn);
+
+  it('reorders the tiles and the "Pose N" labels, and stores the order', async () => {
+    await renderPosesApp(makeStore());
+    await drop([B, A, C, D]);
+    expect(tileIds()).toEqual([B, A, C, D]);
+    expect(label(B)).toMatch(/^Pose 1, /);
+    expect(label(A)).toMatch(/^Pose 2, /);
+    expect(storedOrder()).toEqual([B, A, C, D]);
+    expect(screen.getByText('Pose moved')).toBeTruthy();
+  });
+
+  it('under a moment filter keeps the hidden poses in their slots', async () => {
+    const store = makeStore();
+    store.actions.setTagOverride(D, { moment: 'ceremony' }); // ceremony now holds C and D
+    await renderPosesApp(store);
+    await fireEvent.press(screen.getByTestId('chip-moment-ceremony'));
+    expect(tileIds()).toEqual([C, D]);
+    await drop([D, C]);
+    expect(storedOrder()).toEqual([A, B, D, C]);
+    await fireEvent.press(screen.getByTestId('chip-moment-all'));
+    expect(tileIds()).toEqual([A, B, D, C]);
+  });
+
+  it('while shuffled keeps the shown order, clears the seed, and Undo restores order and seed', async () => {
+    const store = makeStore();
+    store.updateUi({ shuffleSeed: 7 });
+    await renderPosesApp(store);
+    const shown = seededShuffle([...TINY_POSE_IDS], 7);
+    expect(tileIds()).toEqual(shown);
+    const dragged = [...shown].reverse();
+    await drop(dragged);
+    expect(store.getSnapshot().ui.shuffleSeed).toBe(0);
+    expect(tileIds()).toEqual(dragged);
+    expect(storedOrder()).toEqual(dragged);
+
+    await fireEvent.press(screen.getByTestId('toast-undo'));
+    expect(store.getSnapshot().ui.shuffleSeed).toBe(7);
+    expect(storedOrder()).toEqual([]);
+    expect(tileIds()).toEqual(shown);
+  });
+
+  it('Undo restores the previous order', async () => {
+    getDefaultPoseOrderStore().set([C]);
+    await renderPosesApp(makeStore());
+    expect(tileIds()).toEqual([C, A, B, D]);
+    await drop([A, C, B, D]);
+    expect(tileIds()).toEqual([A, C, B, D]);
+    await fireEvent.press(screen.getByTestId('toast-undo'));
+    expect(storedOrder()).toEqual([C]);
+    expect(tileIds()).toEqual([C, A, B, D]);
+  });
+
+  it('an unchanged indexToKey writes nothing and shows no toast', async () => {
+    await renderPosesApp(makeStore());
+    const setItem = jest.spyOn(mockKv, 'setItem');
+    await drop([A, B, C, D]);
+    expect(setItem.mock.calls.filter(([key]) => key === POSE_ORDER_KEY)).toEqual([]);
+    expect(screen.queryByText('Pose moved')).toBeNull();
+  });
+
+  it('an indexToKey that no longer matches the grid writes nothing, warns and does not throw', async () => {
+    await renderPosesApp(makeStore());
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const setItem = jest.spyOn(mockKv, 'setItem');
+    await expect(drop([B, A, C])).resolves.not.toThrow();
+    await expect(drop([B, A, C, 'zzzzzzzzzzzz'])).resolves.not.toThrow();
+    expect(warn).toHaveBeenCalledWith('pose drop ignored: the grid changed during the drag');
+    expect(setItem.mock.calls.filter(([key]) => key === POSE_ORDER_KEY)).toEqual([]);
+    expect(tileIds()).toEqual([A, B, C, D]);
+  });
+});
+
+describe('tap guard', () => {
+  beforeEach(dragOn);
+
+  it('a short tap opens the viewer', async () => {
+    await renderPosesApp(makeStore());
+    await fireEvent.press(screen.getByTestId(`pose-tile-${B}`));
+    expect(screen.getByTestId('screen-viewer')).toBeTruthy();
+  });
+
+  it('a touch held longer than the guard does not open the viewer, and the next short tap does', async () => {
+    await renderPosesApp(makeStore());
+    const now = jest.spyOn(Date, 'now');
+    now.mockReturnValue(1_000);
+    await fireEvent(screen.getByTestId(`pose-tile-${B}`), 'touchesDown');
+    now.mockReturnValue(1_000 + TAP_MAX_HOLD_MS + 1);
+    await fireEvent(screen.getByTestId(`pose-tile-${B}`), 'tap');
+    expect(screen.queryByTestId('screen-viewer')).toBeNull();
+
+    now.mockReturnValue(5_000);
+    await fireEvent(screen.getByTestId(`pose-tile-${B}`), 'touchesDown');
+    now.mockReturnValue(5_000 + TAP_MAX_HOLD_MS);
+    await fireEvent(screen.getByTestId(`pose-tile-${B}`), 'tap');
+    expect(screen.getByTestId('screen-viewer')).toBeTruthy();
+  });
+
+  it('VoiceOver tap and activate open the viewer', async () => {
+    await renderPosesApp(makeStore());
+    await accessibilityAction(C, 'activate');
+    expect(screen.getByTestId('screen-viewer')).toBeTruthy();
+  });
+});
+
+describe('VoiceOver move actions', () => {
+  beforeEach(() => {
+    dragOn();
+    // React Native's jest setup already makes announceForAccessibility a jest.fn, so spyOn returns that shared mock and its calls leak between tests.
+    jest.mocked(AccessibilityInfo.announceForAccessibility).mockClear();
+  });
+
+  it('exposes activate, Move earlier and Move later on each tile', async () => {
+    await renderPosesApp(makeStore());
+    expect(screen.getByTestId(`pose-tile-${A}`).props.accessibilityActions).toEqual([
+      { name: 'activate' },
+      { name: 'moveEarlier', label: 'Move earlier' },
+      { name: 'moveLater', label: 'Move later' },
+    ]);
+  });
+
+  it('Move later and Move earlier step one slot, announce the position and store the order', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+    await renderPosesApp(makeStore());
+    await accessibilityAction(A, 'moveLater');
+    expect(tileIds()).toEqual([B, A, C, D]);
+    expect(announce).toHaveBeenLastCalledWith('Moved to 2 of 4');
+    expect(storedOrder()).toEqual([B, A, C, D]);
+    await accessibilityAction(A, 'moveEarlier');
+    expect(tileIds()).toEqual([A, B, C, D]);
+    expect(announce).toHaveBeenLastCalledWith('Moved to 1 of 4');
+  });
+
+  it('at either end the move does nothing', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+    await renderPosesApp(makeStore());
+    await accessibilityAction(A, 'moveEarlier');
+    await accessibilityAction(D, 'moveLater');
+    expect(tileIds()).toEqual([A, B, C, D]);
+    expect(storedOrder()).toEqual([]);
+    expect(announce).not.toHaveBeenCalled();
+    expect(screen.queryByText('Pose moved')).toBeNull();
+  });
+});
+
+describe('viewer', () => {
+  it('opened after a reorder pages in the custom order', async () => {
+    dragOn();
+    await renderPosesApp(makeStore());
+    await drop([B, C, A, D]);
+    await fireEvent.press(screen.getByTestId(`pose-tile-${A}`));
+    expect(screen.getByTestId('viewer-position').props.children).toBe('3 / 4');
+    await fireEvent.press(screen.getByTestId('viewer-prev-zone'));
+    expect(screen.getByTestId('viewer-meta').props.children).toBe('Ceremony · unused');
+  });
+
+  it('the default grid also pages in a stored order', async () => {
+    getDefaultPoseOrderStore().set([D, C]);
+    await renderPosesApp(makeStore());
+    await fireEvent.press(screen.getByTestId(`pose-tile-${A}`));
+    expect(screen.getByTestId('viewer-position').props.children).toBe('3 / 4');
+  });
+});

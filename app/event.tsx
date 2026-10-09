@@ -22,6 +22,7 @@ import { SwitchRow } from '../src/features/event/SwitchRow';
 import { getEventSeed, pack } from '../src/pack';
 import { useAppearanceMode, type AppearanceMode } from '../src/storage/appearanceMode';
 import { useChecklistListMode, type ChecklistListMode } from '../src/storage/checklistListMode';
+import { usePoseDragMode } from '../src/storage/poseDragMode';
 import { useDocs, useUiState } from '../src/storage/useDocs';
 import { formatSyncLine, useSyncStatus } from '../src/sync/syncStatus';
 import { ErrorBanner } from '../src/ui/ErrorBanner';
@@ -90,6 +91,7 @@ export default function EventScreen(): ReactElement {
   const { deviceId, eventId, eventDoc, posesDoc, event, health, actions } = useDocs();
   const syncStatus = useSyncStatus();
   const [listMode, setListMode] = useChecklistListMode();
+  const [poseDrag, setPoseDrag] = usePoseDragMode();
   const [appearance, setAppearance] = useAppearanceMode();
   const [ui, updateUi] = useUiState();
   const previewBanner = useStorageBannerPreview();
@@ -301,6 +303,7 @@ export default function EventScreen(): ReactElement {
               <Row label="Checklist list" t={t}>
                 <SegmentedControl options={LIST_MODE_OPTIONS} value={listMode} onChange={setListMode} t={t} />
               </Row>
+              <SwitchRow label="Drag to reorder poses" testID="setting-pose-drag" value={poseDrag} onChange={setPoseDrag} t={t} />
               <SwitchRow label="Preview storage banner" testID="setting-preview-banner" value={previewBanner} onChange={setStorageBannerPreview} t={t} last />
             </Card>
           </Section>
