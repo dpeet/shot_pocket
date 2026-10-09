@@ -16,6 +16,7 @@ import {
   type Move,
 } from '../../src/features/checklist/checklistActions';
 import { ChecklistList, type ChecklistListHandle } from '../../src/features/checklist/ChecklistList';
+import { ListErrorBoundary } from '../../src/features/checklist/ListErrorBoundary';
 import { CustomChecklistList } from '../../src/features/checklist/CustomChecklistList';
 import type { ItemRowHandlers } from '../../src/features/checklist/ItemRow';
 import { ItemEditSheet, type ItemDraft } from '../../src/features/checklist/ItemEditSheet';
@@ -202,6 +203,21 @@ export default function ChecklistScreen(): ReactElement {
     </Pressable>
   );
 
+  const nativeList = focusedList === null ? null : (
+    <ChecklistList
+      key={focusedList.id}
+      ref={listRef}
+      list={focusedList}
+      hideDone={ui.hideDone}
+      screenReader={screenReader}
+      storedAnchorId={ui.checklistAnchorItemId}
+      reorderActive={REORDER_FALLBACK && reorderActive}
+      handlers={handlers}
+      onAnchorChange={saveAnchor}
+      onWaitingHeaderVisible={setWaitingHeaderVisible}
+    />
+  );
+
   return (
     <View testID="screen-checklist" style={[styles.screen, { backgroundColor: t.bg, paddingTop: insets.top }]}>
       <ScreenHeader title={title} subtitle={subtitle} right={addShot} titleTestID="checklist-title" subtitleTestID="checklist-subtitle" />
@@ -218,27 +234,18 @@ export default function ChecklistScreen(): ReactElement {
         <View style={styles.listArea}>
           <ListMetaHeader list={focusedList} reorderActive={reorderActive} onToggleReorder={() => setReorderActive((on) => !on)} />
           {listMode === 'custom' ? (
-            <CustomChecklistList
-              key={focusedList.id}
-              ref={listRef}
-              list={focusedList}
-              hideDone={ui.hideDone}
-              handlers={handlers}
-              onWaitingHeaderVisible={setWaitingHeaderVisible}
-            />
+            <ListErrorBoundary fallback={nativeList}>
+              <CustomChecklistList
+                key={focusedList.id}
+                ref={listRef}
+                list={focusedList}
+                hideDone={ui.hideDone}
+                handlers={handlers}
+                onWaitingHeaderVisible={setWaitingHeaderVisible}
+              />
+            </ListErrorBoundary>
           ) : (
-            <ChecklistList
-              key={focusedList.id}
-              ref={listRef}
-              list={focusedList}
-              hideDone={ui.hideDone}
-              screenReader={screenReader}
-              storedAnchorId={ui.checklistAnchorItemId}
-              reorderActive={REORDER_FALLBACK && reorderActive}
-              handlers={handlers}
-              onAnchorChange={saveAnchor}
-              onWaitingHeaderVisible={setWaitingHeaderVisible}
-            />
+            nativeList
           )}
         </View>
       )}
