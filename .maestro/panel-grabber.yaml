@@ -23,6 +23,17 @@ appId: com.devonpeet.shotpocket
 - swipe: {start: "201, 755", end: "201, 690", duration: 300}
 - assertVisible: {id: chip-moment-details}
 - assertVisible: {id: poses-count}
+# the same overlap on the Checklist panel: a tap about 15 pt above its top edge (over an overview card) toggles the panel and does not open the card under it
+# (opening a card would focus its list and show the list-meta band)
+- tapOn: "Checklist, tab.*"
+- extendedWaitUntil: {visible: {id: screen-checklist}, timeout: 10000}
+- assertVisible: {id: switcher-all}
+- tapOn: {id: filter-panel-grabber, point: "50%,10%"}
+- assertNotVisible: {id: switcher-all}
+- assertNotVisible: {id: list-meta}
+- tapOn: {id: filter-panel-grabber, point: "50%,10%"}
+- assertVisible: {id: switcher-all}
+- assertNotVisible: {id: list-meta}
 - runFlow:
     file: subflows/panel-grabber-theme.yaml
     env:
