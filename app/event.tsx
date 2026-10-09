@@ -397,7 +397,7 @@ const styles = StyleSheet.create({
   disc: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   discLetter: { fontSize: 11, fontWeight: '700' },
   segments: { flexDirection: 'row', borderRadius: radii.chip, padding: 2 },
-  segment: { minHeight: 40, minWidth: 80, paddingHorizontal: 14, borderRadius: radii.chip - 2, alignItems: 'center', justifyContent: 'center' },
+  segment: { minHeight: MIN_TARGET, minWidth: 80, paddingHorizontal: 14, borderRadius: radii.chip - 2, alignItems: 'center', justifyContent: 'center' },
   segmentThree: { minWidth: 0, paddingHorizontal: 10 },
   segmentText: { fontSize: 15, fontWeight: '600' },
   caption: { marginHorizontal: 4, fontSize: 13, lineHeight: 18 },
