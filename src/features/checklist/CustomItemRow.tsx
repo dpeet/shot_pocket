@@ -11,6 +11,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import type { ItemView } from '../../domain/eventDoc';
 import { lightHaptic } from '../../ui/haptics';
 import { ROW_MIN_HEIGHT, useTheme, type Tokens } from '../../ui/theme';
+import { WhoDisc } from '../../ui/WhoDisc';
 import {
   LEADING_DRAWER_WIDTH,
   TRAILING_DRAWER_WIDTH,
@@ -32,7 +33,6 @@ const SWIPE_START_OFFSET = 24;
 export const LONG_PRESS_MS = 400;
 
 const RING = 30;
-const WHO = 22;
 const SEPARATOR = 1;
 // Canvas: min-height 64 with the 1 px separator inside it, which is also the native list's row height.
 const CONTENT_MIN_HEIGHT = ROW_MIN_HEIGHT - SEPARATOR;
@@ -93,26 +93,6 @@ function StatusMark({ item, t }: { item: ItemView; t: Tokens }): ReactElement {
   return (
     <View style={[styles.mark, styles.ring, { borderColor: ring, backgroundColor: t.bg }]}>
       {item.status === 'later' ? <Glyph name="clock" color={t.later} size={15} /> : null}
-    </View>
-  );
-}
-
-/**
- * A10: this phone is a hollow ring with a muted letter; the other phone is a filled disc with a bright letter.
- * D23b: no disc at all while the checker is unnamed (the row's accessibility label already says which phone checked it).
- */
-function WhoDisc({ item, t }: { item: ItemView; t: Tokens }): ReactElement | null {
-  if (item.status === 'open' || item.statusInitial === null) return null;
-  if (item.statusBySelf) {
-    return (
-      <View style={[styles.who, styles.whoRing, { borderColor: t.ringIdle, backgroundColor: t.bg }]}>
-        <Text style={[styles.whoLetter, { color: t.textMuted }]}>{item.statusInitial}</Text>
-      </View>
-    );
-  }
-  return (
-    <View style={[styles.who, { backgroundColor: t.line }]}>
-      <Text style={[styles.whoLetter, { color: t.text }]}>{item.statusInitial}</Text>
     </View>
   );
 }
@@ -274,7 +254,8 @@ export function CustomItemRow(props: {
               </Text>
             ) : null}
           </View>
-          <WhoDisc item={item} t={t} />
+          {/* D23b: no disc while the checker is unnamed (the row's accessibility label already says which phone checked it). */}
+          {item.status === 'open' || item.statusInitial === null ? null : <WhoDisc letter={item.statusInitial} self={item.statusBySelf} />}
         </Pressable>
       </ReanimatedSwipeable>
     </View>
@@ -293,9 +274,6 @@ const styles = StyleSheet.create({
   content: { minHeight: CONTENT_MIN_HEIGHT, paddingTop: 10, paddingBottom: 10, paddingLeft: 20, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 14 },
   mark: { width: RING, height: RING, borderRadius: RING / 2, alignItems: 'center', justifyContent: 'center' },
   ring: { borderWidth: 2 },
-  who: { width: WHO, height: WHO, borderRadius: WHO / 2, alignItems: 'center', justifyContent: 'center' },
-  whoRing: { borderWidth: 1 },
-  whoLetter: { fontSize: 11, fontWeight: '700' },
   labelColumn: { flex: 1, gap: 2 },
   label: { fontSize: 17, fontWeight: '600' },
   idPrefix: { fontWeight: '500' },

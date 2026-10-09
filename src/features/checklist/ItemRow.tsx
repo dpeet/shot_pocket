@@ -26,6 +26,7 @@ import {
 import type { ReactElement } from 'react';
 import type { ItemView } from '../../domain/eventDoc';
 import { ROW_MIN_HEIGHT, useTheme, type Tokens } from '../../ui/theme';
+import { WHO_DISC_SIZE, whoDiscLook } from '../../ui/WhoDisc';
 import { displayId, rowAccessibilityLabel, rowActions, type RowAction } from './checklistActions';
 
 const ROW_INSET_V = 10;
@@ -40,7 +41,7 @@ export type ItemRowHandlers = {
 };
 
 const RING = 30;
-const WHO = 22;
+const WHO = WHO_DISC_SIZE;
 
 /** A ring is a coloured disc with a row-coloured disc on top, because that needs only foregroundStyle and frame. */
 function Ring(props: { size: number; width: number; color: string; fill: string }): ReactElement {
@@ -83,18 +84,19 @@ function WhoDisc({ item, t }: { item: ItemView; t: Tokens }): ReactElement | nul
   const letter = item.statusInitial;
   const textModifiers = [font({ textStyle: 'caption2', weight: 'bold' })];
   const frameModifiers = [frame({ width: WHO, height: WHO })];
-  if (item.statusBySelf) {
+  const look = whoDiscLook(t, item.statusBySelf);
+  if (look.ring) {
     return (
       <ZStack modifiers={frameModifiers}>
-        <Ring size={WHO} width={1} color={t.ringIdle} fill={t.bg} />
-        <Text modifiers={[...textModifiers, foregroundStyle(t.textMuted)]}>{letter}</Text>
+        <Ring size={WHO} width={1} color={look.borderColor ?? t.ringIdle} fill={look.backgroundColor} />
+        <Text modifiers={[...textModifiers, foregroundStyle(look.letterColor)]}>{letter}</Text>
       </ZStack>
     );
   }
   return (
     <ZStack modifiers={frameModifiers}>
-      <Circle modifiers={[foregroundStyle(t.line), frame({ width: WHO, height: WHO })]} />
-      <Text modifiers={[...textModifiers, foregroundStyle(t.text)]}>{letter}</Text>
+      <Circle modifiers={[foregroundStyle(look.backgroundColor), frame({ width: WHO, height: WHO })]} />
+      <Text modifiers={[...textModifiers, foregroundStyle(look.letterColor)]}>{letter}</Text>
     </ZStack>
   );
 }
@@ -128,10 +130,10 @@ export function ItemRow(props: {
           <Button key={action} label="Delete" systemImage="trash" role="destructive" onPress={() => handlers.onDelete(item)} modifiers={[tint(t.danger)]} />
         );
       case 'moveUp':
-        return <Button key={action} label="Move up" systemImage="arrow.up" onPress={() => handlers.onMoveStep(item, 'up')} modifiers={[tint(t.raised)]} />;
+        return <Button key={action} label="Move up" systemImage="arrow.up" onPress={() => handlers.onMoveStep(item, 'up')} modifiers={[tint(t.fill)]} />;
       case 'moveDown':
         return (
-          <Button key={action} label="Move down" systemImage="arrow.down" onPress={() => handlers.onMoveStep(item, 'down')} modifiers={[tint(t.raised)]} />
+          <Button key={action} label="Move down" systemImage="arrow.down" onPress={() => handlers.onMoveStep(item, 'down')} modifiers={[tint(t.fill)]} />
         );
     }
   };
