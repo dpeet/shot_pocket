@@ -10,6 +10,7 @@ import { useAnimatedReaction, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { ItemView } from '../../domain/eventDoc';
 import { lightHaptic } from '../../ui/haptics';
+import { Press } from '../../ui/Press';
 import { ROW_MIN_HEIGHT, useTheme, type Tokens } from '../../ui/theme';
 import { WhoDisc } from '../../ui/WhoDisc';
 import {
@@ -80,6 +81,10 @@ function Drawer(props: {
 function Glyph(props: { name: string; color: string; size: number }): ReactElement {
   return <SymbolView name={props.name as never} tintColor={props.color} size={props.size} />;
 }
+
+/** Waits this long before showing the pressed colour, because a scroll or swipe that starts on a row would otherwise flash it (RN's Pressable `unstable_pressDelay`). */
+export const ROW_PRESS_DELAY_MS = 90;
+export const rowBackground = (t: Tokens, pressed: boolean): string => (pressed ? t.fill : t.bg);
 
 function StatusMark({ item, t }: { item: ItemView; t: Tokens }): ReactElement {
   if (item.status === 'done') {
@@ -195,7 +200,8 @@ export function CustomItemRow(props: {
           <Drawer translation={translation} side="leading" rowWidth={width} style={[styles.leadingDrawer, { backgroundColor: t.later }]}>
             <LeadingTranslation translation={translation} onTranslation={setLeading} />
             <View pointerEvents="none" style={[styles.fillExtension, { backgroundColor: t.later }]} />
-            <Pressable
+            <Press
+              feedback="dim"
               testID={`drawer-${leadingKind}-${item.id}`}
               accessibilityRole="button"
               accessibilityLabel={section === 'waiting' ? 'Restore' : 'Later'}
@@ -203,29 +209,33 @@ export function CustomItemRow(props: {
               style={styles.leadingButton}>
               <Glyph name={section === 'waiting' ? 'arrow.uturn.backward' : 'clock'} color={t.laterInk} size={18} />
               <Text style={[styles.leadingLabel, { color: t.laterInk }]}>{section === 'waiting' ? 'Restore' : 'Later'}</Text>
-            </Pressable>
+            </Press>
           </Drawer>
         )}
         renderRightActions={(_progress, translation) => (
           <Drawer translation={translation} side="trailing" rowWidth={width} style={styles.trailingDrawer}>
-            <Pressable
+            <Press
+              feedback="dim"
+              rest={t.editFill}
               testID={`drawer-edit-${item.id}`}
               accessibilityRole="button"
               accessibilityLabel="Edit"
               onPress={closeAfter(() => handlers.onEdit(item))}
-              style={[styles.trailingColumn, { backgroundColor: t.editFill }]}>
+              style={styles.trailingColumn}>
               <Glyph name="pencil" color={t.editInk} size={20} />
               <Text style={[styles.trailingLabel, { color: t.editInk }]}>Edit</Text>
-            </Pressable>
-            <Pressable
+            </Press>
+            <Press
+              feedback="dim"
+              rest={t.danger}
               testID={`drawer-delete-${item.id}`}
               accessibilityRole="button"
               accessibilityLabel="Delete"
               onPress={closeAfter(() => handlers.onDelete(item))}
-              style={[styles.trailingColumn, { backgroundColor: t.danger }]}>
+              style={styles.trailingColumn}>
               <Glyph name="trash" color={t.dangerInk} size={20} />
               <Text style={[styles.trailingLabel, { color: t.dangerInk }]}>Delete</Text>
-            </Pressable>
+            </Press>
           </Drawer>
         )}>
         <Pressable
@@ -241,8 +251,9 @@ export function CustomItemRow(props: {
             handlers.onTap(item);
           }}
           onLongPress={onLongPress ?? holdDoesNothing}
-          // Pressed rows lift to the surface tone; instant, because the row sits inside a swipeable that owns the motion.
-          style={({ pressed }) => [styles.content, { backgroundColor: pressed ? t.surface : t.bg }]}>
+          unstable_pressDelay={ROW_PRESS_DELAY_MS}
+          // Pressed rows lift to fill (the spec for surfaces); instant, because the row sits inside a swipeable that owns the motion.
+          style={({ pressed }) => [styles.content, { backgroundColor: rowBackground(t, pressed) }]}>
           <StatusMark item={item} t={t} />
           <View style={styles.labelColumn}>
             <Text style={[styles.label, { color: done ? t.textMuted : t.text }, done && styles.struck]} numberOfLines={2}>

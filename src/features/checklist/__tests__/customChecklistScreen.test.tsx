@@ -4,6 +4,8 @@ import { act, fireEvent, screen, userEvent, waitFor, within } from '@testing-lib
 import { renderRouter } from 'expo-router/testing-library';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 import ChecklistScreen from '../../../../app/(tabs)/checklist';
+import { darkTokens } from '../../../ui/theme';
+import { ROW_PRESS_DELAY_MS, rowBackground } from '../CustomItemRow';
 import { getEventSeed } from '../../../pack';
 import { getDefaultChecklistListModeStore } from '../../../storage/checklistListMode';
 import { createDocsStore, type DocsStore } from '../../../storage/docsStore';
@@ -70,6 +72,24 @@ afterEach(() => {
 });
 
 describe('custom list rows', () => {
+  it('a pressed row lifts to fill (the spec for surfaces), not surface', () => {
+    expect(rowBackground(darkTokens, true)).toBe(darkTokens.fill);
+    expect(rowBackground(darkTokens, false)).toBe(darkTokens.bg);
+  });
+
+  // The prop itself is wired on the row's Pressable (not visible on the host element), so this pins the value.
+  it('delays the pressed state by 80-100 ms so a scroll or swipe starting on a row does not flash it', () => {
+    expect(ROW_PRESS_DELAY_MS).toBeGreaterThanOrEqual(80);
+    expect(ROW_PRESS_DELAY_MS).toBeLessThanOrEqual(100);
+  });
+
+  it('the swipe drawer buttons give pressed feedback (an animated opacity from Press)', async () => {
+    await mount((s) => focus(s, 'A'));
+    for (const id of ['drawer-later-A2', 'drawer-edit-A2', 'drawer-delete-A2']) {
+      expect(StyleSheet.flatten(screen.getByTestId(id, { includeHiddenElements: true }).props.style).opacity).toBeDefined();
+    }
+  });
+
   it('renders the focused list as rows with the canvas ids and a combined VoiceOver label', async () => {
     await mount((s) => focus(s, 'A'));
     expect(screen.getByTestId('custom-list')).toBeTruthy();
