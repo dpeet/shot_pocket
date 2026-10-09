@@ -39,7 +39,7 @@ appId: com.devonpeet.shotpocket
 - assertVisible: {id: event-last-synced}
 - scrollUntilVisible: {element: {id: event-app-build}}   # On this phone sits below the Display section, so scroll to it
 - assertVisible: {id: event-saving, text: "OK"}
-- assertVisible: {id: event-app-build, text: "0.0.3"}
+- assertVisible: {id: event-app-build, text: "1.0.0"}
 - assertVisible: {id: event-pack, text: "33 poses · .* tagged"}
 - assertVisible: {id: event-pack-built}
 - scrollUntilVisible: {element: {id: checklist-list-native}}
