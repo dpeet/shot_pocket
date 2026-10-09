@@ -1,9 +1,8 @@
 // Checklist tab: overview cards (A11), the focused list (G1–G5), switcher, Waiting pill, Undo toast, add/edit sheets.
 // Every change goes through useDocs().actions, so each one is a CRDT write with an Undo.
 import { useFocusEffect } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Undo } from '../../src/domain/crdt';
 import type { ItemPatch } from '../../src/domain/eventDoc';
@@ -32,7 +31,8 @@ import { FilterPanel } from '../../src/ui/FilterPanel';
 import { useFilterPanelCollapsed } from '../../src/ui/FilterPanelStore';
 import { lightHaptic } from '../../src/ui/haptics';
 import { ScreenHeader } from '../../src/ui/ScreenHeader';
-import { MIN_TARGET, radii, space, useTheme } from '../../src/ui/theme';
+import { PillButton } from '../../src/ui/PillButton';
+import { MIN_TARGET, space, useTheme } from '../../src/ui/theme';
 import { stackOffsets } from '../../src/ui/toastLayout';
 import { UndoToast, useUndoToast } from '../../src/ui/UndoToast';
 
@@ -192,15 +192,14 @@ export default function ChecklistScreen(): ReactElement {
   const onPanelLayout = (e: LayoutChangeEvent): void => setPanelHeight(Math.round(e.nativeEvent.layout.height));
 
   const addShot = (
-    <Pressable
+    <PillButton
       testID="btn-add-shot"
-      accessibilityRole="button"
+      label="Add shot"
+      variant="primary"
+      icon="plus"
       accessibilityLabel="Add shot"
       onPress={() => setItemSheet({ open: true, itemId: null })}
-      style={[styles.addShot, { backgroundColor: t.accent }]}>
-      <SymbolView name="plus" tintColor={t.accentInk} size={18} />
-      <Text style={[styles.addShotText, { color: t.accentInk }]}>Add shot</Text>
-    </Pressable>
+    />
   );
 
   const nativeList = focusedList === null ? null : (
@@ -302,14 +301,4 @@ const styles = StyleSheet.create({
   panelBody: { paddingHorizontal: space.m },
   hintRow: { minHeight: MIN_TARGET, justifyContent: 'center', paddingLeft: space.xs },
   hint: { fontSize: 15 },
-  addShot: {
-    minHeight: MIN_TARGET,
-    paddingLeft: 10,
-    paddingRight: 14,
-    borderRadius: radii.chip,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  addShotText: { fontSize: 15, fontWeight: '700' },
 });

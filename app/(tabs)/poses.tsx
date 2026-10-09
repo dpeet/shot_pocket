@@ -1,7 +1,7 @@
 // Poses tab: count line, thumbnail grid, bottom filter bar (Main.dc.html). Filter, Hide used (set on the Event screen) and shuffle seed live in per-device UI state; the filter panel's collapsed state has its own kv key.
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { UNTAGGED, projectPoses } from '../../src/domain/poses';
 import { FilterBar } from '../../src/features/poses/FilterBar';
@@ -14,8 +14,9 @@ import { ErrorBanner } from '../../src/ui/ErrorBanner';
 import { FLOATING_GAP, FilterPanel } from '../../src/ui/FilterPanel';
 import { useFilterPanelCollapsed } from '../../src/ui/FilterPanelStore';
 import { takePendingToast } from '../../src/ui/pendingToast';
+import { PillButton } from '../../src/ui/PillButton';
 import { ScreenHeader } from '../../src/ui/ScreenHeader';
-import { radii, type as typeScale, useTheme } from '../../src/ui/theme';
+import { type as typeScale, useTheme } from '../../src/ui/theme';
 import { PILL_GAP } from '../../src/ui/toastLayout';
 import { UndoToast, useUndoToast } from '../../src/ui/UndoToast';
 
@@ -80,13 +81,7 @@ export default function PosesScreen() {
           <View testID="poses-empty" style={styles.empty}>
             <Text style={[styles.emptyTitle, { color: t.text }]}>No unused poses here</Text>
             <Text style={[styles.emptyBody, { color: t.textMuted }]}>Every pose for this filter is marked used.</Text>
-            <Pressable
-              testID="btn-show-used"
-              accessibilityRole="button"
-              onPress={() => updateUi({ hideUsed: false })}
-              style={[styles.emptyButton, { backgroundColor: t.surface, borderColor: t.line }]}>
-              <Text style={[styles.emptyButtonLabel, { color: t.text }]}>Show used</Text>
-            </Pressable>
+            <PillButton testID="btn-show-used" label="Show used" variant="secondary" onPress={() => updateUi({ hideUsed: false })} />
           </View>
         ) : (
           <View testID="poses-empty-filter" style={styles.empty}>
@@ -126,6 +121,4 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', gap: 16, paddingTop: 96, paddingHorizontal: 24 },
   emptyTitle: { fontSize: 20, lineHeight: 26, fontWeight: '600', textAlign: 'center' },
   emptyBody: { fontSize: typeScale.body.fontSize, lineHeight: 20, textAlign: 'center' },
-  emptyButton: { minHeight: 48, paddingHorizontal: 20, borderWidth: 1, borderRadius: radii.chip + 2, justifyContent: 'center' },
-  emptyButtonLabel: { fontSize: 17, fontWeight: '600' },
 });
