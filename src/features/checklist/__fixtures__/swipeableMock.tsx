@@ -12,6 +12,8 @@
 // - like the real library (ReanimatedSwipeable.tsx), `swipeableOpenStartDrag` reaches the row only while it is closed and
 //   `swipeableCloseStartDrag` only while it is open (open = last `swipeableOpen` without a later `swipeableClose`); firing one
 //   on the wrong state throws, so a test cannot rely on an event the device never delivers;
+// - `swipeableCallbacks('row-A2')` returns the event callbacks the row passed on its latest render, so a test can assert their identity is
+//   stable (a changed identity makes the real library rebuild its pan gesture, which kills a swipe in progress);
 // - call `resetSwipeableMock()` between tests.
 import { Children, isValidElement, useImperativeHandle, type ReactElement, type ReactNode, type Ref } from 'react';
 import { View } from 'react-native';
@@ -24,6 +26,7 @@ export enum SwipeDirection {
 type Methods = { close: jest.Mock; openLeft: jest.Mock; openRight: jest.Mock; reset: jest.Mock };
 const methodsByRow = new Map<string, Methods>();
 const openRows = new Set<string>();
+const callbacksByRow = new Map<string, Record<string, unknown>>();
 
 /** The drawers' translation shared value is a stable object, because the row hands it up through an effect. */
 export const leadingTranslation = { value: 0, get: () => leadingTranslation.value, set: (next: number) => void (leadingTranslation.value = next) };
@@ -36,9 +39,16 @@ export function swipeMethods(rowTestID: string): Methods {
   return methods;
 }
 
+export function swipeableCallbacks(rowTestID: string): Record<string, unknown> {
+  const callbacks = callbacksByRow.get(rowTestID);
+  if (callbacks === undefined) throw new Error(`no swipeable rendered for ${rowTestID}`);
+  return callbacks;
+}
+
 export function resetSwipeableMock(): void {
   methodsByRow.clear();
   openRows.clear();
+  callbacksByRow.clear();
   leadingTranslation.value = 0;
 }
 
@@ -61,6 +71,7 @@ export default function ReanimatedSwipeable(props: MockProps): ReactElement {
   }
   const methods = methodsByRow.get(rowTestID) as Methods;
   useImperativeHandle(ref, () => methods, [methods]);
+  callbacksByRow.set(rowTestID, Object.fromEntries(EVENT_PROPS.map((name) => [name, props[name]])));
   const events = Object.fromEntries(
     EVENT_PROPS.map((name) => [
       name,

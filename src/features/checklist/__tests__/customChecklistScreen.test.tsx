@@ -10,7 +10,7 @@ import { createDocsStore, type DocsStore } from '../../../storage/docsStore';
 import { createMemoryKvStore } from '../../../storage/kv';
 import { DocsProvider } from '../../../storage/useDocs';
 import { dragSpy, listScrollToOffset, resetReorderableMock } from '../__fixtures__/reorderableMock';
-import { leadingTranslation, resetSwipeableMock, swipeMethods } from '../__fixtures__/swipeableMock';
+import { leadingTranslation, resetSwipeableMock, swipeMethods, swipeableCallbacks } from '../__fixtures__/swipeableMock';
 
 jest.mock('react-native-reorderable-list', () => jest.requireActual('../__fixtures__/reorderableMock'));
 jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => jest.requireActual('../__fixtures__/swipeableMock'));
@@ -175,6 +175,20 @@ describe('full swipe', () => {
     await fireEvent(screen.getByTestId('swipe-row-A2'), 'swipeableWillOpen', 'left');
     expect(store.getSnapshot().event.itemsById.A2.status).toBe('open');
     expect(store.getSnapshot().eventDoc.registers['item/A2/deleted'].v).toBe(false);
+  });
+});
+
+describe('swipeable callback identity', () => {
+  it('every callback handed to a row keeps its identity across re-renders, because a changed one rebuilds the pan and kills a swipe in progress', async () => {
+    const store = await mount((s) => focus(s, 'A'));
+    const before = { ...swipeableCallbacks('row-A2') };
+    expect(Object.values(before).every((callback) => typeof callback === 'function')).toBe(true);
+    await act(async () => {
+      store.updateUi({ hideUsed: true }); // a store write that re-renders the screen and its rows
+      store.actions.setStatus('A3', 'done'); // and an item write
+    });
+    const after = swipeableCallbacks('row-A2');
+    for (const [name, callback] of Object.entries(before)) expect(after[name]).toBe(callback);
   });
 });
 
