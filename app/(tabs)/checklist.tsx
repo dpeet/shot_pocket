@@ -298,7 +298,7 @@ export default function ChecklistScreen(): ReactElement {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   listArea: { flex: 1 },
-  panelBody: { paddingHorizontal: space.m },
+  panelBody: { paddingHorizontal: space.l },
   hintRow: { minHeight: MIN_TARGET, justifyContent: 'center', paddingLeft: space.xs },
   hint: { fontSize: 15 },
 });

@@ -52,5 +52,5 @@ const styles = StyleSheet.create({
   grabberRow: { alignItems: 'center', paddingTop: 8 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 4, paddingHorizontal: 8, paddingBottom: 8 },
   title: { fontSize: 17, lineHeight: 22, fontWeight: '700' },
-  body: { gap: 20, paddingTop: 8, paddingHorizontal: 20, paddingBottom: 24 },
+  body: { gap: 20, paddingTop: 8, paddingHorizontal: 16, paddingBottom: 24 },
 });

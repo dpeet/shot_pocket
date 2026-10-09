@@ -58,7 +58,7 @@ export function OverviewCards(props: {
 }
 
 const styles = StyleSheet.create({
-  column: { paddingHorizontal: space.m, paddingBottom: space.m, gap: 10 },
+  column: { paddingHorizontal: space.l, paddingBottom: space.l, gap: 10 },
   card: { borderRadius: radii.card, paddingVertical: 14, paddingHorizontal: space.l, gap: space.s },
   headingRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space.m },
   heading: { flexShrink: 1, fontSize: 17, lineHeight: 22, fontWeight: '700' },

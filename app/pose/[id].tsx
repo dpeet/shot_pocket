@@ -231,7 +231,7 @@ export default function PoseViewerScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: VIEWER_BG },
-  header: { height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 },
+  header: { height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
   headerCenter: { alignItems: 'center', gap: 2 },
   position: { color: t.text, fontSize: 17, lineHeight: 22, fontWeight: '600', fontVariant: ['tabular-nums'] },
   meta: { color: t.textMuted, fontSize: typeScale.meta.fontSize, lineHeight: 16 },

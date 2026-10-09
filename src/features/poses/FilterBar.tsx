@@ -24,7 +24,7 @@ export function FilterBar(props: {
 
 function ChipRow(props: { kind: 'moment' | 'look'; chips: FilterChip[]; onPick(value: string | null): void; bold?: boolean }): ReactElement {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+    <ScrollView testID={`chips-${props.kind}`} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
       {props.chips.map((chip) => (
         <Chip
           key={chip.slug}
@@ -40,5 +40,5 @@ function ChipRow(props: { kind: 'moment' | 'look'; chips: FilterChip[]; onPick(v
 }
 
 const styles = StyleSheet.create({
-  chipRow: { gap: space.s, paddingHorizontal: space.m },
+  chipRow: { gap: space.s, paddingHorizontal: space.l },
 });
