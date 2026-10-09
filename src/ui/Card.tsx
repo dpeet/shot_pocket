@@ -45,8 +45,10 @@ export function CardSwitchRow(props: { label: string; testID: string; value: boo
         accessibilityLabel={props.label}
         value={props.value}
         onValueChange={props.onChange}
-        trackColor={{ true: t.accent, false: t.fill }}
-        ios_backgroundColor={t.fill}
+        // iOS paints the off track from `ios_backgroundColor` (RN's `trackColor.false` only tints the switch's border), so both take `line`, the step
+        // that reads against the card on light; `fill` (the first design-pass value) sat too close to the card.
+        trackColor={{ true: t.accent, false: t.line }}
+        ios_backgroundColor={t.line}
         // RN's iOS Switch defaults to alignSelf flex-start, which overrides the row's alignItems.
         style={styles.switch}
       />
