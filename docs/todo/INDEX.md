@@ -14,6 +14,7 @@ Not todos: the PRD (`wedding-shot-companion.md`) and the spec (`wedding-shot-com
 | `phone-experience-review` | define | high | low | low | Thursday night after the install: keep or spike each native-list and UX compromise (runbook Part 3) |
 | `device-install-and-rehearsal` | develop | high | low | med | Do first: P2 USB install on both phones, P10 rehearsal, Saturday clean-up (runbook) |
 | `custom-checklist-list` | develop | high | med | med | D5 = B: RN list (ReanimatedSwipeable + reorderable-list) behind a Custom/Native toggle; gesture spike first; 0.1.2 Thu night, 1.0.0 Fri by 13:00 |
+| `orchestrator-handoff-2026-10-09` | develop | high | med | med |  |
 
 ## P1 — Next
 
