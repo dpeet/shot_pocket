@@ -1,11 +1,13 @@
 // A18 + the Add shot sheet (A13): label, people and list. No status selector, because tap, Later and the VoiceOver
 // actions cover status. Presentational: the screen turns `onSave`'s draft into addItem / editItem and the toast.
-import { SymbolView } from 'expo-symbols';
 import { useState, type ReactElement } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import type { EventView, ItemView } from '../../domain/eventDoc';
-import { MIN_TARGET, radii, useTheme } from '../../ui/theme';
+import { SectionLabel } from '../../ui/SectionLabel';
+import { Segmented } from '../../ui/Segmented';
 import { SheetFrame } from '../../ui/SheetFrame';
+import { TextButton } from '../../ui/TextButton';
+import { radii, useTheme } from '../../ui/theme';
 import { displayId, switcherSegments } from './checklistActions';
 
 export type ItemDraft = { label: string; people: string | null; listId: string };
@@ -54,7 +56,7 @@ export function ItemEditSheet(props: {
       onCancel={props.onCancel}
       onSave={() => props.onSave({ label, people: people === '' ? null : people, listId: draft.listId })}>
       <View style={styles.field}>
-        <Text style={[styles.fieldLabel, { color: t.textMuted }]}>Shot</Text>
+        <SectionLabel>Shot</SectionLabel>
         <TextInput
           testID="item-label"
           value={draft.label}
@@ -67,7 +69,7 @@ export function ItemEditSheet(props: {
         />
       </View>
       <View style={styles.field}>
-        <Text style={[styles.fieldLabel, { color: t.textMuted }]}>People (optional)</Text>
+        <SectionLabel>People (optional)</SectionLabel>
         <TextInput
           testID="item-people"
           value={draft.people}
@@ -80,32 +82,29 @@ export function ItemEditSheet(props: {
       </View>
       <View style={styles.field}>
         <View style={styles.listHeading}>
-          <Text style={[styles.fieldLabel, { color: t.textMuted }]}>List</Text>
+          <SectionLabel>List</SectionLabel>
           <Text testID="item-list-title" style={[styles.listTitle, { color: t.text }]}>
             {listTitle}
           </Text>
         </View>
-        <View accessibilityLabel="List" style={[styles.group, { backgroundColor: t.bg }]}>
-          {segments.map((segment) => (
-            <Pressable
-              key={segment.key}
-              testID={`item-list-${segment.key}`}
-              accessibilityRole="button"
-              accessibilityState={{ selected: segment.selected }}
-              accessibilityLabel={`List ${segment.label}`}
-              onPress={() => setDraft((d) => ({ ...d, listId: segment.key }))}
-              style={[styles.segment, { backgroundColor: segment.selected ? t.accent : 'transparent' }]}>
-              <Text style={[styles.segmentText, { color: segment.selected ? t.accentInk : t.text }]}>{segment.label}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <Segmented
+          fill
+          accessibilityLabel="List"
+          options={segments.map((segment) => ({
+            value: segment.key,
+            label: segment.label,
+            testID: `item-list-${segment.key}`,
+            accessibilityLabel: `List ${segment.label}`,
+          }))}
+          value={draft.listId}
+          onChange={(listId) => setDraft((d) => ({ ...d, listId }))}
+        />
       </View>
       <Text style={[styles.hint, { color: t.textMuted }]}>Reorder by holding a row in the list and dragging it.</Text>
       {item === null ? null : (
-        <Pressable testID="item-delete" accessibilityRole="button" onPress={props.onDelete} style={styles.delete}>
-          <SymbolView name="trash" tintColor={t.danger} size={20} />
-          <Text style={[styles.deleteText, { color: t.danger }]}>Delete shot</Text>
-        </Pressable>
+        <View style={styles.delete}>
+          <TextButton testID="item-delete" label="Delete shot" tone="danger" icon="trash" onPress={props.onDelete} />
+        </View>
       )}
     </SheetFrame>
   );
@@ -113,14 +112,9 @@ export function ItemEditSheet(props: {
 
 const styles = StyleSheet.create({
   field: { gap: 8 },
-  fieldLabel: { fontSize: 13, lineHeight: 16, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.6 },
   input: { height: 52, borderRadius: radii.input, borderWidth: 1, paddingHorizontal: 14, fontSize: 17 },
   listHeading: { gap: 2 },
   listTitle: { fontSize: 17, lineHeight: 22, fontWeight: '600' },
-  group: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: radii.input },
-  segment: { flex: 1, minHeight: MIN_TARGET, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  segmentText: { fontSize: 17, fontWeight: '700' },
   hint: { fontSize: 13, lineHeight: 18 },
-  delete: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', paddingHorizontal: 4 },
-  deleteText: { fontSize: 17, fontWeight: '600' },
+  delete: { alignSelf: 'flex-start', marginLeft: -12 },
 });
