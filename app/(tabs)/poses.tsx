@@ -75,11 +75,15 @@ export default function PosesScreen() {
   // The grid remounts when the app comes back to the foreground, because a long background can leave the sortable grid's tiles overlapped (sortables #592) or a drag stuck.
   // Only background -> active counts: #592 is a long-background bug, and an inactive -> active pull (Control Center, a notification) remounted every tile for nothing.
   const [generation, setGeneration] = useState(0);
-  const previousAppState = useRef(AppState.currentState);
+  // iOS can deliver background -> inactive -> active on the way back, so remember that the app was in the background instead of comparing with the previous state.
+  const wasInBackground = useRef(false);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active' && previousAppState.current === 'background') setGeneration((value) => value + 1);
-      previousAppState.current = state;
+      if (state === 'background') wasInBackground.current = true;
+      else if (state === 'active' && wasInBackground.current) {
+        wasInBackground.current = false;
+        setGeneration((value) => value + 1);
+      }
     });
     return () => subscription.remove();
   }, []);
@@ -90,9 +94,12 @@ export default function PosesScreen() {
   const packIds = () => pack.manifest.images.map((image) => image.id);
   const fullIds = () => orderedIds(packIds(), order);
 
-  // Saves a new full order; false when it equals the current one. D1: a shuffled view is kept as shown and shuffle turns off, so the grid does not jump after the drop. Undo restores both.
-  const commitOrder = (current: string[], next: string[]): boolean => {
-    if (next.every((id, i) => id === current[i])) return false;
+  // Saves a new full order; false when the visible sequence did not change. "Unchanged" compares the VISIBLE ids with what the grid shows now, not the base order, because while shuffled the grid shows the shuffle: a move can land on the stored base, and a no-move drop can differ from it.
+  // D1: a changed view is always written (even when the base order comes out equal to the stored one) and a non-zero shuffle seed is cleared, so the grid does not jump after the drop. Undo restores both.
+  const commitOrder = (shown: string[], next: string[]): boolean => {
+    const shownSet = new Set(shown);
+    const nextShown = next.filter((id) => shownSet.has(id));
+    if (nextShown.every((id, i) => id === shown[i])) return false;
     const previousOrder = order;
     const previousSeed = ui.shuffleSeed;
     // A drag back to the pack order stores [] (the same state as never reordered), so Event's Reset sees "already the original".
@@ -110,20 +117,19 @@ export default function PosesScreen() {
   };
 
   const onDrop = (indexToKey: string[]) => {
-    const current = fullIds();
-    const next = slotFill(current, view.poses.map((pose) => pose.id), indexToKey);
+    const shown = view.poses.map((pose) => pose.id);
+    const next = slotFill(fullIds(), shown, indexToKey);
     if (next === null) {
       console.warn('pose drop ignored: the grid changed during the drag');
       return;
     }
-    commitOrder(current, next);
+    commitOrder(shown, next);
   };
 
   const onStep = (id: string, dir: 'earlier' | 'later') => {
-    const current = fullIds();
     const visible = view.poses.map((pose) => pose.id);
-    const next = stepVisible(current, visible, id, dir);
-    if (next === null || !commitOrder(current, next)) return;
+    const next = stepVisible(fullIds(), visible, id, dir);
+    if (next === null || !commitOrder(visible, next)) return;
     const newPosition = visible.indexOf(id) + (dir === 'earlier' ? 0 : 2); // 1-based
     AccessibilityInfo.announceForAccessibility(movedAnnouncement(newPosition, visible.length));
   };

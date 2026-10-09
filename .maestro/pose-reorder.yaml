@@ -48,6 +48,9 @@ onFlowComplete:
       - tapOn: {id: setting-pose-drag}
 - tapOn: "Back"
 - assertVisible: {id: sortable-pose-grid}
+# the first tile's label at the known start; the final Reset must bring it back
+- copyTextFrom: {id: "pose-tile-.*", index: 0}
+- evalScript: ${output.originalLabel = maestro.copiedText}
 # 2. first open: the viewer starts at position 1
 - tapOn: {id: "pose-tile-.*", index: 0}
 - assertVisible: {id: viewer-position, text: "1 / \\d+"}
@@ -96,4 +99,6 @@ onFlowComplete:
 - runFlow: subflows/reset-pose-order.yaml
 - assertVisible: "Pose order reset"
 - tapOn: "Back"
+# Reset restores the first tile
+- assertVisible: {id: "pose-tile-.*", index: 0, text: "${output.originalLabel}"}
 - takeScreenshot: pr-06-reset

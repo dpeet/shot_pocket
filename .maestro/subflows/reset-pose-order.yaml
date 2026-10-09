@@ -11,6 +11,11 @@ appId: com.devonpeet.shotpocket
       - tapOn: {id: btn-gear}
 - scrollUntilVisible: {element: {id: btn-reset-pose-order}}
 - tapOn: {id: btn-reset-pose-order}
+# the action sheet animates in and `when: visible` below is a one-shot check; optional because the sheet never appears when there is nothing to reset
+- extendedWaitUntil:
+    visible: "Reset pose order"
+    timeout: 2000
+    optional: true
 - runFlow:
     when:
       visible: "Reset pose order"

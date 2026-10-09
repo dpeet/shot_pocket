@@ -1,6 +1,6 @@
 // The Poses grid with long-press drag to reorder (docs/todo/pose-grid-reorder.md), shown instead of PoseGrid while the Event screen's "Drag to reorder poses" switch is on.
 // Settings and the reasons behind them are in the todo's Design section; the ones that are not obvious from the props are commented here.
-import { useCallback, useEffect, useRef, type ReactElement } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, type ReactElement } from 'react';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import Sortable, { type SortableGridRenderItem } from 'react-native-sortables';
@@ -19,6 +19,7 @@ import { tileAccessibilityActions, tileAccessibilityLabel } from './posesModel';
  * The second guard ignores a tap while a drag is active or settling (onDragStart until onActiveItemDropped).
  */
 export const TAP_MAX_HOLD_MS = 350;
+const OPEN_DEFER_MS = 100;
 const DRAG_ACTIVATION_DELAY_MS = 400;
 // The checklist's drift rule: a finger that moves more than 10 pt before the hold completes is a scroll, not a drag.
 const DRAG_ACTIVATION_FAIL_OFFSET = 10;
@@ -44,9 +45,18 @@ function SortableTile({ pose, index, source, tileWidth, onOpen, onStep, isDraggi
     touchDownAt.current = Date.now();
   }, []);
   const open = useCallback(() => onOpen(id), [onOpen, id]);
+  const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (openTimer.current !== null) clearTimeout(openTimer.current);
+  }, []);
   const tap = useCallback(() => {
     if (isDragging() || Date.now() - touchDownAt.current > TAP_MAX_HOLD_MS) return;
-    onOpen(id);
+    // onDragStart reaches JS one animation frame after the lift (setAnimatedTimeout + runOnJS), so after a JS stall touchesDown and tap can both arrive first. 100 ms lets the lift land, so a lifted tile never also opens; it costs a real tap 100 ms.
+    if (openTimer.current !== null) clearTimeout(openTimer.current);
+    openTimer.current = setTimeout(() => {
+      openTimer.current = null;
+      if (!isDragging()) onOpen(id);
+    }, OPEN_DEFER_MS);
   }, [onOpen, isDragging, id]);
   const accessibilityAction = useCallback(
     (event: { nativeEvent: { actionName: string } }) => {
@@ -87,8 +97,9 @@ export function SortablePoseGrid(props: {
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
 
   // The screen's handlers change identity every render; the tiles and the library get these stable wrappers instead.
+  // A layout effect, because a runOnJS drop arriving between a commit and its passive effects would otherwise read the previous render's handlers.
   const latest = useRef(props);
-  useEffect(() => {
+  useLayoutEffect(() => {
     latest.current = props;
   });
   const onOpen = useCallback((id: string) => latest.current.onOpen(id), []);
@@ -96,15 +107,29 @@ export function SortablePoseGrid(props: {
   // Set on the lift, cleared once the dropped tile has settled; tiles read it to ignore a tap in between. onDragEnd does not clear it, because a drop always follows it and the settle is the part that needs guarding.
   const dragging = useRef(false);
   const isDragging = useCallback(() => dragging.current, []);
+  // What the grid looked like at the lift and the order the finger released. The library reads indexToKey late (after the settle animation), by when a filter, Shuffle or a remount may have replaced the data, so the drop is applied only to the grid it started on.
+  const drag = useRef<{ generation: number; startIds: string[]; released: string[] | null } | null>(null);
   const onDragStart = useCallback(() => {
     dragging.current = true;
+    drag.current = { generation: latest.current.generation, startIds: latest.current.poses.map((pose) => pose.id), released: null };
     mediumHaptic();
   }, []);
-  const onActiveItemDropped = useCallback(({ indexToKey }: { indexToKey: string[] }) => {
-    dragging.current = false;
-    latest.current.onDrop(indexToKey);
+  const onDragEnd = useCallback(({ indexToKey }: { indexToKey: string[] }) => {
+    if (drag.current !== null) drag.current.released = indexToKey;
   }, []);
-  // A remount (return from background) drops the library's pending drop timeout, so the flag is cleared here too; a stuck flag would block every tap.
+  const onActiveItemDropped = useCallback(() => {
+    dragging.current = false;
+    const snapshot = drag.current;
+    drag.current = null;
+    const { generation, poses, onDrop } = latest.current;
+    const sameGrid = snapshot !== null && snapshot.generation === generation && snapshot.startIds.length === poses.length && snapshot.startIds.every((id, i) => id === poses[i]?.id);
+    if (snapshot === null || !sameGrid || snapshot.released === null) {
+      console.warn('pose drop ignored: the grid changed during the drag');
+      return;
+    }
+    onDrop(snapshot.released);
+  }, []);
+  // The library's drop timer is module-global and survives a remount, so a drop from a replaced grid is rejected by the generation check above; this reset covers a drag the OS cancelled that never reaches onActiveItemDropped, because a stuck flag would block every tap.
   useEffect(() => {
     dragging.current = false;
   }, [props.generation]);
@@ -138,6 +163,7 @@ export function SortablePoseGrid(props: {
         // hapticsEnabled stays false and mediumHaptic runs from onDragStart, because that matches the checklist's lift haptic (one haptic on lift, none on drop). onDragStart is called on the JS thread (the library wraps a plain function with runOnJS).
         hapticsEnabled={false}
         onDragStart={onDragStart}
+        onDragEnd={onDragEnd}
         // Filter, Shuffle, Undo and Hide-used changes jump like the FlatList instead of sliding; only a drag reorders with animation.
         itemsLayoutTransitionMode="reorder"
         // Commit on drop, not onDragEnd: changing `data` before the dropped tile settles can leave Fabric unable to reorder again.
