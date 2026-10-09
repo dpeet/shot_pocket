@@ -40,19 +40,20 @@ Apply Devon's picks from the 2026-10-09 design audit across the whole app: the w
 Every batch: tests first, gates `npm run lint`, `npm run typecheck`, `npm test` exit 0 (exit codes captured), only the Maestro flows covering what changed (AGENTS.md D11), screenshots dark and light brought back with one rsync, and the canvas updated to the shipped look at the end.
 
 ### Batch 1: Tokens
-- [ ] 1.1 `src/ui/theme.ts`: E1 levels (L0–L3, fill, line per the audit's table, both schemes), shadow tokens per level and scheme (multi-layer `boxShadow` strings; verify RN 0.86 renders them on iOS, fall back to `shadow*` props if not), DP2 dark `textMuted` #BDB8AE, R1 light `ringIdle` #8D8980; contrast tests for every new text/surface pair (WCAG and the APCA floors in the audit).
-- [ ] 1.2 T1: `ListMetaHeader.tsx:37` and `OverviewCards.tsx:16,32` use `t.accentText` for text (fills stay `t.accent`).
-- [ ] 1.3 Map existing token names (`bg`, `surface`, `raised`, `line`, `hairline`) onto the new levels without breaking consumers; record the mapping in theme.ts comments.
+- [x] 1.1 `src/ui/theme.ts`: E1 levels (L0–L3, fill, line per the audit's table, both schemes), shadow tokens per level and scheme (multi-layer `boxShadow` strings; verify RN 0.86 renders them on iOS, fall back to `shadow*` props if not), DP2 dark `textMuted` #BDB8AE, R1 light `ringIdle` #8D8980; contrast tests for every new text/surface pair (WCAG and the APCA floors in the audit). New token names `chrome` (L2), `floating` (L3), `fill`, `circle`, `shadowSurface/Chrome/Floating/Fab`. Deviation: the audit gives no hairline, so dark `#2B2926` and light `#DDDBD6` are warm siblings of the old values. APCA is computed in the test (APCA-W3 0.98G), matching the audit's numbers.
+- [x] 1.2 T1: `ListMetaHeader.tsx:37` and `OverviewCards.tsx:16,32` use `t.accentText` for text (fills stay `t.accent`).
+- [x] 1.3 Map existing token names (`bg`, `surface`, `raised`, `line`, `hairline`) onto the new levels without breaking consumers; record the mapping in theme.ts comments.
 
 ### Batch 2: Shared components (DP8 + DP10)
-- [ ] 2.1 `src/ui/`: `Segmented` (S1; tall variant with a count line for the list switcher), `Chip`, `PillButton` (primary/secondary), `IconCircleButton` (E1 gear treatment), `TextButton` (accent/danger), `Card` + `CardRow` (value/switch/button/segmented), `SectionLabel`, `Floating` (F1 shadows, shared `usePresence`), `WhoDisc` tokens; each with a pressed state (surfaces → `fill` 100 ms; gold → opacity 0.85; opacity only under Reduce Motion) and tests.
-- [ ] 2.2 Migrate every consumer listed in the audit's "Minimal component set" table; delete the replaced local styles; keep testIDs so tests and Maestro still match.
-- [ ] 2.3 Pressed states on the remaining Pressables (overview cards, reset rows, toast Undo, pill, sheet buttons). Pose tiles get theirs in batch 5.
+Built (2026-10-09): `Press` (every pressable; 100 ms ease-out, surface to `fill`/`line`, gold 0.85, text buttons 0.6, opacity-only under Reduce Motion), `Segmented` (+ tall), `Chip`, `PillButton`, `IconCircleButton`, `TextButton`, `Card`/`CardRow`/`CardSwitchRow`/`CardButtonRow`, `SectionLabel`, `Floating` (toast; pressable floating objects get the same stacks through `Press`'s `elevation`), `WhoDisc` (+ `whoDiscLook` for the SwiftUI twin). Deviations: the Waiting pill sits on `surface`, not L3, because its blue text is Lc 58 on L3 (the audit's own caveat); `Segmented` segments press instantly (the 32 pt pill is a child of the 44 pt target); custom checklist rows press instantly. Left for Batch 4/5 owners: `FilterPanel` should use `t.chrome` plus `t.shadowChrome` (L2), and `PoseGrid` still reads `raised`. Not migrated: the Reorder button in `ListMetaHeader` (behind the off `REORDER_FALLBACK` flag), the viewer edge zones, the tab bar button (batch 6 replaces it).
+- [x] 2.1 `src/ui/`: `Segmented` (S1; tall variant with a count line for the list switcher), `Chip`, `PillButton` (primary/secondary), `IconCircleButton` (E1 gear treatment), `TextButton` (accent/danger), `Card` + `CardRow` (value/switch/button/segmented), `SectionLabel`, `Floating` (F1 shadows, shared `usePresence`), `WhoDisc` tokens; each with a pressed state (surfaces → `fill` 100 ms; gold → opacity 0.85; opacity only under Reduce Motion) and tests.
+- [x] 2.2 Migrate every consumer listed in the audit's "Minimal component set" table; delete the replaced local styles; keep testIDs so tests and Maestro still match.
+- [x] 2.3 Pressed states on the remaining Pressables (overview cards, reset rows, toast Undo, pill, sheet buttons). Pose tiles get theirs in batch 5.
 
 ### Batch 3: Polish
-- [ ] 3.1 DP11: 16 pt gutters for surfaces, 20 pt only for list-row content and header text.
+- [x] 3.1 DP11: 16 pt gutters for surfaces, 20 pt only for list-row content and header text.
 - [ ] 3.2 DP13: screenshot the header as-is and with the controls nudged to the title's ink centre (down ~2.3 pt) and to its cap height, for Devon to pick; apply his pick.
-- [ ] 3.3 D18: unmarking from the viewer stays in the viewer (marking used still returns to the grid with Undo); update the viewer tests and `c3-p7-poses` if it asserts this.
+- [x] 3.3 D18: unmarking from the viewer stays in the viewer (marking used still returns to the grid with Undo); update the viewer tests and `c3-p7-poses` if it asserts this.
 
 ### Batch 4: Panel
 - [ ] 4.1 G1: 24 pt visible grabber row; a transparent 44×160 pt Pressable absolutely positioned at `top: -20`, overlapping the list; spike in the simulator that it receives taps and drags (the earlier `hitSlop` approach did not); one grabber spec shared with `SheetFrame` (36×5, `textMuted` at 40%). Update `DEFAULT_PANEL_HEIGHT`.
