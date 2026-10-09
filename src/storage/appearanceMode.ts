@@ -5,6 +5,11 @@ import { createSqliteKvStore, type KvStore } from './kv';
 
 export type AppearanceMode = 'system' | 'light' | 'dark';
 
+/** What to hand `Appearance.setColorScheme`: 'unspecified' gives control back to the OS, so System follows it again. */
+export function nativeColorScheme(mode: AppearanceMode): 'light' | 'dark' | 'unspecified' {
+  return mode === 'system' ? 'unspecified' : mode;
+}
+
 export const APPEARANCE_KEY = 'app:appearance';
 
 export type AppearanceStore = DeviceChoiceStore<AppearanceMode>;

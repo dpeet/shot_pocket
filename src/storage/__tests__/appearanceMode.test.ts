@@ -1,4 +1,4 @@
-import { APPEARANCE_KEY, createAppearanceStore } from '../appearanceMode';
+import { APPEARANCE_KEY, createAppearanceStore, nativeColorScheme } from '../appearanceMode';
 import { createMemoryKvStore } from '../kv';
 
 describe('appearance store', () => {
@@ -54,5 +54,13 @@ describe('appearance store', () => {
     store.subscribe(listener)();
     store.set('dark');
     expect(listener).not.toHaveBeenCalled();
+  });
+});
+
+describe('nativeColorScheme', () => {
+  it('hands System back to the OS as unspecified and passes light and dark through', () => {
+    expect(nativeColorScheme('system')).toBe('unspecified');
+    expect(nativeColorScheme('light')).toBe('light');
+    expect(nativeColorScheme('dark')).toBe('dark');
   });
 });
