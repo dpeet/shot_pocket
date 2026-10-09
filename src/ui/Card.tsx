@@ -69,7 +69,7 @@ export function CardButtonRow(props: { label: string; testID: string; tone: 'dan
 
 const styles = StyleSheet.create({
   card: { borderRadius: radii.card, overflow: 'hidden' },
-  padded: { paddingHorizontal: 16, paddingVertical: 12 },
+  padded: { paddingHorizontal: 16, paddingVertical: 4 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: ROW_INSET, gap: 12 },
   buttonRow: { justifyContent: 'flex-start' },
   label: { fontSize: 15 },
