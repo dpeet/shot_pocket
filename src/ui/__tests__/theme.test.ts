@@ -1,3 +1,4 @@
+import processBoxShadow from 'react-native/Libraries/StyleSheet/processBoxShadow';
 import { darkTokens, lightTokens, resolveScheme, type Tokens } from '../theme';
 
 /** WCAG 2.x relative luminance and contrast ratio of two #rrggbb colours. */
@@ -63,6 +64,13 @@ describe('E1 elevation scale (design audit 2026-10-09)', () => {
     expect(tokens.shadowChrome).toContain('rgba');
     expect(tokens.shadowFloating).toContain('rgba');
     expect(tokens.shadowFab).toContain('rgba');
+  });
+
+  it.each(schemes)('%s: every shadow stack parses in RN (a length other than 0 needs a px unit, or the whole stack is dropped)', (_scheme, tokens) => {
+    const layers = (stack: string) => stack.split(/,(?![^()]*\))/).length;
+    for (const stack of [tokens.shadowSurface, tokens.shadowChrome, tokens.shadowFloating, tokens.shadowFab]) {
+      expect(processBoxShadow(stack)).toHaveLength(layers(stack));
+    }
   });
 
   it('dark floating shadows carry a lighter top rim, because a black shadow is invisible on a near-black ground', () => {
