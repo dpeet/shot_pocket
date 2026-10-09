@@ -42,6 +42,8 @@ export function FilterPanel(props: {
     <View testID="filter-panel" style={[styles.panel, { backgroundColor: t.chrome, borderTopColor: t.hairline, boxShadow: t.shadowChrome }]}>
       {props.floating === undefined ? null : <View style={styles.floating} pointerEvents="box-none">{props.floating}</View>}
       <View testID="filter-panel-grabber-row" style={styles.grabberRow} {...motion.panHandlers}>
+        {/* The pill lives in the row so it centres on the row; the touch layer below only catches touches (its own centre is 2 pt into the row). */}
+        <Grabber testID="filter-panel-grabber-pill" />
         <Pressable
           testID="filter-panel-grabber"
           accessibilityRole="button"
@@ -49,9 +51,8 @@ export function FilterPanel(props: {
           accessibilityHint={collapsed ? 'Shows the filters' : 'Hides the filters'}
           accessibilityState={{ expanded: !collapsed }}
           onPress={() => onCollapsedChange(!collapsed)}
-          style={styles.grabberTouch}>
-          <Grabber />
-        </Pressable>
+          style={styles.grabberTouch}
+        />
       </View>
       <Animated.View testID="filter-panel-clip" style={[styles.clip, height === undefined ? null : { height }]}>
         <View
@@ -79,7 +80,7 @@ const styles = StyleSheet.create({
   floating: { position: 'absolute', right: space.l, bottom: '100%', marginBottom: FLOATING_GAP },
   grabberRow: { height: GRABBER_ROW_HEIGHT, alignItems: 'center', justifyContent: 'center' },
   // Centered on the pill's x, overlapping the content above (see GRABBER_TOUCH); the row's pan handlers still see its touches by bubbling.
-  grabberTouch: { position: 'absolute', ...GRABBER_TOUCH, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
+  grabberTouch: { position: 'absolute', ...GRABBER_TOUCH, alignSelf: 'center' },
   clip: { overflow: 'hidden' },
   measured: { position: 'absolute', left: 0, right: 0, top: 0 },
   content: { paddingBottom: space.s, gap: space.s },

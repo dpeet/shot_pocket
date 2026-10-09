@@ -11,9 +11,9 @@ export const GRABBER = { width: 36, height: 5, opacity: 0.4 } as const;
 export const GRABBER_ROW_HEIGHT = 24;
 export const GRABBER_TOUCH = { width: 160, height: 44, top: -20 } as const;
 
-export function Grabber(): ReactElement {
+export function Grabber(props: { testID?: string }): ReactElement {
   const { t } = useTheme();
-  return <View style={[styles.pill, { backgroundColor: t.textMuted }]} />;
+  return <View testID={props.testID} style={[styles.pill, { backgroundColor: t.textMuted }]} />;
 }
 
 const styles = StyleSheet.create({

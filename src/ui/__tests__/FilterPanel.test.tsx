@@ -102,6 +102,16 @@ describe('FilterPanel', () => {
     expect(GRABBER_TOUCH).toEqual({ width: 160, height: 44, top: -20 });
   });
 
+  it('keeps the pill at the row\'s vertical centre, outside the overlapping touch layer', async () => {
+    await render(<FilterPanel label="Lists" collapsed={false} onCollapsedChange={() => {}}><Text>content</Text></FilterPanel>);
+    const row = screen.getByTestId('filter-panel-grabber-row');
+    const pill = screen.getByTestId('filter-panel-grabber-pill');
+    // The pill is a child of the 24 pt row (centred by the row), not of the touch layer whose centre sits 2 pt into the row.
+    expect(pill.parent).toBe(row);
+    expect(screen.getByTestId('filter-panel-grabber').children).toHaveLength(0);
+    expect(StyleSheet.flatten(row.props.style)).toMatchObject({ alignItems: 'center', justifyContent: 'center' });
+  });
+
   it('shares one grabber spec with the sheets: a 36x5 pill', () => {
     expect(GRABBER).toMatchObject({ width: 36, height: 5 });
   });
