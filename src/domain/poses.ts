@@ -74,8 +74,7 @@ export function projectPoses(
   posesDoc: CrdtDoc,
   usedPoseIds: ReadonlySet<string>,
   filter: PoseFilter,
-  shuffleSeed: number,
-  /** This phone's stored pose order (ids); `[]` means manifest order. Applied before the filter and the shuffle. */
+  /** This phone's stored pose order (ids); `[]` means manifest order. Applied before the filter. */
   order: readonly string[],
 ): PosesView {
   const imageById = new Map(manifest.images.map((image) => [image.id, image]));
@@ -97,7 +96,7 @@ export function projectPoses(
   };
   const filtered = all.filter(matches);
   return {
-    poses: shuffleSeed === 0 ? filtered : seededShuffle(filtered, shuffleSeed),
+    poses: filtered,
     total: all.length,
     unusedTotal: all.filter((pose) => !pose.used).length,
     hasUntagged: all.some((pose) => pose.tag.moment === null),

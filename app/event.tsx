@@ -137,27 +137,19 @@ export default function EventScreen(): ReactElement {
     });
   };
 
-  // The order is this phone's own (never synced), so Undo restores the order store and the shuffle seed directly, not through the docs undo stack.
+  // The order is this phone's own (never synced), so Undo restores the order store directly, not through the docs undo stack.
   const askResetPoseOrder = (): void => {
     // A stored order equal to the pack order (e.g. dragged back) is also the original.
     const manifestIds = pack.manifest.images.map((image) => image.id);
     const isOriginal = orderedIds(manifestIds, poseOrder).every((id, i) => id === manifestIds[i]);
-    if (isOriginal && ui.shuffleSeed === 0) {
+    if (isOriginal) {
       toast.show({ text: 'Pose order is already the original' });
       return;
     }
     confirm(resetCopy('poseOrder', 0), () => {
       const previousOrder = poseOrder;
-      const previousSeed = ui.shuffleSeed;
       setPoseOrder([]);
-      updateUi({ shuffleSeed: 0 });
-      toast.show({
-        text: 'Pose order reset',
-        onUndo: () => {
-          setPoseOrder(previousOrder);
-          updateUi({ shuffleSeed: previousSeed });
-        },
-      });
+      toast.show({ text: 'Pose order reset', onUndo: () => setPoseOrder(previousOrder) });
     });
   };
 

@@ -20,7 +20,7 @@ import {
   viewerPosition,
 } from '../posesModel';
 
-const view = projectPoses(tinyManifest, tinyTags, emptyDoc(POSES_DOC_ID), new Set(['aaaaaaaaaaaa']), { moment: null, look: null, hideUsed: false }, 0, []);
+const view = projectPoses(tinyManifest, tinyTags, emptyDoc(POSES_DOC_ID), new Set(['aaaaaaaaaaaa']), { moment: null, look: null, hideUsed: false }, []);
 const poseA = view.poses[0]; // couple portraits · romantic, classic · used
 const poseD = view.poses[3]; // untagged
 

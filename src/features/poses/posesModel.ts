@@ -34,7 +34,7 @@ export function lookChips(looks: readonly string[], selected: string | null): Fi
   return chips;
 }
 
-/** "N/M unused · the couple". An active shuffle is announced by the Shuffle button's selected state, not the text. */
+/** "N/M unused · the couple". */
 export function countLine(unusedTotal: number, total: number): string {
   return `${unusedTotal}/${total} unused · ${EVENT_SHORT_NAME}`;
 }

@@ -8,8 +8,8 @@ describe('pose drag mode store', () => {
   });
   afterEach(() => warn.mockRestore());
 
-  it('defaults to off when nothing is stored', () => {
-    expect(createPoseDragModeStore(createMemoryKvStore()).get()).toBe(false);
+  it('defaults to on when nothing is stored', () => {
+    expect(createPoseDragModeStore(createMemoryKvStore()).get()).toBe(true);
   });
 
   it('reads a stored on and off', () => {
@@ -17,14 +17,14 @@ describe('pose drag mode store', () => {
     expect(createPoseDragModeStore(createMemoryKvStore({ [POSE_DRAG_KEY]: 'off' })).get()).toBe(false);
   });
 
-  it('treats an unknown stored value as off', () => {
-    expect(createPoseDragModeStore(createMemoryKvStore({ [POSE_DRAG_KEY]: 'sideways' })).get()).toBe(false);
+  it('treats an unknown stored value as on (only a stored off turns it off)', () => {
+    expect(createPoseDragModeStore(createMemoryKvStore({ [POSE_DRAG_KEY]: 'sideways' })).get()).toBe(true);
   });
 
-  it('falls back to off with a warning when the read throws', () => {
-    const kv = createMemoryKvStore({ [POSE_DRAG_KEY]: 'on' });
+  it('falls back to on with a warning when the read throws', () => {
+    const kv = createMemoryKvStore({ [POSE_DRAG_KEY]: 'off' });
     kv.failNext('get');
-    expect(createPoseDragModeStore(kv).get()).toBe(false);
+    expect(createPoseDragModeStore(kv).get()).toBe(true);
     expect(warn).toHaveBeenCalled();
   });
 

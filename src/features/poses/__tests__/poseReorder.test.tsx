@@ -39,12 +39,19 @@ const tapTile = async (id: string) => {
 const accessibilityAction = (id: string, actionName: string) =>
   fireEvent(screen.getByTestId(`pose-tile-${id}`), 'accessibilityAction', { nativeEvent: { actionName } });
 const storedOrder = () => getDefaultPoseOrderStore().get();
+// Makes the Shuffle button produce `target` from the order shown now: finds the seed whose seededShuffle of the shown ids is `target`, then feeds it through Math.random (seed = 1 + floor(r * 2^31)).
+const mockShuffleTo = (target: string[]) => {
+  const shown = tileIds();
+  let seed = 1;
+  while (seededShuffle(shown, seed).join() !== target.join()) seed += 1;
+  jest.spyOn(Math, 'random').mockReturnValue((seed - 1) / 2 ** 31);
+};
 
 beforeEach(() => {
   jest.useFakeTimers();
   // The default stores are module singletons that cache their first read, so reset them (and the kv they wrote) between tests.
   getDefaultPoseOrderStore().set([]);
-  getDefaultPoseDragModeStore().set(false);
+  getDefaultPoseDragModeStore().set(true);
   for (const key of mockKv.getAllKeys()) mockKv.removeItem(key);
 });
 afterEach(() => {
@@ -53,23 +60,25 @@ afterEach(() => {
 });
 
 const dragOn = () => getDefaultPoseDragModeStore().set(true);
+const dragOff = () => getDefaultPoseDragModeStore().set(false);
 
 describe('grid choice', () => {
   it('switch off renders the FlatList grid', async () => {
+    dragOff();
     await renderPosesApp(makeStore());
     expect(screen.queryByTestId('pose-grid')).not.toBeNull();
     expect(screen.queryByTestId('sortable-pose-grid')).toBeNull();
   });
 
-  it('switch on renders the sortable grid with the same tile test ids', async () => {
-    dragOn();
+  it('the default (nothing stored) renders the sortable grid with the same tile test ids', async () => {
     await renderPosesApp(makeStore());
     expect(screen.queryByTestId('sortable-pose-grid')).not.toBeNull();
     expect(screen.queryByTestId('pose-grid')).toBeNull();
     expect(tileIds()).toEqual([A, B, C, D]);
   });
 
-  it('a stored order shows on the default grid too', async () => {
+  it('a stored order shows on the FlatList grid too', async () => {
+    dragOff();
     getDefaultPoseOrderStore().set([D, C]);
     await renderPosesApp(makeStore());
     expect(tileIds()).toEqual([D, C, A, B]);
@@ -101,22 +110,19 @@ describe('drop', () => {
     expect(tileIds()).toEqual([A, B, D, C]);
   });
 
-  it('while shuffled keeps the shown order, clears the seed, and Undo restores order and seed', async () => {
-    const store = makeStore();
-    store.updateUi({ shuffleSeed: 7 });
-    await renderPosesApp(store);
-    const shown = seededShuffle([...TINY_POSE_IDS], 7);
-    expect(tileIds()).toEqual(shown);
-    const dragged = [...shown].reverse();
-    await drop(dragged);
-    expect(store.getSnapshot().ui.shuffleSeed).toBe(0);
-    expect(tileIds()).toEqual(dragged);
-    expect(storedOrder()).toEqual(dragged);
-
-    await fireEvent.press(screen.getByTestId('toast-undo'));
-    expect(store.getSnapshot().ui.shuffleSeed).toBe(7);
-    expect(storedOrder()).toEqual([]);
-    expect(tileIds()).toEqual(shown);
+  it('Shuffle, then drag, then Shuffle works, each saving the order', async () => {
+    await renderPosesApp(makeStore());
+    mockShuffleTo([C, A, D, B]);
+    await fireEvent.press(screen.getByTestId('btn-shuffle'));
+    expect(tileIds()).toEqual([C, A, D, B]);
+    expect(storedOrder()).toEqual([C, A, D, B]);
+    await drop([A, C, D, B]);
+    expect(storedOrder()).toEqual([A, C, D, B]);
+    mockShuffleTo([D, B, C, A]);
+    await fireEvent.press(screen.getByTestId('btn-shuffle'));
+    expect(tileIds()).toEqual([D, B, C, A]);
+    expect(storedOrder()).toEqual([D, B, C, A]);
+    expect(screen.getByText('Shuffled')).toBeTruthy();
   });
 
   it('Undo restores the previous order', async () => {
@@ -147,32 +153,6 @@ describe('drop', () => {
     expect(screen.queryByText('Pose moved')).toBeNull();
   });
 
-  it('while shuffled, a move whose result equals the base order still clears the seed and toasts', async () => {
-    const store = makeStore();
-    store.updateUi({ shuffleSeed: 7 });
-    await renderPosesApp(store);
-    const shown = seededShuffle([...TINY_POSE_IDS], 7);
-    expect(shown).not.toEqual([A, B, C, D]);
-    await drop([A, B, C, D]);
-    expect(store.getSnapshot().ui.shuffleSeed).toBe(0);
-    expect(storedOrder()).toEqual([]);
-    expect(tileIds()).toEqual([A, B, C, D]);
-    expect(screen.getByText('Pose moved')).toBeTruthy();
-  });
-
-  it('while shuffled, a lift and release with the displayed order writes nothing and keeps the seed', async () => {
-    const store = makeStore();
-    store.updateUi({ shuffleSeed: 7 });
-    await renderPosesApp(store);
-    const shown = seededShuffle([...TINY_POSE_IDS], 7);
-    const setItem = jest.spyOn(mockKv, 'setItem');
-    await drop(shown);
-    expect(setItem.mock.calls.filter(([key]) => key === POSE_ORDER_KEY)).toEqual([]);
-    expect(store.getSnapshot().ui.shuffleSeed).toBe(7);
-    expect(tileIds()).toEqual(shown);
-    expect(screen.queryByText('Pose moved')).toBeNull();
-  });
-
   it('applies the order released at dragEnd even if the drop event carries a different indexToKey', async () => {
     await renderPosesApp(makeStore());
     await dragStart();
@@ -182,16 +162,16 @@ describe('drop', () => {
   });
 
   it('a drop after the data changed during the settle (Shuffle tapped) writes nothing', async () => {
-    const store = makeStore();
-    await renderPosesApp(store);
+    await renderPosesApp(makeStore());
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     await dragStart();
     await dragEnd([B, A, C, D]);
-    await act(async () => store.updateUi({ shuffleSeed: 7 })); // a fixed seed, because the Shuffle button's random seed could shuffle to the same order
-    expect(tileIds()).not.toEqual([A, B, C, D]);
+    mockShuffleTo([D, C, B, A]);
+    await fireEvent.press(screen.getByTestId('btn-shuffle'));
+    expect(tileIds()).toEqual([D, C, B, A]);
     await settle([B, A, C, D]);
     expect(warn).toHaveBeenCalledWith('pose drop ignored: the grid changed during the drag');
-    expect(storedOrder()).toEqual([]);
+    expect(storedOrder()).toEqual([D, C, B, A]); // only the Shuffle wrote
     expect(screen.queryByText('Pose moved')).toBeNull();
   });
 
@@ -314,29 +294,6 @@ describe('VoiceOver move actions', () => {
     expect(announce).toHaveBeenLastCalledWith('Moved to 1 of 4');
   });
 
-  it('while shuffled, a step whose result equals the base order still clears the seed and announces', async () => {
-    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
-    // A seed whose shuffle is the base order with one adjacent pair swapped, so Move later on the first of that pair lands on the base.
-    let seed = 1;
-    let swapAt = -1;
-    for (; seed < 500 && swapAt === -1; seed += 1) {
-      const shown = seededShuffle([...TINY_POSE_IDS], seed);
-      const diff = shown.map((id, i) => (id === TINY_POSE_IDS[i] ? -1 : i)).filter((i) => i !== -1);
-      if (diff.length === 2 && diff[1] === diff[0] + 1) swapAt = diff[0];
-    }
-    seed -= 1;
-    expect(swapAt).not.toBe(-1);
-    const store = makeStore();
-    store.updateUi({ shuffleSeed: seed });
-    await renderPosesApp(store);
-    await accessibilityAction(seededShuffle([...TINY_POSE_IDS], seed)[swapAt], 'moveLater');
-    expect(store.getSnapshot().ui.shuffleSeed).toBe(0);
-    expect(storedOrder()).toEqual([]);
-    expect(tileIds()).toEqual([A, B, C, D]);
-    expect(announce).toHaveBeenCalled();
-    expect(screen.getByText('Pose moved')).toBeTruthy();
-  });
-
   it('at either end the move does nothing', async () => {
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
     await renderPosesApp(makeStore());
@@ -360,7 +317,8 @@ describe('viewer', () => {
     expect(screen.getByTestId('viewer-meta').props.children).toBe('Ceremony · unused');
   });
 
-  it('the default grid also pages in a stored order', async () => {
+  it('the FlatList grid also pages in a stored order', async () => {
+    dragOff();
     getDefaultPoseOrderStore().set([D, C]);
     await renderPosesApp(makeStore());
     await tapTile(A);

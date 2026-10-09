@@ -220,8 +220,8 @@ describe('two-replica convergence', () => {
         expect(projectEvent(b1.event, DEVICE_A)).toEqual(viewA);
         expect(projectEvent(b2.event, DEVICE_A)).toEqual(viewA);
         const posesFilter = { moment: null, look: null, hideUsed: false };
-        const posesA = projectPoses(tinyManifest, tinyTags, a1.poses, viewA.usedPoseIds, posesFilter, 0, []);
-        expect(projectPoses(tinyManifest, tinyTags, b2.poses, projectEvent(b2.event, DEVICE_A).usedPoseIds, posesFilter, 0, [])).toEqual(posesA);
+        const posesA = projectPoses(tinyManifest, tinyTags, a1.poses, viewA.usedPoseIds, posesFilter, []);
+        expect(projectPoses(tinyManifest, tinyTags, b2.poses, projectEvent(b2.event, DEVICE_A).usedPoseIds, posesFilter, [])).toEqual(posesA);
       }),
       { numRuns: 200 },
     );

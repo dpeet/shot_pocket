@@ -1,6 +1,6 @@
 // Device-local switch for dragging poses to reorder them (docs/todo/pose-grid-reorder.md), the Experimental gate on the Event screen.
 // Its own kv key, not a field of UiState, because `isUiState` rejects a stored object missing a new field, which would reset focus and filters on upgrade.
-// App-wide, and off by default, because the wedding-day default stays the rehearsed FlatList grid.
+// App-wide, and on by default (Devon chose drag on by default, 2026-10-09); a stored choice wins, and turning the switch off keeps the FlatList path reachable.
 import { createDeviceChoiceStore, useDeviceChoice, type DeviceChoiceStore } from './deviceChoiceStore';
 import { createSqliteKvStore, type KvStore } from './kv';
 
@@ -8,15 +8,15 @@ export const POSE_DRAG_KEY = 'app:poseDrag';
 
 export type PoseDragModeStore = DeviceChoiceStore<boolean>;
 
-/** Reads once and caches. Any read problem means off, the wedding-day-safe grid. */
+/** Reads once and caches. Nothing stored (or a read problem) means on; only a stored 'off' turns it off. */
 export function createPoseDragModeStore(kv: KvStore): PoseDragModeStore {
   return createDeviceChoiceStore<boolean>({
     kv,
     key: POSE_DRAG_KEY,
-    fallback: false,
-    parse: (stored) => stored === 'on',
+    fallback: true,
+    parse: (stored) => stored !== 'off',
     serialize: (on) => (on ? 'on' : 'off'),
-    readWarning: 'pose drag mode not read, using off',
+    readWarning: 'pose drag mode not read, using on',
     writeWarning: 'pose drag mode not saved',
   });
 }

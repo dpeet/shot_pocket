@@ -13,7 +13,7 @@ appId: com.devonpeet.shotpocket
 - assertVisible:
     id: poses-count
     text: ".* unused · the couple"
-- assertVisible: {id: pose-grid}   # the plain FlatList grid: fails loudly if the drag switch leaked on from another flow (sortable-pose-grid shows instead)
+- assertVisible: {id: sortable-pose-grid}   # the drag switch defaults on, so the default grid is the sortable one: fails loudly if a flow left the switch off (pose-grid shows instead)
 - takeScreenshot: p7-01-grid
 # 2. filters
 - tapOn:
@@ -32,9 +32,9 @@ appId: com.devonpeet.shotpocket
 - assertVisible:
     id: poses-count
     text: ".* unused · the couple"
-- assertVisible:
-    id: btn-shuffle
-    selected: true
+- extendedWaitUntil:
+    visible: "Shuffled"
+    timeout: 5000
 - takeScreenshot: p7-03-shuffle
 # 4. viewer
 - tapOn:
@@ -207,7 +207,4 @@ appId: com.devonpeet.shotpocket
 - assertVisible:
     id: poses-count
     text: ".* unused · the couple"
-- assertVisible:
-    id: btn-shuffle
-    selected: true
 - takeScreenshot: p7-10-restart-grid

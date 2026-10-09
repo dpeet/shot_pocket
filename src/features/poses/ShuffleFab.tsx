@@ -1,5 +1,5 @@
 // Shuffle as a floating action button. Icon-only because the pose grid is the content and a labelled pill would cover ~70 pt more of it;
-// the glyph is the common shuffle mark, VoiceOver reads "Shuffle", and `selected` tells VoiceOver a shuffle is active.
+// the glyph is the common shuffle mark and VoiceOver reads "Shuffle". A tap is a one-time shuffle saved as this phone's pose order, so the button has no selected state.
 import { SymbolView } from 'expo-symbols';
 import type { ReactElement } from 'react';
 import { StyleSheet } from 'react-native';
@@ -9,14 +9,13 @@ import { useTheme } from '../../ui/theme';
 // 56 pt is the Material FAB size, comfortably over the 44 pt minimum for a button used one-handed at the screen edge.
 export const SHUFFLE_FAB_SIZE = 56;
 
-export function ShuffleFab(props: { shuffled: boolean; onPress(): void }): ReactElement {
+export function ShuffleFab(props: { onPress(): void }): ReactElement {
   const { t } = useTheme();
   return (
     <Press
       testID="btn-shuffle"
       accessibilityRole="button"
       accessibilityLabel="Shuffle"
-      accessibilityState={{ selected: props.shuffled }}
       onPress={props.onPress}
       feedback="gold"
       rest={t.accent}

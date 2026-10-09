@@ -4,6 +4,8 @@ import { StyleSheet } from 'react-native';
 import { TINY_POSE_IDS } from '../../../domain/__fixtures__/domainFixtures';
 import { seededShuffle } from '../../../domain/poses';
 import { createMemoryKvStore } from '../../../storage/kv';
+import { getDefaultPoseDragModeStore } from '../../../storage/poseDragMode';
+import { getDefaultPoseOrderStore } from '../../../storage/poseOrderStore';
 import { FLOATING_GAP } from '../../../ui/FilterPanel';
 import { lightTokens } from '../../../ui/theme';
 import { makeStore, renderPosesApp } from '../__fixtures__/renderPoses';
@@ -15,11 +17,21 @@ const mockPanelKv = jest.requireActual('../../../storage/kv').createMemoryKvStor
 jest.mock('../../../storage/kv', () => ({ ...jest.requireActual('../../../storage/kv'), createSqliteKvStore: () => mockPanelKv }));
 beforeEach(() => {
   for (const key of mockPanelKv.getAllKeys()) mockPanelKv.removeItem(key);
+  // The default stores are module singletons that cache their first read: Shuffle saves an order, so reset it between tests.
+  getDefaultPoseOrderStore().set([]);
+  getDefaultPoseDragModeStore().set(true);
 });
+afterEach(() => jest.restoreAllMocks());
 
 const [A, B, C, D] = TINY_POSE_IDS; // A couple portraits (romantic, classic) · B details (editorial) · C ceremony · D untagged
 
 const tileIds = () => screen.queryAllByTestId(/^pose-tile-/).map((el) => String(el.props.testID).replace('pose-tile-', ''));
+// A Math.random value maps to seed 1 + floor(r * 2^31), so (seed - 1) / 2^31 reproduces `seed`; pick the first seed that really moves `ids`.
+const seedThatMoves = (ids: readonly string[]): number => {
+  let seed = 1;
+  while (seededShuffle([...ids], seed).join() === ids.join()) seed += 1;
+  return seed;
+};
 const countLine = () => screen.getByTestId('poses-count').props.children;
 
 describe('Poses tab', () => {
@@ -92,32 +104,93 @@ describe('Poses tab', () => {
     expect(tileIds()).toEqual([A, C, D]);
   });
 
-  it('Shuffle sets a non-zero seed, reorders deterministically and marks the count line', async () => {
+  it('Shuffle saves a permutation as the pose order, toasts, and has no selected state', async () => {
     // Pick the random value whose seed actually moves the tiles, so the assertion cannot pass on an identity shuffle.
-    let seed = 1;
-    while (seededShuffle([...TINY_POSE_IDS], seed).join() === TINY_POSE_IDS.join()) seed += 1;
+    const seed = seedThatMoves(TINY_POSE_IDS);
     const random = jest.spyOn(Math, 'random').mockReturnValue((seed - 1) / 2 ** 31);
-    const store = makeStore();
-    await renderPosesApp(store);
-    expect(screen.getByTestId('btn-shuffle').props.accessibilityState).toMatchObject({ selected: false });
+    await renderPosesApp(makeStore());
+    expect(screen.getByTestId('btn-shuffle').props.accessibilityState?.selected).toBeUndefined();
     await fireEvent.press(screen.getByTestId('btn-shuffle'));
     random.mockRestore();
-    expect(screen.getByTestId('btn-shuffle').props.accessibilityState).toMatchObject({ selected: true }); // VoiceOver hears that a shuffle is on
-    expect(store.getSnapshot().ui.shuffleSeed).toBe(seed);
-    expect(tileIds()).toEqual(seededShuffle([...TINY_POSE_IDS], seed));
+    const expected = seededShuffle([...TINY_POSE_IDS], seed);
+    expect(tileIds()).toEqual(expected);
+    expect(getDefaultPoseOrderStore().get()).toEqual(expected);
+    expect(screen.getByText('Shuffled')).toBeTruthy();
     expect(countLine()).toBe('4/4 unused · the couple');
   });
 
+  it('Shuffle in a filtered view permutes only the visible poses among their own slots', async () => {
+    const store = makeStore();
+    store.actions.setTagOverride(D, { moment: 'ceremony' }); // ceremony holds C and D, in slots 3 and 4
+    await renderPosesApp(store);
+    await fireEvent.press(screen.getByTestId('chip-moment-ceremony'));
+    expect(tileIds()).toEqual([C, D]);
+    const seed = seedThatMoves([C, D]);
+    jest.spyOn(Math, 'random').mockReturnValue((seed - 1) / 2 ** 31);
+    await fireEvent.press(screen.getByTestId('btn-shuffle'));
+    expect(tileIds()).toEqual([D, C]);
+    expect(getDefaultPoseOrderStore().get()).toEqual([A, B, D, C]); // A and B stayed in slots 1 and 2
+  });
+
+  it('Undo restores the previous order; Shuffle again after that works', async () => {
+    getDefaultPoseOrderStore().set([C]);
+    const seed = seedThatMoves([C, A, B, D]);
+    jest.spyOn(Math, 'random').mockReturnValue((seed - 1) / 2 ** 31);
+    await renderPosesApp(makeStore());
+    await fireEvent.press(screen.getByTestId('btn-shuffle'));
+    expect(tileIds()).toEqual(seededShuffle([C, A, B, D], seed));
+    await fireEvent.press(screen.getByTestId('toast-undo'));
+    expect(getDefaultPoseOrderStore().get()).toEqual([C]);
+    expect(tileIds()).toEqual([C, A, B, D]);
+    await fireEvent.press(screen.getByTestId('btn-shuffle'));
+    expect(tileIds()).toEqual(seededShuffle([C, A, B, D], seed));
+  });
+
+  it('Shuffle stores [] when the result is the pack order', async () => {
+    getDefaultPoseOrderStore().set([B, A, C, D]);
+    // Find a seed whose shuffle of [B, A, C, D] is the pack order.
+    let seed = 1;
+    while (seededShuffle([B, A, C, D], seed).join() !== [A, B, C, D].join()) seed += 1;
+    jest.spyOn(Math, 'random').mockReturnValue((seed - 1) / 2 ** 31);
+    await renderPosesApp(makeStore());
+    await fireEvent.press(screen.getByTestId('btn-shuffle'));
+    expect(tileIds()).toEqual([A, B, C, D]);
+    expect(getDefaultPoseOrderStore().get()).toEqual([]);
+  });
+
+  it('Shuffle with one visible pose (or a permutation that changes nothing) does nothing and shows no toast', async () => {
+    await renderPosesApp(makeStore());
+    await fireEvent.press(screen.getByTestId('chip-moment-couple-portraits'));
+    expect(tileIds()).toEqual([A]);
+    await fireEvent.press(screen.getByTestId('btn-shuffle'));
+    expect(getDefaultPoseOrderStore().get()).toEqual([]);
+    expect(screen.queryByText('Shuffled')).toBeNull();
+  });
+
+  it('the viewer opened after Shuffle pages in the saved order', async () => {
+    jest.useFakeTimers();
+    const seed = seedThatMoves(TINY_POSE_IDS);
+    jest.spyOn(Math, 'random').mockReturnValue((seed - 1) / 2 ** 31);
+    await renderPosesApp(makeStore());
+    await fireEvent.press(screen.getByTestId('btn-shuffle'));
+    const expected = seededShuffle([...TINY_POSE_IDS], seed);
+    await fireEvent.press(screen.getByTestId(`pose-tile-${expected[2]}`));
+    await act(async () => jest.advanceTimersByTime(100));
+    expect(screen.getByTestId('viewer-position').props.children).toBe('3 / 4');
+    jest.useRealTimers();
+  });
+
   it('the grid scrolls its last row clear of the floating shuffle button', async () => {
+    getDefaultPoseDragModeStore().set(false); // the padding under test is the FlatList path's
     await renderPosesApp(makeStore());
     const padding = StyleSheet.flatten(screen.getByTestId('pose-grid').props.contentContainerStyle).paddingBottom;
     expect(padding).toBeGreaterThanOrEqual(SHUFFLE_FAB_SIZE + FLOATING_GAP);
   });
 
-  it('keeps filter, Hide used and shuffle across a cold start on the same storage', async () => {
+  it('keeps filter and Hide used across a cold start on the same storage', async () => {
     const kv = createMemoryKvStore();
     const first = makeStore(kv);
-    first.updateUi({ poseFilter: { moment: 'ceremony', look: null }, hideUsed: true, shuffleSeed: 12345 });
+    first.updateUi({ poseFilter: { moment: 'ceremony', look: null }, hideUsed: true });
     await renderPosesApp(makeStore(kv));
     expect(screen.getByTestId('chip-moment-ceremony')).toBeSelected();
     expect(countLine()).toBe('4/4 unused · the couple');

@@ -285,7 +285,7 @@ describe('Reset pose order (pose-grid-reorder 2.6)', () => {
     expect(toastMessage()).toBe('Pose order is already the original');
   });
 
-  it('a stored order equal to the pack order (and no shuffle) also toasts instead of asking', async () => {
+  it('a stored order equal to the pack order also toasts instead of asking', async () => {
     await mount();
     await act(async () => {
       getDefaultPoseOrderStore().set([...TINY_POSE_IDS]);
@@ -295,10 +295,8 @@ describe('Reset pose order (pose-grid-reorder 2.6)', () => {
     expect(toastMessage()).toBe('Pose order is already the original');
   });
 
-  it('confirm clears the order and the shuffle seed; Undo restores both', async () => {
-    const { store } = await mount((s) => {
-      s.updateUi({ shuffleSeed: 7 });
-    });
+  it('confirm clears the order; Undo restores it', async () => {
+    await mount();
     await act(async () => {
       getDefaultPoseOrderStore().set([POSE_B, POSE_A]);
     });
@@ -318,21 +316,10 @@ describe('Reset pose order (pose-grid-reorder 2.6)', () => {
     await press('btn-reset-pose-order');
     await choose(0);
     expect(getDefaultPoseOrderStore().get()).toEqual([]);
-    expect(store.getSnapshot().ui.shuffleSeed).toBe(0);
     expect(toastMessage()).toBe('Pose order reset');
 
     await press('toast-undo');
     expect(getDefaultPoseOrderStore().get()).toEqual([POSE_B, POSE_A]);
-    expect(store.getSnapshot().ui.shuffleSeed).toBe(7);
-  });
-
-  it('a shuffle alone (no custom order) still asks and resets the seed', async () => {
-    const { store } = await mount((s) => {
-      s.updateUi({ shuffleSeed: 5 });
-    });
-    await press('btn-reset-pose-order');
-    await choose(0);
-    expect(store.getSnapshot().ui.shuffleSeed).toBe(0);
   });
 });
 
@@ -363,18 +350,18 @@ describe('Checklist list toggle (custom list 1.1)', () => {
 
 describe('Drag to reorder poses switch (pose grid reorder)', () => {
   // One test, because the drag-mode store is a module singleton shared with the Poses screen.
-  it('is off by default, turns on and off, and stores the choice under app:poseDrag', async () => {
+  it('is on by default, turns off and on, and stores the choice under app:poseDrag', async () => {
     await mount();
     expect(screen.getByText('Drag to reorder poses')).toBeTruthy();
-    expect(screen.getByTestId('setting-pose-drag').props.value).toBe(false);
-
-    await fireEvent(screen.getByTestId('setting-pose-drag'), 'valueChange', true);
     expect(screen.getByTestId('setting-pose-drag').props.value).toBe(true);
-    expect(getDefaultPoseDragModeStore().get()).toBe(true);
 
     await fireEvent(screen.getByTestId('setting-pose-drag'), 'valueChange', false);
     expect(screen.getByTestId('setting-pose-drag').props.value).toBe(false);
     expect(getDefaultPoseDragModeStore().get()).toBe(false);
+
+    await fireEvent(screen.getByTestId('setting-pose-drag'), 'valueChange', true);
+    expect(screen.getByTestId('setting-pose-drag').props.value).toBe(true);
+    expect(getDefaultPoseDragModeStore().get()).toBe(true);
   });
 });
 

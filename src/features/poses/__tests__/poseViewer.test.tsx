@@ -6,6 +6,7 @@ import { effectiveTag } from '../../../domain/poses';
 import { pack } from '../__fixtures__/fixturePack';
 import type { DocsStore } from '../../../storage/docsStore';
 import { createMemoryKvStore } from '../../../storage/kv';
+import { getDefaultPoseDragModeStore } from '../../../storage/poseDragMode';
 import { makeStore, renderPosesApp } from '../__fixtures__/renderPoses';
 
 jest.mock('../../../pack', () => jest.requireActual('../__fixtures__/fixturePack'));
@@ -14,6 +15,9 @@ jest.mock('../../../storage/kv', () => {
   const actual = jest.requireActual('../../../storage/kv');
   return { ...actual, createSqliteKvStore: () => actual.createMemoryKvStore() };
 });
+
+// These suites test the viewer, so they open it from the FlatList grid, whose tap opens at once; the sortable grid defers the open (poseReorder.test.tsx).
+beforeEach(() => getDefaultPoseDragModeStore().set(false));
 
 const [A, B, C, D] = TINY_POSE_IDS; // A couple portraits · B details · C ceremony · D untagged
 // Hide used lives on the Event screen now, so the tests set the UiState field the Poses tab reads.
