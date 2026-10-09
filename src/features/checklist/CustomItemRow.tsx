@@ -152,13 +152,16 @@ export function CustomItemRow(props: {
     drawerOpen.set(false);
     controller.closed(closeRow);
   }, [controller, closeRow, drawerOpen]);
+  // The library fires open-start-drag only while THIS row is closed, so closeAll() here closes the drawer left open on another row and
+  // cannot hit this one. Close-start-drag fires only while this row is open (a drag to close it), so closeAll() there would close the
+  // row under the finger; it only stamps the press guard.
   const onOpenStartDrag = useCallback(() => {
     lastDragStart.current = Date.now();
-  }, []);
+    controller.closeAll();
+  }, [controller]);
   const onCloseStartDrag = useCallback(() => {
     lastDragStart.current = Date.now();
-    controller.closeAll(); // a swipe starting here closes the drawer left open on another row
-  }, [controller]);
+  }, []);
   // The swipeable's open callbacks carry only a direction, not where the finger let go, so a leading swipe is judged here:
   // onSwipeableWillOpen fires at release and the drawer's translation still sits near the release point (todo 0.3 (c)).
   const onWillOpen = useCallback((direction: SwipeDirection) => {

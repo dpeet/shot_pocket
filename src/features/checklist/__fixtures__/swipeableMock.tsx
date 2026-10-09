@@ -9,6 +9,9 @@
 //   `fireEvent(swipe, 'swipeableOpen', 'left')`, `'swipeableWillOpen'`, `'swipeableOpenStartDrag'`, `'swipeableCloseStartDrag'`;
 // - `swipeMethods('row-A2')` returns that row's `close` / `openLeft` / `openRight` spies;
 // - `leadingTranslation.value` is what the drawers' translation shared value reads, to simulate the release point of a swipe;
+// - like the real library (ReanimatedSwipeable.tsx), `swipeableOpenStartDrag` reaches the row only while it is closed and
+//   `swipeableCloseStartDrag` only while it is open (open = last `swipeableOpen` without a later `swipeableClose`); firing one
+//   on the wrong state throws, so a test cannot rely on an event the device never delivers;
 // - call `resetSwipeableMock()` between tests.
 import { Children, isValidElement, useImperativeHandle, type ReactElement, type ReactNode, type Ref } from 'react';
 import { View } from 'react-native';
@@ -20,6 +23,7 @@ export enum SwipeDirection {
 
 type Methods = { close: jest.Mock; openLeft: jest.Mock; openRight: jest.Mock; reset: jest.Mock };
 const methodsByRow = new Map<string, Methods>();
+const openRows = new Set<string>();
 
 /** The drawers' translation shared value is a stable object, because the row hands it up through an effect. */
 export const leadingTranslation = { value: 0, get: () => leadingTranslation.value, set: (next: number) => void (leadingTranslation.value = next) };
@@ -34,6 +38,7 @@ export function swipeMethods(rowTestID: string): Methods {
 
 export function resetSwipeableMock(): void {
   methodsByRow.clear();
+  openRows.clear();
   leadingTranslation.value = 0;
 }
 
@@ -56,7 +61,19 @@ export default function ReanimatedSwipeable(props: MockProps): ReactElement {
   }
   const methods = methodsByRow.get(rowTestID) as Methods;
   useImperativeHandle(ref, () => methods, [methods]);
-  const events = Object.fromEntries(EVENT_PROPS.map((name) => [name, props[name]]));
+  const events = Object.fromEntries(
+    EVENT_PROPS.map((name) => [
+      name,
+      (...args: unknown[]) => {
+        const isOpen = openRows.has(rowTestID);
+        if (name === 'onSwipeableOpenStartDrag' && isOpen) throw new Error(`${rowTestID}: the library fires open-start-drag only on a closed row`);
+        if (name === 'onSwipeableCloseStartDrag' && !isOpen) throw new Error(`${rowTestID}: the library fires close-start-drag only on an open row`);
+        if (name === 'onSwipeableOpen') openRows.add(rowTestID);
+        if (name === 'onSwipeableClose') openRows.delete(rowTestID);
+        (props[name] as ((...a: unknown[]) => void) | undefined)?.(...args);
+      },
+    ]),
+  );
   return (
     <View testID={`swipe-${rowTestID}`} {...(events as object)}>
       <View testID="swipe-leading">{props.renderLeftActions?.(progress, leadingTranslation, methods)}</View>

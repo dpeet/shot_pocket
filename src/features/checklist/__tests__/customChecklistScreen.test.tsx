@@ -192,7 +192,7 @@ describe('open row', () => {
 
   it('the press iOS emits at the end of a swipe is ignored', async () => {
     const store = await mount((s) => focus(s, 'A'));
-    await fireEvent(screen.getByTestId('swipe-row-A2'), 'swipeableCloseStartDrag', 'left');
+    await fireEvent(screen.getByTestId('swipe-row-A2'), 'swipeableOpenStartDrag', 'left');
     await press('row-A2');
     expect(store.getSnapshot().event.itemsById.A2.status).toBe('open');
   });
@@ -205,11 +205,19 @@ describe('open row', () => {
     expect(swipeMethods('row-A2').close).not.toHaveBeenCalled();
   });
 
-  it('starting a swipe on another row closes the open one', async () => {
+  it('starting a swipe on another (closed) row closes the open one, not itself', async () => {
     await mount((s) => focus(s, 'A'));
     await fireEvent(screen.getByTestId('swipe-row-A1'), 'swipeableOpen', 'left');
-    await fireEvent(screen.getByTestId('swipe-row-A2'), 'swipeableCloseStartDrag', 'left');
+    await fireEvent(screen.getByTestId('swipe-row-A2'), 'swipeableOpenStartDrag', 'left');
     expect(swipeMethods('row-A1').close).toHaveBeenCalledTimes(1);
+    expect(swipeMethods('row-A2').close).not.toHaveBeenCalled();
+  });
+
+  it('dragging an open row leaves closing it to the library: the row does not close itself mid-drag', async () => {
+    await mount((s) => focus(s, 'A'));
+    await fireEvent(screen.getByTestId('swipe-row-A1'), 'swipeableOpen', 'left');
+    await fireEvent(screen.getByTestId('swipe-row-A1'), 'swipeableCloseStartDrag', 'left');
+    expect(swipeMethods('row-A1').close).not.toHaveBeenCalled();
   });
 
   it('scrolling closes it', async () => {
