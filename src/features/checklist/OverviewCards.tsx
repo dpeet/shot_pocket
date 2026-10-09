@@ -13,7 +13,7 @@ export function OverviewCards(props: {
   onNewList?(): void;
 }): ReactElement {
   const { t } = useTheme();
-  const toneColor = { text: t.text, later: t.later, accent: t.accent };
+  const toneColor = { text: t.text, later: t.later, accent: t.accentText };
   return (
     <ScrollView testID="overview" contentContainerStyle={styles.column}>
       {props.event.lists.map((list) => {
@@ -29,7 +29,7 @@ export function OverviewCards(props: {
             style={[styles.card, { backgroundColor: t.surface, borderColor: t.hairline }]}>
             <View style={styles.headingRow}>
               <Text style={[styles.heading, { color: t.text }]}>{card.heading}</Text>
-              <Text style={[styles.heading, styles.progress, { color: t.accent }]}>{card.progress}</Text>
+              <Text style={[styles.heading, styles.progress, { color: t.accentText }]}>{card.progress}</Text>
             </View>
             {card.meta === '' ? null : <Text style={[styles.meta, { color: t.textMuted }]}>{card.meta}</Text>}
             <View style={[styles.track, { backgroundColor: t.hairline }]}>
