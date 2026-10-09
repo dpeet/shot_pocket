@@ -14,8 +14,8 @@ describe('pressedLook (F9: surfaces go to fill, gold dims, Reduce Motion is opac
     expect(pressedLook('surface', undefined, darkTokens, false)).toMatchObject({ rest: darkTokens.fill + '00', pressed: darkTokens.fill, restOpacity: 1, pressedOpacity: 1 });
   });
 
-  it('a surface already on fill presses to line, because fill on fill would not move', () => {
-    expect(pressedLook('surface', darkTokens.fill, darkTokens, false)).toMatchObject({ rest: darkTokens.fill, pressed: darkTokens.line });
+  it('a surface already on fill presses to the pressed step, because fill on fill would not move (and line is only 1.11:1 from fill on dark)', () => {
+    expect(pressedLook('surface', darkTokens.fill, darkTokens, false)).toMatchObject({ rest: darkTokens.fill, pressed: darkTokens.pressed });
   });
 
   it('a white light surface presses to fill', () => {

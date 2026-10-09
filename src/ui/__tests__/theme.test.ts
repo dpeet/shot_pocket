@@ -92,6 +92,12 @@ describe('E1 elevation scale (design audit 2026-10-09)', () => {
   });
 });
 
+describe('pressed step on fill controls (design review: fill to line was 1.11:1 on dark, invisible)', () => {
+  it.each(schemes)('%s: the pressed colour is visibly distinct from fill (dark 1.3:1, light 1.2:1)', (scheme, tokens) => {
+    expect(contrast(tokens.pressed, tokens.fill)).toBeGreaterThanOrEqual(scheme === 'dark' ? 1.3 : 1.2);
+  });
+});
+
 describe('contrast of text on the new levels', () => {
   it.each(schemes)('%s: text and muted text reach WCAG 4.5:1 on every level and the fill', (_scheme, tokens) => {
     for (const level of [tokens.bg, tokens.surface, tokens.chrome, tokens.floating, tokens.fill]) {

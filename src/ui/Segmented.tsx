@@ -55,7 +55,7 @@ export function Segmented<T extends string>(props: {
               <View
                 style={[
                   tall ? styles.tallPill : styles.pill,
-                  { backgroundColor: selected ? t.accent : pressed ? t.line : 'transparent', opacity: selected && pressed ? 0.85 : 1 },
+                  { backgroundColor: selected ? t.accent : pressed ? t.pressed : 'transparent', opacity: selected && pressed ? 0.85 : 1 },
                 ]}>
                 <Text style={[tall ? styles.tallLabel : styles.label, { color: selected ? t.accentInk : t.text }]}>{option.label}</Text>
                 {tall && option.count !== undefined ? (

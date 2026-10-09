@@ -1,5 +1,5 @@
 // The one Pressable every button, chip, row and pill in the app is built on, so pressed feedback (F9) is decided in one place:
-// surfaces go to `fill` (or `line` when already on fill), gold dims to 0.85, text-only buttons dim to 0.6, all in 100 ms ease-out.
+// surfaces go to `fill` (or `pressed` when already on fill), gold dims to 0.85, text-only buttons dim to 0.6, all in 100 ms ease-out.
 // Under Reduce Motion the colour change is dropped and the press is opacity only, and instant.
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { Animated, Easing, Pressable, type GestureResponderEvent, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
@@ -31,7 +31,7 @@ export function pressedLook(
   if (feedback === 'dim') {
     return { rest: rest ?? 'transparent', pressed: rest ?? 'transparent', restOpacity: 1, pressedOpacity: 0.6 };
   }
-  const pressedColour = rest === t.fill ? t.line : t.fill;
+  const pressedColour = rest === t.fill ? t.pressed : t.fill;
   // A transparent rest is the pressed colour at alpha 0, because interpolating from `transparent` (black at alpha 0) would pass through grey.
   const restColour = rest ?? `${pressedColour}00`;
   if (reduceMotion) return { rest: restColour, pressed: restColour, restOpacity: 1, pressedOpacity: REDUCED_SURFACE_OPACITY };

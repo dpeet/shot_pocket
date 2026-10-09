@@ -15,6 +15,8 @@ export type Tokens = {
   fill: string;
   /** Fill of the round icon buttons (gear, viewer close and tag): `fill` plus the L3 rim on dark, white plus the L3 shadow on light. */
   circle: string;
+  /** What a control resting on `fill` presses to (Press, Segmented). A step from `fill` of 1.38:1 dark, 1.27:1 light; `line` was only 1.11:1 from fill on dark. */
+  pressed: string;
   /** Old name for `fill` (E1 mapping: the old `raised` was the lifted step, which `fill` now is); new code uses `fill` or `floating`. */
   raised: string;
   line: string;
@@ -58,6 +60,7 @@ export const darkTokens: Tokens = {
   fill: '#383633',
   raised: '#383633',
   circle: '#383633',
+  pressed: '#4D4B47',
   line: '#3E3D3A',
   hairline: '#2B2926',
   shadowSurface: 'inset 0 0.5px 0 0 rgba(255,255,255,0.05)',
@@ -90,6 +93,7 @@ export const lightTokens: Tokens = {
   fill: '#E8E6E2',
   raised: '#E8E6E2',
   circle: '#FFFFFF',
+  pressed: '#D0CDC7',
   line: '#D3D1CD',
   hairline: '#DDDBD6',
   shadowSurface: '0 0 0 0.5px rgba(0,0,0,0.06), 0 1px 2px 0 rgba(0,0,0,0.05)',
