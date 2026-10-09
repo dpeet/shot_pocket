@@ -23,6 +23,7 @@ appId: com.devonpeet.shotpocket
 - tapOn: {id: btn-clear-used}
 - extendedWaitUntil: {visible: "Clear used marks on.*", timeout: 3000, optional: true}   # no sheet when nothing is used
 - tapOn: {text: "Clear used poses", optional: true}
+- scrollUntilVisible: {element: {id: event-summary}, direction: UP}   # the reset rows sit below the fold, so come back up to read the summary
 - assertVisible: {id: event-summary, text: ".*· 0 / 45 shots · 0 poses used"}
 - tapOn: "Back"
 # 1. mark two poses used from the viewer (tile order is the pack's; any two tiles do)
@@ -35,6 +36,7 @@ appId: com.devonpeet.shotpocket
 # 2. Event screen
 - tapOn: {id: btn-gear}
 - assertVisible: {id: screen-event}
+- scrollUntilVisible: {element: {id: event-summary}, direction: UP}   # the reset rows sit below the fold, so come back up to read the summary
 - assertVisible: {id: event-summary, text: ".*· 0 / 45 shots · 2 poses used"}
 - assertVisible: {id: event-saving, text: "OK"}
 - assertVisible: {id: event-app-build, text: "0.0.3"}
@@ -52,6 +54,7 @@ appId: com.devonpeet.shotpocket
 - assertVisible: "Clear used marks on 2 poses?"
 - takeScreenshot: c45-02-clear-used-sheet
 - tapOn: "Cancel"
+- scrollUntilVisible: {element: {id: event-summary}, direction: UP}   # the reset rows sit below the fold, so come back up to read the summary
 - assertVisible: {id: event-summary, text: ".*· 2 poses used"}
 - assertNotVisible: {id: toast}
 # 4. confirm: toast, then Undo restores both (A19)
@@ -60,9 +63,11 @@ appId: com.devonpeet.shotpocket
 - tapOn: {id: btn-clear-used}
 - tapOn: "Clear used poses"
 - assertVisible: "Cleared used marks on 2 poses"
+- scrollUntilVisible: {element: {id: event-summary}, direction: UP}   # the reset rows sit below the fold, so come back up to read the summary
 - assertVisible: {id: event-summary, text: ".*· 0 poses used"}
 - takeScreenshot: c45-03-cleared-toast
 - tapOn: {id: toast-undo}
+- scrollUntilVisible: {element: {id: event-summary}, direction: UP}   # the reset rows sit below the fold, so come back up to read the summary
 - assertVisible: {id: event-summary, text: ".*· 2 poses used"}
 - takeScreenshot: c45-04-cleared-undone
 # 5. checklist: check A1 and add a shot, so the reset has something to undo
@@ -87,6 +92,7 @@ appId: com.devonpeet.shotpocket
 - assertVisible: "Reset checklist to original?"
 - takeScreenshot: c45-06-reset-sheet
 - tapOn: "Cancel"
+- scrollUntilVisible: {element: {id: event-summary}, direction: UP}   # the reset rows sit below the fold, so come back up to read the summary
 - assertVisible: {id: event-summary, text: ".*· 1 / 46 shots · .*"}
 - extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}   # the Undo toast overlaps the reset rows until it clears
 - scrollUntilVisible: {element: {id: btn-reset-checklist}}   # Display sits above Reset (2026-10-08), so the reset rows are below the fold
@@ -94,9 +100,11 @@ appId: com.devonpeet.shotpocket
 - extendedWaitUntil: {visible: "Reset checklist to original?", timeout: 3000}
 - tapOn: "Reset checklist"
 - assertVisible: "Checklist reset"
+- scrollUntilVisible: {element: {id: event-summary}, direction: UP}   # the reset rows sit below the fold, so come back up to read the summary
 - assertVisible: {id: event-summary, text: ".*· 0 / 45 shots · .*"}
 - takeScreenshot: c45-07-reset-toast
 - tapOn: {id: toast-undo}
+- scrollUntilVisible: {element: {id: event-summary}, direction: UP}   # the reset rows sit below the fold, so come back up to read the summary
 - assertVisible: {id: event-summary, text: ".*· 1 / 46 shots · .*"}
 - takeScreenshot: c45-08-reset-undone
 # 7. leave a clean checklist and clean poses behind
@@ -105,11 +113,13 @@ appId: com.devonpeet.shotpocket
 - tapOn: {id: btn-reset-checklist}
 - extendedWaitUntil: {visible: "Reset checklist to original?", timeout: 3000}
 - tapOn: "Reset checklist"
+- scrollUntilVisible: {element: {id: event-summary}, direction: UP}   # the reset rows sit below the fold, so come back up to read the summary
 - assertVisible: {id: event-summary, text: ".*· 0 / 45 shots · .*"}
 - extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}   # the Undo toast overlaps the reset rows until it clears
 - scrollUntilVisible: {element: {id: btn-clear-used}}   # Display sits above Reset (2026-10-08), so the reset rows are below the fold
 - tapOn: {id: btn-clear-used}
 - extendedWaitUntil: {visible: "Clear used marks on.*", timeout: 3000}   # wait for the sheet, or the tap hits the row behind it
 - tapOn: "Clear used poses"
+- scrollUntilVisible: {element: {id: event-summary}, direction: UP}   # the reset rows sit below the fold, so come back up to read the summary
 - assertVisible: {id: event-summary, text: ".*· 0 poses used"}
 - takeScreenshot: c45-09-clean
