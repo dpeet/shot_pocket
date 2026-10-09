@@ -1,0 +1,59 @@
+# Pose viewer zoom: double tap toggles 1x <-> 2.5x, a one-finger drag while zoomed pans instead of paging, and the pager is back at 1x.
+# Maestro cannot pinch; the pinch itself is driven with the iOS Simulator tool's two-finger path.
+appId: com.devonpeet.shotpocket
+---
+- launchApp
+- runFlow: subflows/dismiss-name-prompt.yaml
+- tapOn: "Poses, tab.*"
+- extendedWaitUntil:
+    visible:
+      id: screen-poses
+    timeout: 20000
+- tapOn:
+    id: "pose-tile-.*"
+    index: 0
+- assertVisible:
+    id: viewer-position
+    text: "1 / \\d+"
+- assertVisible:
+    id: viewer-next-zone
+- takeScreenshot: zoom-01-fit
+# zoom in at a point off the centre
+- doubleTapOn:
+    point: "65%, 40%"
+- assertNotVisible:
+    id: viewer-next-zone
+- takeScreenshot: zoom-02-double-tap-in
+# a one-finger drag while zoomed moves the picture; it must not page
+- swipe:
+    start: "80%, 40%"
+    end: "30%, 40%"
+    duration: 400
+- assertVisible:
+    id: viewer-position
+    text: "1 / \\d+"
+- takeScreenshot: zoom-03-panned
+# second double tap resets, and swiping pages again
+- doubleTapOn:
+    point: "50%, 40%"
+- assertVisible:
+    id: viewer-next-zone
+- takeScreenshot: zoom-04-reset
+- swipe:
+    direction: LEFT
+- assertVisible:
+    id: viewer-position
+    text: "2 / \\d+"
+# leaving while zoomed: the next viewer opens at 1x
+- doubleTapOn:
+    point: "50%, 40%"
+- assertNotVisible:
+    id: viewer-next-zone
+- tapOn:
+    id: viewer-close
+- tapOn:
+    id: "pose-tile-.*"
+    index: 0
+- assertVisible:
+    id: viewer-next-zone
+- takeScreenshot: zoom-05-reopened

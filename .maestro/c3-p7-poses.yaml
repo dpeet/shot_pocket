@@ -30,7 +30,10 @@ appId: com.devonpeet.shotpocket
     id: btn-shuffle
 - assertVisible:
     id: poses-count
-    text: ".*· shuffled"
+    text: ".* unused · the couple"
+- assertVisible:
+    id: btn-shuffle
+    selected: true
 - takeScreenshot: p7-03-shuffle
 # 4. viewer
 - tapOn:
@@ -58,25 +61,34 @@ appId: com.devonpeet.shotpocket
 - assertVisible:
     id: viewer-position
     text: "2 / \\d+"
-# 6. used + undo toast + auto-dismiss
+# 6. the check marks used and returns to the grid, where the toast shows; Undo un-uses it
+- tapOn:
+    id: viewer-check
+- assertVisible:
+    id: screen-poses
+- assertNotVisible:
+    id: screen-viewer
+- assertVisible: "Marked used"
+- takeScreenshot: p7-06-used-grid
+- tapOn:
+    id: toast-undo
+- extendedWaitUntil:
+    notVisible:
+      id: toast
+    timeout: 3000
+- tapOn:
+    id: "pose-tile-.*"
+    index: 1
+- assertVisible:
+    id: viewer-meta
+    text: ".*· unused"
 - tapOn:
     id: viewer-check
 - assertVisible: "Marked used"
-- takeScreenshot: p7-06-used
-- tapOn:
-    id: toast-undo
-- assertVisible:
-    id: viewer-check
-    text: "Mark used"
-    optional: true
-- tapOn:
-    id: viewer-check
 - extendedWaitUntil:
     notVisible:
       id: toast
     timeout: 7000
-- tapOn:
-    id: viewer-close
 # 9 (runs before 7, gate G4). empty state on the single-pose pair (chip rows scroll horizontally; y from the hierarchy)
 - repeat:
     while:
@@ -107,8 +119,8 @@ appId: com.devonpeet.shotpocket
     index: 0
 - tapOn:
     id: viewer-check
-- tapOn:
-    id: viewer-close
+- assertVisible:
+    id: screen-poses
 - runFlow:
     file: subflows/toggle-setting.yaml
     env:
@@ -193,5 +205,8 @@ appId: com.devonpeet.shotpocket
     id: viewer-close
 - assertVisible:
     id: poses-count
-    text: ".*· shuffled"
+    text: ".* unused · the couple"
+- assertVisible:
+    id: btn-shuffle
+    selected: true
 - takeScreenshot: p7-10-restart-grid
