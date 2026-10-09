@@ -87,11 +87,12 @@ export function CustomChecklistList(props: {
     ref,
     () => ({
       jumpToWaiting: () => {
+        controller.closeAll(); // an open drawer would otherwise stay open under the jump
         const { content, footer, viewport } = layout.current;
         listRef.current?.scrollToOffset({ offset: waitingScrollTarget(content, footer, viewport), animated: !reduceMotion });
       },
     }),
-    [reduceMotion],
+    [reduceMotion, controller],
   );
 
   const closeOpenRow = useCallback(() => controller.closeAll(), [controller]);

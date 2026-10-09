@@ -363,6 +363,14 @@ describe('Waiting pill', () => {
     expect(listScrollToOffset).toHaveBeenCalledWith({ offset: 1300, animated: true });
   });
 
+  it('closes an open drawer before it jumps', async () => {
+    await mount(withWaiting);
+    await measure(2000, 700, 600);
+    await fireEvent(screen.getByTestId('swipe-row-A1'), 'swipeableOpen', 'left');
+    await press('waiting-pill');
+    expect(swipeMethods('row-A1').close).toHaveBeenCalledTimes(1);
+  });
+
   it('stops at the end of the content when the footer is shorter than the viewport', async () => {
     await mount(withWaiting);
     await measure(2000, 120, 600);
