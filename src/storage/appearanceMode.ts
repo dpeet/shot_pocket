@@ -1,52 +1,25 @@
 // Device-local Appearance choice: follow the system scheme, or force light or dark (Event screen, Display section).
 // Its own kv key, not a field of UiState, because `isUiState` rejects a stored object missing a new field, which would reset focus and filters on upgrade.
-// Same shape as checklistListMode.ts; copy-pasted rather than shared until a third store appears.
-import { useSyncExternalStore } from 'react';
+import { createDeviceChoiceStore, useDeviceChoice, type DeviceChoiceStore } from './deviceChoiceStore';
 import { createSqliteKvStore, type KvStore } from './kv';
 
 export type AppearanceMode = 'system' | 'light' | 'dark';
 
 export const APPEARANCE_KEY = 'app:appearance';
 
-export type AppearanceStore = {
-  get(): AppearanceMode;
-  set(mode: AppearanceMode): void;
-  subscribe(listener: () => void): () => void;
-};
+export type AppearanceStore = DeviceChoiceStore<AppearanceMode>;
 
 /** Reads once and caches. Any read problem means System, so the phone behaves as it did before the toggle existed. */
 export function createAppearanceStore(kv: KvStore): AppearanceStore {
-  let current: AppearanceMode | null = null;
-  const listeners = new Set<() => void>();
-  return {
-    get() {
-      if (current === null) {
-        try {
-          const stored = kv.getItem(APPEARANCE_KEY);
-          current = stored === 'light' || stored === 'dark' ? stored : 'system';
-        } catch (error) {
-          console.warn('appearance not read, using system', error);
-          current = 'system';
-        }
-      }
-      return current;
-    },
-    set(mode) {
-      current = mode;
-      try {
-        kv.setItem(APPEARANCE_KEY, mode);
-      } catch (error) {
-        console.warn('appearance not saved', error);
-      }
-      listeners.forEach((listener) => listener());
-    },
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-  };
+  return createDeviceChoiceStore<AppearanceMode>({
+    kv,
+    key: APPEARANCE_KEY,
+    fallback: 'system',
+    parse: (stored) => (stored === 'light' || stored === 'dark' ? stored : 'system'),
+    serialize: (mode) => mode,
+    readWarning: 'appearance not read, using system',
+    writeWarning: 'appearance not saved',
+  });
 }
 
 let defaultStore: AppearanceStore | null = null;
@@ -58,7 +31,5 @@ export function getDefaultAppearanceStore(): AppearanceStore {
 }
 
 export function useAppearanceMode(): [AppearanceMode, (mode: AppearanceMode) => void] {
-  const store = getDefaultAppearanceStore();
-  const mode = useSyncExternalStore(store.subscribe, store.get);
-  return [mode, store.set];
+  return useDeviceChoice(getDefaultAppearanceStore());
 }

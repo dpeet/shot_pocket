@@ -1,50 +1,25 @@
 // Device-local choice between the native SwiftUI checklist list and the custom React Native one (docs/todo/custom-checklist-list.md 1.1).
 // Its own kv key, not a field of UiState, because `isUiState` rejects a stored object missing a new field, which would reset focus and filters on upgrade.
-import { useSyncExternalStore } from 'react';
+import { createDeviceChoiceStore, useDeviceChoice, type DeviceChoiceStore } from './deviceChoiceStore';
 import { createSqliteKvStore, type KvStore } from './kv';
 
 export type ChecklistListMode = 'native' | 'custom';
 
 export const CHECKLIST_LIST_KEY = 'app:checklistList';
 
-export type ChecklistListModeStore = {
-  get(): ChecklistListMode;
-  set(mode: ChecklistListMode): void;
-  subscribe(listener: () => void): () => void;
-};
+export type ChecklistListModeStore = DeviceChoiceStore<ChecklistListMode>;
 
 /** Reads once and caches, so both screens agree and a failing kv cannot flip the list mid-session. Any read problem means Native, the wedding-day-safe list. */
 export function createChecklistListModeStore(kv: KvStore): ChecklistListModeStore {
-  let current: ChecklistListMode | null = null;
-  const listeners = new Set<() => void>();
-  return {
-    get() {
-      if (current === null) {
-        try {
-          current = kv.getItem(CHECKLIST_LIST_KEY) === 'custom' ? 'custom' : 'native';
-        } catch (error) {
-          console.warn('checklist list mode not read, using native', error);
-          current = 'native';
-        }
-      }
-      return current;
-    },
-    set(mode) {
-      current = mode;
-      try {
-        kv.setItem(CHECKLIST_LIST_KEY, mode);
-      } catch (error) {
-        console.warn('checklist list mode not saved', error);
-      }
-      listeners.forEach((listener) => listener());
-    },
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-  };
+  return createDeviceChoiceStore<ChecklistListMode>({
+    kv,
+    key: CHECKLIST_LIST_KEY,
+    fallback: 'native',
+    parse: (stored) => (stored === 'custom' ? 'custom' : 'native'),
+    serialize: (mode) => mode,
+    readWarning: 'checklist list mode not read, using native',
+    writeWarning: 'checklist list mode not saved',
+  });
 }
 
 let defaultStore: ChecklistListModeStore | null = null;
@@ -56,7 +31,5 @@ export function getDefaultChecklistListModeStore(): ChecklistListModeStore {
 }
 
 export function useChecklistListMode(): [ChecklistListMode, (mode: ChecklistListMode) => void] {
-  const store = getDefaultChecklistListModeStore();
-  const mode = useSyncExternalStore(store.subscribe, store.get);
-  return [mode, store.set];
+  return useDeviceChoice(getDefaultChecklistListModeStore());
 }
