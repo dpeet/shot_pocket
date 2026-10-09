@@ -59,7 +59,7 @@ export function Segmented<T extends string>(props: {
                 ]}>
                 <Text style={[tall ? styles.tallLabel : styles.label, { color: selected ? t.accentInk : t.text }]}>{option.label}</Text>
                 {tall && option.count !== undefined ? (
-                  <Text style={[styles.count, { color: selected ? t.accentInk : t.textMuted }]}>{option.count}</Text>
+                  <Text style={[styles.count, { color: selected ? t.accentInk : t.text }]}>{option.count}</Text>
                 ) : null}
               </View>
             )}
@@ -82,5 +82,5 @@ const styles = StyleSheet.create({
   tallTarget: { flex: 1, minHeight: 52, height: 52 },
   tallPill: { flex: 1, borderRadius: radii.tile, alignItems: 'center', justifyContent: 'center', gap: 1 },
   tallLabel: { fontSize: 17, lineHeight: 20, fontWeight: '700' },
-  count: { fontSize: 12, lineHeight: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  count: { fontSize: 12, lineHeight: 15, fontWeight: '500', fontVariant: ['tabular-nums'] },
 });

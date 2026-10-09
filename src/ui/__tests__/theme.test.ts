@@ -112,6 +112,17 @@ describe('contrast of text on the new levels', () => {
     }
   });
 
+  it.each(schemes)('%s: text reaches Lc 60 on fill, the list switcher track (the count line uses text there, because dark textMuted on fill is Lc 57.5)', (_scheme, tokens) => {
+    expect(Math.abs(apca(tokens.text, tokens.fill))).toBeGreaterThanOrEqual(60);
+  });
+
+  // Light only: the dark hairline is a deliberately faint step on a near-black ground (APCA reads it as 0 there) and the review did not flag it.
+  it('light: the hairline reaches the Lc 15 non-text floor on the ground and the surface', () => {
+    for (const level of [lightTokens.bg, lightTokens.surface]) {
+      expect(Math.abs(apca(lightTokens.hairline, level))).toBeGreaterThanOrEqual(15);
+    }
+  });
+
   it('DP2: dark textMuted is #BDB8AE', () => {
     expect(darkTokens.textMuted).toBe('#BDB8AE');
   });

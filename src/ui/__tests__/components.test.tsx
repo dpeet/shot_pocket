@@ -53,6 +53,8 @@ describe('Segmented (S1)', () => {
     ];
     await render(<Segmented tall options={tall} value="all" onChange={() => {}} />);
     expect(screen.getByText('0/45')).toBeTruthy();
+    // textMuted on the fill track is under the label floor on dark (Lc 57.5), so an unselected count is plain text ink.
+    expect(StyleSheet.flatten(screen.getByText('0/14').props.style).color).toBe(t.text);
     expect(screen.getByTestId('sw-all').props.accessibilityLabel).toBe('All lists overview, 0/45 done');
   });
 });

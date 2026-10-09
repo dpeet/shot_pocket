@@ -95,7 +95,7 @@ export const lightTokens: Tokens = {
   circle: '#FFFFFF',
   pressed: '#D0CDC7',
   line: '#D3D1CD',
-  hairline: '#DDDBD6',
+  hairline: '#D0CEC8',
   shadowSurface: '0 0 0 0.5px rgba(0,0,0,0.06), 0 1px 2px 0 rgba(0,0,0,0.05)',
   shadowChrome: '0 -1px 0 0 rgba(0,0,0,0.06), 0 -4px 16px 0 rgba(0,0,0,0.06)',
   shadowFloating: '0 1px 2px 0 rgba(0,0,0,0.08), 0 4px 12px 0 rgba(0,0,0,0.1)',
