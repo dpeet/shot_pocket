@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Animated, StyleSheet, Text } from 'react-native';
 import { FilterPanel } from '../FilterPanel';
 import { createCollapseMotion, releaseVelocity, settleCollapsed } from '../FilterPanelMotion';
+import { lightTokens } from '../theme';
 import { GRABBER, GRABBER_ROW_HEIGHT, GRABBER_TOUCH } from '../SheetFrameGrabber';
 
 describe('settleCollapsed', () => {
@@ -140,5 +141,20 @@ describe('FilterPanel', () => {
       jest.runAllTimers();
     });
     expect(StyleSheet.flatten(screen.getByTestId('filter-panel-clip').props.style).height).toBe(68);
+  });
+});
+
+describe('E1 chrome level', () => {
+  it('the panel is L2 floating chrome with its shadow stack', async () => {
+    await render(
+      <FilterPanel label="Filters" collapsed={false} onCollapsedChange={() => {}}>
+        <Text>x</Text>
+      </FilterPanel>,
+    );
+    // Jest resolves the OS scheme to light.
+    expect(StyleSheet.flatten(screen.getByTestId('filter-panel').props.style)).toMatchObject({
+      backgroundColor: lightTokens.chrome,
+      boxShadow: lightTokens.shadowChrome,
+    });
   });
 });
