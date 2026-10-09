@@ -38,7 +38,7 @@ export function TagEditSheet(props: {
         </View>
       </View>
       <View style={styles.field}>
-        <SectionLabel>{`LOOKS · up to ${MAX_LOOKS}`}</SectionLabel>
+        <SectionLabel hint={`up to ${MAX_LOOKS}`}>LOOKS</SectionLabel>
         <View style={styles.chips}>
           {props.looks.map((look) => {
             const selected = draft.looks.includes(look);

@@ -197,6 +197,16 @@ describe('SectionLabel', () => {
   });
 });
 
+describe('SectionLabel hint', () => {
+  it('keeps the hint in normal case beside the uppercase label', async () => {
+    await render(<SectionLabel hint="up to 3">Looks</SectionLabel>);
+    const label = screen.getByText(/Looks/);
+    expect(StyleSheet.flatten(label.props.style).textTransform).toBe('uppercase');
+    const hint = screen.getByText('· up to 3');
+    expect(StyleSheet.flatten(hint.props.style)).toMatchObject({ textTransform: 'none', letterSpacing: 0 });
+  });
+});
+
 describe('Floating', () => {
   it('is an L3 surface with the object shadow, or the FAB shadow at L4', async () => {
     await render(

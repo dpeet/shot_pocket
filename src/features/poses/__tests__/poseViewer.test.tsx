@@ -183,7 +183,7 @@ describe('tag edit sheet', () => {
     await renderPosesApp(makeStore());
     await fireEvent.press(screen.getByTestId(`pose-tile-${A}`));
     await fireEvent.press(screen.getByTestId('viewer-edit-tags'));
-    expect(screen.getByText('LOOKS · up to 3')).toBeTruthy();
+    expect(screen.getByText('· up to 3')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('tag-look-playful')); // now romantic, classic, playful
     await fireEvent.press(screen.getByTestId('tag-look-editorial')); // a 4th does nothing
     expect(screen.getByTestId('tag-look-playful')).toBeSelected();
