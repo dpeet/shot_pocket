@@ -84,6 +84,8 @@ function Glyph(props: { name: string; color: string; size: number }): ReactEleme
 
 /** Waits this long before showing the pressed colour, because a scroll or swipe that starts on a row would otherwise flash it (RN's Pressable `unstable_pressDelay`). */
 export const ROW_PRESS_DELAY_MS = 90;
+/** Pressability starts its long-press timer at delayLongPress + delayPressIn (RN 0.86 Pressability.js), so subtracting the press delay keeps the long press (the drag start) at LONG_PRESS_MS, before the list pan arms at 450 ms. */
+export const ROW_LONG_PRESS_DELAY_MS = LONG_PRESS_MS - ROW_PRESS_DELAY_MS;
 export const rowBackground = (t: Tokens, pressed: boolean): string => (pressed ? t.fill : t.bg);
 
 function StatusMark({ item, t }: { item: ItemView; t: Tokens }): ReactElement {
@@ -244,7 +246,7 @@ export function CustomItemRow(props: {
           accessibilityLabel={rowAccessibilityLabel(item, section)}
           accessibilityActions={accessibilityActions}
           onAccessibilityAction={onAccessibilityAction}
-          delayLongPress={LONG_PRESS_MS}
+          delayLongPress={ROW_LONG_PRESS_DELAY_MS}
           onPress={() => {
             if (Date.now() - lastSwipeAt.current < TAP_GUARD_MS) return;
             // No open-row branch: while a drawer is open the library makes the content pointer-events 'box-only' and its own tap closes the row.

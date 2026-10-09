@@ -5,7 +5,7 @@ import { renderRouter } from 'expo-router/testing-library';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 import ChecklistScreen from '../../../../app/(tabs)/checklist';
 import { darkTokens } from '../../../ui/theme';
-import { ROW_PRESS_DELAY_MS, rowBackground } from '../CustomItemRow';
+import { LONG_PRESS_MS, ROW_LONG_PRESS_DELAY_MS, ROW_PRESS_DELAY_MS, rowBackground } from '../CustomItemRow';
 import { getEventSeed } from '../../../pack';
 import { getDefaultChecklistListModeStore } from '../../../storage/checklistListMode';
 import { createDocsStore, type DocsStore } from '../../../storage/docsStore';
@@ -81,6 +81,11 @@ describe('custom list rows', () => {
   it('delays the pressed state by 80-100 ms so a scroll or swipe starting on a row does not flash it', () => {
     expect(ROW_PRESS_DELAY_MS).toBeGreaterThanOrEqual(80);
     expect(ROW_PRESS_DELAY_MS).toBeLessThanOrEqual(100);
+  });
+
+  // Regression: delayLongPress 400 + the 90 ms press delay armed the long press at 490 ms, after the list pan (450 ms) had taken the touch, so no drag.
+  it('the long press still fires at LONG_PRESS_MS in total, because Pressability adds the press delay to delayLongPress', () => {
+    expect(ROW_LONG_PRESS_DELAY_MS + ROW_PRESS_DELAY_MS).toBe(LONG_PRESS_MS);
   });
 
   it('the swipe drawer buttons give pressed feedback (an animated opacity from Press)', async () => {
