@@ -5,6 +5,7 @@ import { renderRouter } from 'expo-router/testing-library';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 import ChecklistScreen from '../../../../app/(tabs)/checklist';
 import { darkTokens } from '../../../ui/theme';
+import { LIST_PAN_AFTER_MS } from '../CustomChecklistList';
 import { LONG_PRESS_MS, ROW_LONG_PRESS_DELAY_MS, ROW_PRESS_DELAY_MS, rowBackground } from '../CustomItemRow';
 import { getEventSeed } from '../../../pack';
 import { getDefaultChecklistListModeStore } from '../../../storage/checklistListMode';
@@ -86,6 +87,7 @@ describe('custom list rows', () => {
   // Regression: delayLongPress 400 + the 90 ms press delay armed the long press at 490 ms, after the list pan (450 ms) had taken the touch, so no drag.
   it('the long press still fires at LONG_PRESS_MS in total, because Pressability adds the press delay to delayLongPress', () => {
     expect(ROW_LONG_PRESS_DELAY_MS + ROW_PRESS_DELAY_MS).toBe(LONG_PRESS_MS);
+    expect(LONG_PRESS_MS).toBeLessThanOrEqual(LIST_PAN_AFTER_MS - 25); // margin: timers jitter by tens of ms
   });
 
   it('the swipe drawer buttons give pressed feedback (an animated opacity from Press)', async () => {

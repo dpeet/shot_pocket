@@ -20,7 +20,7 @@ import { createOpenRowController } from './openRowController';
 
 // The list pan wakes a little after the row's long press (400 ms), so a swipe's horizontal movement in the first moments is the
 // swipeable's alone.
-const LIST_PAN_AFTER_MS = 450;
+export const LIST_PAN_AFTER_MS = 450;
 // Until the header reports its real height (canvas: 18 + 16 + 8 padding and text).
 const WAITING_HEADER_HEIGHT = 44;
 

@@ -2,6 +2,15 @@
 # it receives taps and drags there (point 50%,10% of the grabber's own bounds is about 15 pt above the panel's top edge, over a grid tile / list row),
 # then captures both panels expanded and collapsed in dark and light. Run on a Release build; shots land in .verify/shots/panel-grabber/.
 appId: com.devonpeet.shotpocket
+# A failure mid-flow can leave the Checklist panel collapsed (persisted in FilterPanelStore), and a collapsed panel hides its content from XCUITest, so every
+# later flow would fail to find switcher-* ids. Re-expand it.
+onFlowComplete:
+  - runFlow:
+      when:
+        visible: {id: screen-checklist}
+        notVisible: {id: switcher-all}
+      commands:
+        - tapOn: {id: filter-panel-grabber, point: "50%,10%"}
 ---
 - launchApp
 - runFlow: subflows/dismiss-name-prompt.yaml
@@ -27,6 +36,8 @@ appId: com.devonpeet.shotpocket
 # (opening a card would focus its list and show the list-meta band)
 - tapOn: "Checklist, tab.*"
 - extendedWaitUntil: {visible: {id: screen-checklist}, timeout: 10000}
+- tapOn: {id: switcher-all, optional: true}   # ui.focusListId persists: a list another flow left focused shows list-meta, so return to the overview first
+- assertVisible: {id: overview-card-C}
 - assertVisible: {id: switcher-all}
 - tapOn: {id: filter-panel-grabber, point: "50%,10%"}
 - assertNotVisible: {id: switcher-all}
