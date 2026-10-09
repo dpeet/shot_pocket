@@ -9,7 +9,7 @@ Shot Pocket: an offline wedding pose book plus shot checklist on Devon's and Dev
 - Open work: `docs/todo/INDEX.md` and the todos it lists.
 - What was built, where, how to verify, and why (one doc per area): `docs/complete/` — `pose-pack-pipeline`, `checklist-content`, `shared-state-crdt`, `pose-book-ui`, `checklist-ui`, `relay-sync`, `app-shell-event-screen`, `verify-harness`, `package-updates` (each `-2026-10.md`).
 - Phone install, review, rehearsal and fallback (Devon, by hand): `docs/MVP_Test_Runbook.md`
-- Simulator verification harness (`scripts/verify/mac.sh` + Maestro): `docs/reference/verify-harness.md`
+- Simulator verification harness (`scripts/verify/mac.sh` + Maestro): `docs/reference/verify-harness.md`. Per fix, run only the flows that cover what the change touched; run the full suite once before a phone build (Devon D11, 2026-10-08), because the full suite takes about 11 min and re-running it after every batch made each fix round trip 45–60 min.
 - Asking Devon a visual question (Devon 2026-10-08): for something already built, attach a simulator screenshot or video of each option; for a "what to build" fork, draw the options on design canvas v13 (below) and update the canvas once decided, because he can't judge a layout from prose and the canvas is the screen spec.
 - Reference: `docs/reference/the couple Wedding Schedule and Shots.md` (checklist source), `docs/reference/jn-fallback-note.txt` (Apple Note fallback), `docs/research/`, design canvas v13 (approved screen spec, read with the Artifact tool): https://claude.ai/artifact/canvas-id
 
