@@ -5,6 +5,9 @@ import { StyleSheet, Text } from 'react-native';
 import { Press } from './Press';
 import { MIN_TARGET, useTheme } from './theme';
 
+/** The button's own horizontal padding: its ink sits this far in from its box, so a screen aligns the ink by subtracting it from the edge it wants. */
+export const TEXT_BUTTON_INSET = 12;
+
 export function TextButton(props: {
   label: string;
   /** `accent` is gold text (accentText, readable on light), `danger` red, `muted` for Cancel. */
@@ -36,6 +39,6 @@ export function TextButton(props: {
 }
 
 const styles = StyleSheet.create({
-  button: { minHeight: MIN_TARGET, minWidth: MIN_TARGET, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  button: { minHeight: MIN_TARGET, minWidth: MIN_TARGET, paddingHorizontal: TEXT_BUTTON_INSET, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   label: { fontSize: 17, fontWeight: '600' },
 });

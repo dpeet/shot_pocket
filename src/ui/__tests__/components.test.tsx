@@ -7,7 +7,8 @@ import { IconCircleButton } from '../IconCircleButton';
 import { PillButton } from '../PillButton';
 import { SectionLabel } from '../SectionLabel';
 import { SEGMENT_HIT_HEIGHT, SEGMENT_VISIBLE_HEIGHT, TRACK_HEIGHT, Segmented } from '../Segmented';
-import { TextButton } from '../TextButton';
+import { SHEET_HEADER_INSET, SHEET_INSET } from '../SheetFrame';
+import { TEXT_BUTTON_INSET, TextButton } from '../TextButton';
 import { WHO_DISC_SIZE, WhoDisc, whoDiscLook } from '../WhoDisc';
 import { MIN_TARGET, darkTokens, lightTokens } from '../theme';
 
@@ -120,6 +121,13 @@ describe('IconCircleButton', () => {
   it('can be forced to the dark tokens for the always-dark pose viewer', async () => {
     await render(<IconCircleButton testID="x" symbol="xmark" label="Close" tokens={darkTokens} onPress={() => {}} />);
     expect(flat('x').boxShadow).toBe(darkTokens.shadowFloating);
+  });
+});
+
+describe('text button ink alignment', () => {
+  it('the sheet header Cancel ink lands on the body inset (16), not 20', () => {
+    expect(SHEET_HEADER_INSET + TEXT_BUTTON_INSET).toBe(SHEET_INSET);
+    expect(SHEET_INSET).toBe(16);
   });
 });
 

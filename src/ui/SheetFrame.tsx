@@ -2,8 +2,13 @@
 import type { ReactElement, ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Grabber } from './SheetFrameGrabber';
-import { TextButton } from './TextButton';
+import { TEXT_BUTTON_INSET, TextButton } from './TextButton';
 import { radii, useTheme } from './theme';
+
+/** Left edge of the body content; the header's Cancel and Save inks align to it too. */
+export const SHEET_INSET = 16;
+/** The header inset that puts the Cancel/Save ink on `SHEET_INSET` (it was 8, which put the ink at 20 against the body's 16). */
+export const SHEET_HEADER_INSET = SHEET_INSET - TEXT_BUTTON_INSET;
 
 export function SheetFrame(props: {
   visible: boolean;
@@ -50,7 +55,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   sheet: { flex: 1, borderTopLeftRadius: radii.sheet, borderTopRightRadius: radii.sheet, overflow: 'hidden' },
   grabberRow: { alignItems: 'center', paddingTop: 8 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 4, paddingHorizontal: 8, paddingBottom: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 4, paddingHorizontal: SHEET_HEADER_INSET, paddingBottom: 8 },
   title: { fontSize: 17, lineHeight: 22, fontWeight: '700' },
-  body: { gap: 20, paddingTop: 8, paddingHorizontal: 16, paddingBottom: 24 },
+  body: { gap: 20, paddingTop: 8, paddingHorizontal: SHEET_INSET, paddingBottom: 24 },
 });

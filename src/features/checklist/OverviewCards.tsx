@@ -4,9 +4,12 @@ import type { ReactElement } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { EventView } from '../../domain/eventDoc';
 import { Press } from '../../ui/Press';
-import { TextButton } from '../../ui/TextButton';
+import { TEXT_BUTTON_INSET, TextButton } from '../../ui/TextButton';
 import { radii, space, useTheme } from '../../ui/theme';
 import { overviewCard } from './checklistActions';
+
+/** Where a card's text starts, measured from the column edge. */
+export const CARD_TEXT_INSET = space.l;
 
 export function OverviewCards(props: {
   event: EventView;
@@ -59,7 +62,7 @@ export function OverviewCards(props: {
 
 const styles = StyleSheet.create({
   column: { paddingHorizontal: space.l, paddingBottom: space.l, gap: 10 },
-  card: { borderRadius: radii.card, paddingVertical: 14, paddingHorizontal: space.l, gap: space.s },
+  card: { borderRadius: radii.card, paddingVertical: 14, paddingHorizontal: CARD_TEXT_INSET, gap: space.s },
   headingRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space.m },
   heading: { flexShrink: 1, fontSize: 17, lineHeight: 22, fontWeight: '700' },
   progress: { fontVariant: ['tabular-nums'] },
@@ -68,5 +71,6 @@ const styles = StyleSheet.create({
   fill: { height: 4 },
   nextRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.s },
   next: { flexShrink: 1, fontSize: 15, lineHeight: 20 },
-  newList: { alignSelf: 'flex-start' },
+  // The button's ink sits TEXT_BUTTON_INSET in from its box, so offsetting by the card's text inset lines it up with the card text above it.
+  newList: { alignSelf: 'flex-start', marginLeft: CARD_TEXT_INSET - TEXT_BUTTON_INSET },
 });

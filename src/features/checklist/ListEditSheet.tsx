@@ -81,5 +81,6 @@ const styles = StyleSheet.create({
   field: { gap: 8 },
   input: { height: 52, borderRadius: radii.input, borderWidth: 1, paddingHorizontal: 14, fontSize: 17 },
   multiline: { height: undefined, minHeight: 52, paddingVertical: 14 },
+  // -12 cancels TextButton's own 12 pt horizontal padding, so the Delete ink lines up with the fields above it.
   delete: { alignSelf: 'flex-start', marginLeft: -12 },
 });
