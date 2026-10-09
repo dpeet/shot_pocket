@@ -20,6 +20,7 @@ Not todos: the PRD (`wedding-shot-companion.md`) and the spec (`wedding-shot-com
 | Todo | Status | I | E | R | Notes |
 |---|---|---|---|---|---|
 | `after-the-wedding` | backlog | med | low | low | Retro, D12 decision, npm float after the cooldown |
+| `pose-grid-reorder` | define | med | med | med | Long-press drag on the Poses grid (sortables Sortable.Grid) behind an Experimental switch, per-phone order; D1–D5 open for Devon |
 
 ## P2 — Queued
 
