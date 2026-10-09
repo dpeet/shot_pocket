@@ -38,7 +38,7 @@ export default function PoseViewerScreen() {
   const [zoomed, setZoomed] = useState(false);
 
   const allPoses = useMemo(
-    () => projectPoses(pack.manifest, pack.tags, posesDoc, event.usedPoseIds, NO_FILTER, 0).poses,
+    () => projectPoses(pack.manifest, pack.tags, posesDoc, event.usedPoseIds, NO_FILTER, 0, []).poses,
     [posesDoc, event.usedPoseIds],
   );
   const byId = useMemo(() => new Map(allPoses.map((pose) => [pose.id, pose])), [allPoses]);
@@ -53,6 +53,7 @@ export default function PoseViewerScreen() {
       event.usedPoseIds,
       { moment: ui.poseFilter.moment, look: ui.poseFilter.look, hideUsed: ui.hideUsed },
       ui.shuffleSeed,
+      [],
     ).poses.map((pose) => pose.id);
     return viewerPageIds(filtered, allPoses.map((pose) => pose.id), openId);
   });

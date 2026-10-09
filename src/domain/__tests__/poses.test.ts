@@ -116,8 +116,8 @@ describe('setTagOverride', () => {
 });
 
 describe('projectPoses', () => {
-  const project = (filter: PoseFilter, used: ReadonlySet<string> = noUsed, doc = emptyPoses(), seed = 0) =>
-    projectPoses(tinyManifest, tinyTags, doc, used, filter, seed);
+  const project = (filter: PoseFilter, used: ReadonlySet<string> = noUsed, doc = emptyPoses(), seed = 0, order: readonly string[] = []) =>
+    projectPoses(tinyManifest, tinyTags, doc, used, filter, seed, order);
 
   it('lists the whole manifest in order by default, with counts and vocab', () => {
     const view = project(open);
@@ -163,9 +163,28 @@ describe('projectPoses', () => {
   it('ignores tag and override ids that are not in the manifest', () => {
     const tags: Tags = { ...tinyTags, tags: { ...tinyTags.tags, ffffffffffff: { moment: 'reception', looks: [], peopleCount: 1, source: 'ai' } } };
     const doc = setTagOverride(emptyPoses(), ctx, 'eeeeeeeeeeee', { moment: 'reception' }).doc;
-    const view = projectPoses(tinyManifest, tags, doc, noUsed, { moment: 'reception', look: null, hideUsed: false }, 0);
+    const view = projectPoses(tinyManifest, tags, doc, noUsed, { moment: 'reception', look: null, hideUsed: false }, 0, []);
     expect(ids(view)).toEqual([]);
     expect(view.total).toBe(4);
+  });
+
+  it('an empty order projects exactly manifest order', () => {
+    expect(ids(project(open, noUsed, emptyPoses(), 0, []))).toEqual([P1, P2, P3, P4]);
+    expect(ids(project(open, noUsed, emptyPoses(), 42, []))).toEqual(ids(project(open, noUsed, emptyPoses(), 42)));
+  });
+
+  it('applies a custom order before the filter', () => {
+    const order = [P4, P3, P2, P1];
+    expect(ids(project(open, noUsed, emptyPoses(), 0, order))).toEqual(order);
+    expect(ids(project({ moment: null, look: null, hideUsed: true }, new Set([P3]), emptyPoses(), 0, order))).toEqual([P4, P2, P1]);
+    expect(project(open, noUsed, emptyPoses(), 0, order)).toMatchObject({ total: 4, unusedTotal: 4 });
+  });
+
+  it('shuffles the custom-ordered filtered list with the same seed', () => {
+    const order = [P4, P3, P2, P1];
+    const hideUsed = { moment: null, look: null, hideUsed: true };
+    const expected = seededShuffle([P4, P3, P1], 42);
+    expect(ids(project(hideUsed, new Set([P2]), emptyPoses(), 42, order))).toEqual(expected);
   });
 
   it('shuffles by seed, reproducibly, and keeps manifest order at seed 0', () => {

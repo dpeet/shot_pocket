@@ -1,5 +1,5 @@
 ---
-status: define
+status: develop
 created: 2026-10-09
 updated: 2026-10-09
 impact: med
@@ -44,7 +44,7 @@ Long-press a pose tile on the Poses grid and drag it to a new place; the order i
 
 | Phase | Scope | Status |
 |-------|-------|--------|
-| 1 | Order domain and stores (tests first) | Pending |
+| 1 | Order domain and stores (tests first) | Done |
 | 2 | Gesture spike, then grid, screen, viewer and Event wiring | Pending |
 | 3 | Flows and screenshots | Pending |
 
@@ -64,10 +64,10 @@ Long-press a pose tile on the Poses grid and drag it to a new place; the order i
 
 ### Phase 1: Order domain and stores (tests first)
 
-- [ ] 1.1 `src/domain/__tests__/poseOrder.test.ts` then `src/domain/poseOrder.ts`: `orderedIds` (empty stored, unknown ids dropped, new pack ids appended in manifest order, duplicates once), `slotFill` (unfiltered = plain move; filtered keeps hidden slots; shuffled view; mismatched sets → `null`), `stepVisible` (ends null, filtered neighbours). A fast-check property: `slotFill` output is a permutation of the input and the input filtered to the visible set equals `newVisibleIds`.
-- [ ] 1.2 `projectPoses` gains the required `order` argument; update `src/domain/__tests__/poses.test.ts` (custom order then filter then shuffle; an empty order projects exactly the manifest order), `convergence.properties.test.ts`, `posesModel.test.ts` and the four app call sites (`app/(tabs)/poses.tsx` ×2, `app/pose/[id].tsx` ×2; the app passes `[]` until 2.4/2.5).
-- [ ] 1.3 `src/storage/__tests__/poseOrderStore.test.ts` + `poseOrderStore.ts`; `poseDragMode.ts` with its test (memory kv, `failNext` read/write cases, corrupt JSON → `[]` plus warn).
-- [ ] 1.4 Gates: `npm run lint`, `npm run typecheck`, `npm test` exit 0.
+- [x] 1.1 `src/domain/__tests__/poseOrder.test.ts` then `src/domain/poseOrder.ts`: `orderedIds` (empty stored, unknown ids dropped, new pack ids appended in manifest order, duplicates once), `slotFill` (unfiltered = plain move; filtered keeps hidden slots; shuffled view; mismatched sets → `null`), `stepVisible` (ends null, filtered neighbours). A fast-check property: `slotFill` output is a permutation of the input and the input filtered to the visible set equals `newVisibleIds`.
+- [x] 1.2 `projectPoses` gains the required `order` argument; update `src/domain/__tests__/poses.test.ts` (custom order then filter then shuffle; an empty order projects exactly the manifest order), `convergence.properties.test.ts`, `posesModel.test.ts` and the four app call sites (`app/(tabs)/poses.tsx` ×2, `app/pose/[id].tsx` ×2; the app passes `[]` until 2.4/2.5).
+- [x] 1.3 `src/storage/__tests__/poseOrderStore.test.ts` + `poseOrderStore.ts`; `poseDragMode.ts` with its test (memory kv, `failNext` read/write cases, corrupt JSON → `[]` plus warn). (Done as: `parse` throws on a wrong shape, so the store's own read fallback gives `[]` with one warning, "pose order not read, using pack order", for both corrupt JSON and a non-array.)
+- [x] 1.4 Gates: `npm run lint`, `npm run typecheck`, `npm test` exit 0.
 
 ### Phase 2: Gesture spike, then grid, screen, viewer and Event wiring
 

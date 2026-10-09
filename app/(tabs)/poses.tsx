@@ -49,7 +49,7 @@ export default function PosesScreen() {
   }, []);
 
   const view = useMemo(
-    () => projectPoses(pack.manifest, pack.tags, posesDoc, event.usedPoseIds, { moment, look, hideUsed: ui.hideUsed }, ui.shuffleSeed),
+    () => projectPoses(pack.manifest, pack.tags, posesDoc, event.usedPoseIds, { moment, look, hideUsed: ui.hideUsed }, ui.shuffleSeed, []),
     [posesDoc, event.usedPoseIds, moment, look, ui.hideUsed, ui.shuffleSeed],
   );
 
@@ -62,7 +62,7 @@ export default function PosesScreen() {
   // Distinguishes "everything here is used" from "nothing matches this moment and look".
   const allUsed = useMemo(() => {
     if (view.poses.length > 0 || !ui.hideUsed) return false;
-    return projectPoses(pack.manifest, pack.tags, posesDoc, event.usedPoseIds, { moment, look, hideUsed: false }, 0).poses.length > 0;
+    return projectPoses(pack.manifest, pack.tags, posesDoc, event.usedPoseIds, { moment, look, hideUsed: false }, 0, []).poses.length > 0;
   }, [view.poses.length, ui.hideUsed, posesDoc, event.usedPoseIds, moment, look]);
 
   return (
