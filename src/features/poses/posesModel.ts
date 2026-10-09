@@ -58,9 +58,9 @@ export function tileAccessibilityLabel(position: number, pose: PoseView): string
   return parts.join(', ');
 }
 
-/** VoiceOver actions on a sortable-grid tile: activate (open, because custom actions replace the default tap) plus the two moves. */
+/** VoiceOver actions on a sortable-grid tile: the two moves. No 'activate' entry, because Fabric turns every accessibilityActions entry into a rotor custom action (it read as a literal "activate"); double-tap goes through onAccessibilityTap. */
 export function tileAccessibilityActions(): { name: string; label?: string }[] {
-  return [{ name: 'activate' }, { name: 'moveEarlier', label: 'Move earlier' }, { name: 'moveLater', label: 'Move later' }];
+  return [{ name: 'moveEarlier', label: 'Move earlier' }, { name: 'moveLater', label: 'Move later' }];
 }
 
 /** Spoken after a VoiceOver move; `position` is 1-based in the shown order. */

@@ -285,6 +285,16 @@ describe('Reset pose order (pose-grid-reorder 2.6)', () => {
     expect(toastMessage()).toBe('Pose order is already the original');
   });
 
+  it('a stored order equal to the pack order (and no shuffle) also toasts instead of asking', async () => {
+    await mount();
+    await act(async () => {
+      getDefaultPoseOrderStore().set([...TINY_POSE_IDS]);
+    });
+    await press('btn-reset-pose-order');
+    expect(sheet).not.toHaveBeenCalled();
+    expect(toastMessage()).toBe('Pose order is already the original');
+  });
+
   it('confirm clears the order and the shuffle seed; Undo restores both', async () => {
     const { store } = await mount((s) => {
       s.updateUi({ shuffleSeed: 7 });

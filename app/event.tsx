@@ -16,6 +16,7 @@ import {
   summaryLine,
   usedInPackCount,
 } from '../src/features/event/eventModel';
+import { orderedIds } from '../src/domain/poseOrder';
 import { getEventSeed, pack } from '../src/pack';
 import { useAppearanceMode, type AppearanceMode } from '../src/storage/appearanceMode';
 import { useChecklistListMode, type ChecklistListMode } from '../src/storage/checklistListMode';
@@ -138,7 +139,10 @@ export default function EventScreen(): ReactElement {
 
   // The order is this phone's own (never synced), so Undo restores the order store and the shuffle seed directly, not through the docs undo stack.
   const askResetPoseOrder = (): void => {
-    if (poseOrder.length === 0 && ui.shuffleSeed === 0) {
+    // A stored order equal to the pack order (e.g. dragged back) is also the original.
+    const manifestIds = pack.manifest.images.map((image) => image.id);
+    const isOriginal = orderedIds(manifestIds, poseOrder).every((id, i) => id === manifestIds[i]);
+    if (isOriginal && ui.shuffleSeed === 0) {
       toast.show({ text: 'Pose order is already the original' });
       return;
     }

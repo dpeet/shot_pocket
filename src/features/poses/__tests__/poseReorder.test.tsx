@@ -1,13 +1,14 @@
 // Poses grid drag-to-reorder (docs/todo/pose-grid-reorder.md) through the sortables stand-in (__fixtures__/sortablesMock, registered in jest.setup.js).
 // The gestures themselves are proven in the simulator; these tests cover what the screen does with a drop, a VoiceOver step and a tap.
-import { fireEvent, screen } from '@testing-library/react-native';
-import { AccessibilityInfo } from 'react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { AccessibilityInfo, AppState, type AppStateStatus } from 'react-native';
 
 import { TINY_POSE_IDS } from '../../../domain/__fixtures__/domainFixtures';
 import { seededShuffle } from '../../../domain/poses';
 import { getDefaultPoseDragModeStore } from '../../../storage/poseDragMode';
 import { POSE_ORDER_KEY, getDefaultPoseOrderStore } from '../../../storage/poseOrderStore';
 import { makeStore, renderPosesApp } from '../__fixtures__/renderPoses';
+import { gridMounts } from '../__fixtures__/sortablesMock';
 import { TAP_MAX_HOLD_MS } from '../SortablePoseGrid';
 
 jest.mock('../../../pack', () => jest.requireActual('../__fixtures__/fixturePack'));
@@ -20,6 +21,7 @@ const [A, B, C, D] = TINY_POSE_IDS; // A couple portraits · B details · C cere
 const tileIds = () => screen.queryAllByTestId(/^pose-tile-/).map((el) => String(el.props.testID).replace('pose-tile-', ''));
 const label = (id: string): string => screen.getByTestId(`pose-tile-${id}`).props.accessibilityLabel;
 const drop = (indexToKey: string[]) => fireEvent(screen.getByTestId('sortable-pose-grid-inner'), 'activeItemDropped', { indexToKey });
+const dragStart = () => fireEvent(screen.getByTestId('sortable-pose-grid-inner'), 'dragStart');
 const accessibilityAction = (id: string, actionName: string) =>
   fireEvent(screen.getByTestId(`pose-tile-${id}`), 'accessibilityAction', { nativeEvent: { actionName } });
 const storedOrder = () => getDefaultPoseOrderStore().get();
@@ -110,6 +112,15 @@ describe('drop', () => {
     expect(tileIds()).toEqual([C, A, B, D]);
   });
 
+  it('a drag back to the pack order stores [] so the key is cleared', async () => {
+    await renderPosesApp(makeStore());
+    await drop([B, A, C, D]);
+    expect(storedOrder()).toEqual([B, A, C, D]);
+    await drop([A, B, C, D]);
+    expect(storedOrder()).toEqual([]);
+    expect(tileIds()).toEqual([A, B, C, D]);
+  });
+
   it('an unchanged indexToKey writes nothing and shows no toast', async () => {
     await renderPosesApp(makeStore());
     const setItem = jest.spyOn(mockKv, 'setItem');
@@ -155,9 +166,27 @@ describe('tap guard', () => {
     expect(screen.getByTestId('screen-viewer')).toBeTruthy();
   });
 
-  it('VoiceOver tap and activate open the viewer', async () => {
+  it('VoiceOver double-tap (accessibilityTap) opens the viewer', async () => {
     await renderPosesApp(makeStore());
-    await accessibilityAction(C, 'activate');
+    await fireEvent(screen.getByTestId(`pose-tile-${C}`), 'accessibilityTap');
+    expect(screen.getByTestId('screen-viewer')).toBeTruthy();
+  });
+
+  it('a fresh short tap right after a drop opens the viewer', async () => {
+    await renderPosesApp(makeStore());
+    await dragStart();
+    await drop([B, A, C, D]);
+    await fireEvent.press(screen.getByTestId(`pose-tile-${B}`));
+    expect(screen.getByTestId('screen-viewer')).toBeTruthy();
+  });
+
+  it('a tap while a drag is active or settling is ignored until the drop fires', async () => {
+    await renderPosesApp(makeStore());
+    await dragStart();
+    await fireEvent.press(screen.getByTestId(`pose-tile-${B}`));
+    expect(screen.queryByTestId('screen-viewer')).toBeNull();
+    await drop([A, B, C, D]);
+    await fireEvent.press(screen.getByTestId(`pose-tile-${B}`));
     expect(screen.getByTestId('screen-viewer')).toBeTruthy();
   });
 });
@@ -169,10 +198,9 @@ describe('VoiceOver move actions', () => {
     jest.mocked(AccessibilityInfo.announceForAccessibility).mockClear();
   });
 
-  it('exposes activate, Move earlier and Move later on each tile', async () => {
+  it('exposes Move earlier and Move later on each tile', async () => {
     await renderPosesApp(makeStore());
     expect(screen.getByTestId(`pose-tile-${A}`).props.accessibilityActions).toEqual([
-      { name: 'activate' },
       { name: 'moveEarlier', label: 'Move earlier' },
       { name: 'moveLater', label: 'Move later' },
     ]);
@@ -218,5 +246,33 @@ describe('viewer', () => {
     await renderPosesApp(makeStore());
     await fireEvent.press(screen.getByTestId(`pose-tile-${A}`));
     expect(screen.getByTestId('viewer-position').props.children).toBe('3 / 4');
+  });
+});
+
+describe('AppState remount', () => {
+  beforeEach(dragOn);
+
+  const emitAppStates = async (...states: AppStateStatus[]) => {
+    let listener: (state: AppStateStatus) => void = () => {};
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, handler) => {
+      listener = handler;
+      return { remove: () => {} };
+    });
+    await renderPosesApp(makeStore());
+    const before = gridMounts.count;
+    for (const state of states) await act(async () => listener(state));
+    return gridMounts.count - before;
+  };
+
+  it('background then active remounts the grid', async () => {
+    expect(await emitAppStates('background', 'active')).toBe(1);
+  });
+
+  it('inactive then active (Control Center, a notification pull) does not', async () => {
+    expect(await emitAppStates('inactive', 'active')).toBe(0);
+  });
+
+  it('the usual iOS sequence inactive, background, active remounts once', async () => {
+    expect(await emitAppStates('inactive', 'background', 'active')).toBe(1);
   });
 });

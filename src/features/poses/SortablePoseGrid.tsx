@@ -15,6 +15,8 @@ import { tileAccessibilityActions, tileAccessibilityLabel } from './posesModel';
 /**
  * A touch held longer than this does not open the viewer. 350 ms is under the 400 ms drag lift, so the hold that lifts a tile never also opens it,
  * because the Touchable's tap runs alongside the drag and gesture-handler's Tap only fails after 0.5 s. A fresh tap right after a drop is a new touch and still opens.
+ * The hold check is only the first guard: both Touchable callbacks run via runOnJS, so a JS stall can make a 400-500 ms hold look like a quick tap.
+ * The second guard ignores a tap while a drag is active or settling (onDragStart until onActiveItemDropped).
  */
 export const TAP_MAX_HOLD_MS = 350;
 const DRAG_ACTIVATION_DELAY_MS = 400;
@@ -30,10 +32,12 @@ type TileProps = {
   tileWidth: number;
   onOpen(id: string): void;
   onStep(id: string, dir: Step): void;
+  /** True from the drag lift until the dropped tile has settled. */
+  isDragging(): boolean;
 };
 
 // Its own component so the Touchable's callbacks keep one identity per tile: the library rebuilds the tile's gestures when they change, which kills a gesture in progress.
-function SortableTile({ pose, index, source, tileWidth, onOpen, onStep }: TileProps): ReactElement {
+function SortableTile({ pose, index, source, tileWidth, onOpen, onStep, isDragging }: TileProps): ReactElement {
   const touchDownAt = useRef(0);
   const { id } = pose;
   const stampTouch = useCallback(() => {
@@ -41,17 +45,16 @@ function SortableTile({ pose, index, source, tileWidth, onOpen, onStep }: TilePr
   }, []);
   const open = useCallback(() => onOpen(id), [onOpen, id]);
   const tap = useCallback(() => {
-    if (Date.now() - touchDownAt.current > TAP_MAX_HOLD_MS) return;
+    if (isDragging() || Date.now() - touchDownAt.current > TAP_MAX_HOLD_MS) return;
     onOpen(id);
-  }, [onOpen, id]);
+  }, [onOpen, isDragging, id]);
   const accessibilityAction = useCallback(
     (event: { nativeEvent: { actionName: string } }) => {
       const { actionName } = event.nativeEvent;
-      if (actionName === 'activate') onOpen(id);
-      else if (actionName === 'moveEarlier') onStep(id, 'earlier');
+      if (actionName === 'moveEarlier') onStep(id, 'earlier');
       else if (actionName === 'moveLater') onStep(id, 'later');
     },
-    [onOpen, onStep, id],
+    [onStep, id],
   );
   return (
     <Sortable.Touchable
@@ -90,12 +93,26 @@ export function SortablePoseGrid(props: {
   });
   const onOpen = useCallback((id: string) => latest.current.onOpen(id), []);
   const onStep = useCallback((id: string, dir: Step) => latest.current.onStep(id, dir), []);
-  const onActiveItemDropped = useCallback(({ indexToKey }: { indexToKey: string[] }) => latest.current.onDrop(indexToKey), []);
+  // Set on the lift, cleared once the dropped tile has settled; tiles read it to ignore a tap in between. onDragEnd does not clear it, because a drop always follows it and the settle is the part that needs guarding.
+  const dragging = useRef(false);
+  const isDragging = useCallback(() => dragging.current, []);
+  const onDragStart = useCallback(() => {
+    dragging.current = true;
+    mediumHaptic();
+  }, []);
+  const onActiveItemDropped = useCallback(({ indexToKey }: { indexToKey: string[] }) => {
+    dragging.current = false;
+    latest.current.onDrop(indexToKey);
+  }, []);
+  // A remount (return from background) drops the library's pending drop timeout, so the flag is cleared here too; a stuck flag would block every tap.
+  useEffect(() => {
+    dragging.current = false;
+  }, [props.generation]);
 
   const { images } = props;
   const renderItem = useCallback<SortableGridRenderItem<PoseView>>(
-    ({ item, index }) => <SortableTile pose={item} index={index} source={images[item.id]?.thumb} tileWidth={tileWidth} onOpen={onOpen} onStep={onStep} />,
-    [images, tileWidth, onOpen, onStep],
+    ({ item, index }) => <SortableTile pose={item} index={index} source={images[item.id]?.thumb} tileWidth={tileWidth} onOpen={onOpen} onStep={onStep} isDragging={isDragging} />,
+    [images, tileWidth, onOpen, onStep, isDragging],
   );
   const keyExtractor = useCallback((pose: PoseView) => pose.id, []);
 
@@ -118,9 +135,11 @@ export function SortablePoseGrid(props: {
         // The FlatList has no enter/exit animation and a remount must not animate.
         itemEntering={null}
         itemExiting={null}
-        // The library's haptics need an optional native module; mediumHaptic (expo-haptics) runs from onDragStart instead. That callback is called on the JS thread (the library wraps a plain function with runOnJS).
+        // hapticsEnabled stays false and mediumHaptic runs from onDragStart, because that matches the checklist's lift haptic (one haptic on lift, none on drop). onDragStart is called on the JS thread (the library wraps a plain function with runOnJS).
         hapticsEnabled={false}
-        onDragStart={mediumHaptic}
+        onDragStart={onDragStart}
+        // Filter, Shuffle, Undo and Hide-used changes jump like the FlatList instead of sliding; only a drag reorders with animation.
+        itemsLayoutTransitionMode="reorder"
         // Commit on drop, not onDragEnd: changing `data` before the dropped tile settles can leave Fabric unable to reorder again.
         onActiveItemDropped={onActiveItemDropped}
       />

@@ -13,11 +13,17 @@ onFlowComplete:
       commands:
         - tapOn: {id: viewer-close}
   - runFlow: subflows/reset-pose-order.yaml
+  - scrollUntilVisible: {element: {id: setting-pose-drag}}
   - runFlow:
       when:
         visible: {id: setting-pose-drag, checked: true}
       commands:
         - tapOn: {id: setting-pose-drag}
+  - runFlow:
+      when:
+        visible: "Back"
+      commands:
+        - tapOn: "Back"
 ---
 - launchApp
 - runFlow: subflows/dismiss-name-prompt.yaml
@@ -47,7 +53,9 @@ onFlowComplete:
 - assertVisible: {id: viewer-position, text: "1 / \\d+"}
 - takeScreenshot: pr-01-first-open
 - tapOn: {id: viewer-close}
-# 3. drag tile 1 one slot right
+# 3. drag tile 1 one slot right; remember its label with "Pose 1" swapped for "Pose 2" (the label is the tile's accessibility text)
+- copyTextFrom: {id: "pose-tile-.*", index: 0}
+- evalScript: ${output.movedLabel = maestro.copiedText.replace(/^Pose 1,/, 'Pose 2,')}
 - swipe:
     start: "18%, 25%"
     end: "50%, 25%"
@@ -55,6 +63,7 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: "Pose moved"
     timeout: 5000
+- assertVisible: {id: "pose-tile-.*", text: "${output.movedLabel}"}
 - takeScreenshot: pr-02-moved
 - tapOn: {point: "50%, 25%"}
 - assertVisible: {id: viewer-position, text: "2 / \\d+"}

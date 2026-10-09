@@ -3,7 +3,12 @@
 # The sheet's action button reads "Reset pose order"; the row itself is "Reset pose order to original", and Maestro text matches the whole string, so only the sheet button matches.
 appId: com.devonpeet.shotpocket
 ---
-- tapOn: {id: btn-gear}
+# already on the Event screen (e.g. an onFlowComplete after a mid-flow failure) there is no gear
+- runFlow:
+    when:
+      visible: {id: btn-gear}
+    commands:
+      - tapOn: {id: btn-gear}
 - scrollUntilVisible: {element: {id: btn-reset-pose-order}}
 - tapOn: {id: btn-reset-pose-order}
 - runFlow:

@@ -3,7 +3,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { slotFill, stepVisible } from '../../src/domain/poseOrder';
+import { orderedIds, slotFill, stepVisible } from '../../src/domain/poseOrder';
 import { UNTAGGED, projectPoses } from '../../src/domain/poses';
 import { FilterBar } from '../../src/features/poses/FilterBar';
 import { SHUFFLE_FAB_SIZE, ShuffleFab } from '../../src/features/poses/ShuffleFab';
@@ -73,10 +73,13 @@ export default function PosesScreen() {
   }, [view.poses.length, ui.hideUsed, posesDoc, event.usedPoseIds, moment, look, order]);
 
   // The grid remounts when the app comes back to the foreground, because a long background can leave the sortable grid's tiles overlapped (sortables #592) or a drag stuck.
+  // Only background -> active counts: #592 is a long-background bug, and an inactive -> active pull (Control Center, a notification) remounted every tile for nothing.
   const [generation, setGeneration] = useState(0);
+  const previousAppState = useRef(AppState.currentState);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') setGeneration((value) => value + 1);
+      if (state === 'active' && previousAppState.current === 'background') setGeneration((value) => value + 1);
+      previousAppState.current = state;
     });
     return () => subscription.remove();
   }, []);
@@ -84,15 +87,17 @@ export default function PosesScreen() {
   const openPose = (id: string) => router.push({ pathname: '/pose/[id]', params: { id } });
 
   // The whole pack in this phone's order (no filter, no shuffle): the sequence a drop is written into.
-  const fullIds = () =>
-    projectPoses(pack.manifest, pack.tags, posesDoc, event.usedPoseIds, { moment: null, look: null, hideUsed: false }, 0, order).poses.map((pose) => pose.id);
+  const packIds = () => pack.manifest.images.map((image) => image.id);
+  const fullIds = () => orderedIds(packIds(), order);
 
   // Saves a new full order; false when it equals the current one. D1: a shuffled view is kept as shown and shuffle turns off, so the grid does not jump after the drop. Undo restores both.
   const commitOrder = (current: string[], next: string[]): boolean => {
     if (next.every((id, i) => id === current[i])) return false;
     const previousOrder = order;
     const previousSeed = ui.shuffleSeed;
-    setOrder(next);
+    // A drag back to the pack order stores [] (the same state as never reordered), so Event's Reset sees "already the original".
+    const original = packIds();
+    setOrder(next.every((id, i) => id === original[i]) ? [] : next);
     if (previousSeed !== 0) updateUi({ shuffleSeed: 0 });
     showToast({
       text: 'Pose moved',

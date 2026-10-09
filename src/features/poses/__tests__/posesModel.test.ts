@@ -76,7 +76,6 @@ describe('copy', () => {
 
   it('lists the sortable tile actions and announces a move', () => {
     expect(tileAccessibilityActions()).toEqual([
-      { name: 'activate' },
       { name: 'moveEarlier', label: 'Move earlier' },
       { name: 'moveLater', label: 'Move later' },
     ]);
