@@ -38,7 +38,7 @@ Long-press a pose tile on the Poses grid and drag it to a new place; the order i
 
 ## Open decision (Devon)
 
-- **D4 Lifted tile look.** Built: scale 1.06, the library's shadow (opacity 0.2), other tiles at full opacity (because 0.45 opacity already means "used" on this grid), medium haptic on lift, 400 ms hold (the checklist's feel). Devon decides from the light and dark lifted-tile screenshots (`spike-lifted-light.png`, `spike-lifted-dark.png` in the scratchpad `reorder/` folder). Alternatives: the library default (scale 1.1, others dimmed to 0.5) or a gold 2 pt ring on the lifted tile.
+- **D4 Lifted tile look (Devon feedback 2026-10-09: shadow invisible, wants the gold border and a drop indicator).** Built in `liftLook.ts` + `SortablePoseGrid.tsx`: scale 1.06 (1 under Reduce Motion), a 2 pt gold (`accent`) ring over the lifted tile plus the L4 `shadowFab` stack (dark: 0.5 pt white rim, because a black shadow does not show on near-black), the library shadow raised from 0.2 to 0.45, neighbours sliding aside live (insert strategy) and a dashed gold slot (accent at 16% tint, tile radius) marking the landing spot. Prior art: iOS lifts with a shadow and slight growth and shows a placeholder at the drop location (Apple HIG drag and drop; MacStories iOS 11 review). Note: the checklist's native list has no gold lift ring (`docs/complete/checklist-ui-2026-10.md:22`), so the 2 pt `accent` ring is new here, not reused. Devon confirms from the screenshots in the scratchpad `d4/` folder.
 
 ## Status
 

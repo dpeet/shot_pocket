@@ -2,12 +2,15 @@
 // Settings and the reasons behind them are in the todo's Design section; the ones that are not obvious from the props are commented here.
 import { useCallback, useEffect, useLayoutEffect, useRef, type ReactElement } from 'react';
 import { StyleSheet, useWindowDimensions } from 'react-native';
-import Animated, { useAnimatedRef } from 'react-native-reanimated';
-import Sortable, { type SortableGridRenderItem } from 'react-native-sortables';
+import Animated, { useAnimatedRef, useAnimatedStyle } from 'react-native-reanimated';
+import Sortable, { useItemContext, type DropIndicatorComponentProps, type SortableGridRenderItem } from 'react-native-sortables';
 import type { PoseView } from '../../domain/poses';
 import type { PackImageSources } from '../../pack';
 import { FLOATING_GAP } from '../../ui/FilterPanel';
 import { mediumHaptic } from '../../ui/haptics';
+import { radii, useTheme } from '../../ui/theme';
+import { useReduceMotion } from '../../ui/usePresence';
+import { LIFT_RING_WIDTH, liftLook } from './liftLook';
 import { GRID_COLUMNS, GRID_GAP, GRID_GUTTER, PoseTile, tileWidthFor, useTilePress } from './PoseTile';
 import { SHUFFLE_FAB_SIZE } from './ShuffleFab';
 import { tileAccessibilityActions, tileAccessibilityLabel } from './posesModel';
@@ -37,6 +40,21 @@ type TileProps = {
   /** True from the drag lift until the dropped tile has settled. */
   isDragging(): boolean;
 };
+
+// The gold ring and shadow of the lifted tile, faded in by the library's own lift progress (0 resting, 1 lifted) on the UI thread. It sits over the photo, ignores touches, and its outer shadow falls outside the tile because an outset box shadow is clipped to outside the border box.
+function LiftRing(): ReactElement {
+  const { t } = useTheme();
+  const { activationAnimationProgress } = useItemContext();
+  const look = liftLook(t, false);
+  const fade = useAnimatedStyle(() => ({ opacity: activationAnimationProgress.value }));
+  return <Animated.View pointerEvents="none" style={[styles.ring, { borderColor: look.ringColor, boxShadow: look.ringShadow }, fade]} />;
+}
+
+// The slot the dragged tile will land in; it fades in with the lift. No scale, unlike the library default, so it needs no Reduce Motion variant.
+function DropSlot({ activeAnimationProgress, style }: DropIndicatorComponentProps): ReactElement {
+  const fade = useAnimatedStyle(() => ({ opacity: activeAnimationProgress.value }));
+  return <Animated.View style={[style, fade]} />;
+}
 
 // Its own component so the Touchable's callbacks keep one identity per tile: the library rebuilds the tile's gestures when they change, which kills a gesture in progress.
 function SortableTile({ pose, index, source, tileWidth, showCaption, onOpen, onStep, isDragging }: TileProps): ReactElement {
@@ -83,6 +101,7 @@ function SortableTile({ pose, index, source, tileWidth, showCaption, onOpen, onS
       onTouchesUp={pressOut}
       onTap={tap}>
       <PoseTile pose={pose} source={source} tileWidth={tileWidth} press={press} showCaption={showCaption} />
+      <LiftRing />
     </Sortable.Touchable>
   );
 }
@@ -101,6 +120,8 @@ export function SortablePoseGrid(props: {
   const { width } = useWindowDimensions();
   const tileWidth = tileWidthFor(width);
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const { t } = useTheme();
+  const look = liftLook(t, useReduceMotion());
 
   // The screen's handlers change identity every render; the tiles and the library get these stable wrappers instead.
   // A layout effect, because a runOnJS drop arriving between a commit and its passive effects would otherwise read the previous render's handlers.
@@ -160,7 +181,12 @@ export function SortablePoseGrid(props: {
         scrollableRef={scrollRef}
         dragActivationDelay={DRAG_ACTIVATION_DELAY_MS}
         dragActivationFailOffset={DRAG_ACTIVATION_FAIL_OFFSET}
-        activeItemScale={1.06}
+        activeItemScale={look.activeItemScale}
+        activeItemShadowOpacity={look.activeItemShadowOpacity}
+        // Neighbours slide aside live (the default insert strategy, as on the iOS Home Screen) and a gold dashed slot marks where the tile lands, because 33 similar photos make the shift alone hard to read.
+        showDropIndicator
+        DropIndicatorComponent={DropSlot}
+        dropIndicatorStyle={look.dropIndicatorStyle}
         // Other tiles stay fully opaque, because 0.45 opacity already means "used" on this grid.
         inactiveItemOpacity={1}
         // The FlatList has no enter/exit animation and a remount must not animate.
@@ -181,5 +207,6 @@ export function SortablePoseGrid(props: {
 
 const styles = StyleSheet.create({
   // Same gutter and bottom room as PoseGrid: the shuffle button floats over the last row.
+  ring: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderWidth: LIFT_RING_WIDTH, borderRadius: radii.tile },
   content: { paddingHorizontal: GRID_GUTTER, paddingBottom: SHUFFLE_FAB_SIZE + FLOATING_GAP },
 });

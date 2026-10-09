@@ -49,6 +49,9 @@ function Touchable({ children, onTap, onTouchesDown, ...viewProps }: TouchablePr
   );
 }
 
+/** The real hook returns the item's shared values; the lift progress is a plain `{ value }` at rest. */
+export const useItemContext = () => ({ activationAnimationProgress: { value: 0 } });
+
 const Sortable = { Grid, Touchable };
 
 export default Sortable;
