@@ -4,8 +4,10 @@ import { StyleSheet } from 'react-native';
 import { TINY_POSE_IDS } from '../../../domain/__fixtures__/domainFixtures';
 import { seededShuffle } from '../../../domain/poses';
 import { createMemoryKvStore } from '../../../storage/kv';
+import { FLOATING_GAP } from '../../../ui/FilterPanel';
 import { lightTokens } from '../../../ui/theme';
 import { makeStore, renderPosesApp } from '../__fixtures__/renderPoses';
+import { SHUFFLE_FAB_SIZE } from '../ShuffleFab';
 
 jest.mock('../../../pack', () => jest.requireActual('../__fixtures__/fixturePack'));
 // The filter panel's collapsed state opens the sqlite kv, which Jest cannot; swap it for one shared memory kv the tests can read back.
@@ -97,11 +99,19 @@ describe('Poses tab', () => {
     const random = jest.spyOn(Math, 'random').mockReturnValue((seed - 1) / 2 ** 31);
     const store = makeStore();
     await renderPosesApp(store);
+    expect(screen.getByTestId('btn-shuffle').props.accessibilityState).toMatchObject({ selected: false });
     await fireEvent.press(screen.getByTestId('btn-shuffle'));
     random.mockRestore();
+    expect(screen.getByTestId('btn-shuffle').props.accessibilityState).toMatchObject({ selected: true }); // VoiceOver hears that a shuffle is on
     expect(store.getSnapshot().ui.shuffleSeed).toBe(seed);
     expect(tileIds()).toEqual(seededShuffle([...TINY_POSE_IDS], seed));
     expect(countLine()).toBe('4/4 unused · the couple · shuffled');
+  });
+
+  it('the grid scrolls its last row clear of the floating shuffle button', async () => {
+    await renderPosesApp(makeStore());
+    const padding = StyleSheet.flatten(screen.getByTestId('pose-grid').props.contentContainerStyle).paddingBottom;
+    expect(padding).toBeGreaterThanOrEqual(SHUFFLE_FAB_SIZE + FLOATING_GAP);
   });
 
   it('keeps filter, Hide used and shuffle across a cold start on the same storage', async () => {

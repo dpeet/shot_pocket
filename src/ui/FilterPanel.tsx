@@ -9,6 +9,9 @@ import { MIN_TARGET, radii, space, useTheme } from './theme';
 // 28 pt row with a slop above it only ever had a 28 pt target. The visible pill stays 36x5, centered in it.
 const GRABBER_ROW_HEIGHT = MIN_TARGET;
 
+// Gap between the floating slot and the panel's top edge; a screen's scroll content pads its bottom by the slot's size plus this.
+export const FLOATING_GAP = space.m;
+
 export function FilterPanel(props: {
   /** What the panel holds, for the grabber's VoiceOver label ("Filters" on Poses, "Lists" on Checklist). */
   label: string;
@@ -76,7 +79,7 @@ export function FilterPanel(props: {
 const styles = StyleSheet.create({
   panel: { borderTopWidth: 1 },
   // Absolute against the panel's top edge, so it follows the panel as the height animates; it sits over the content above, not in the layout.
-  floating: { position: 'absolute', right: space.l, bottom: '100%', marginBottom: space.m },
+  floating: { position: 'absolute', right: space.l, bottom: '100%', marginBottom: FLOATING_GAP },
   grabberRow: { height: GRABBER_ROW_HEIGHT, alignItems: 'center', justifyContent: 'center' },
   grabberTouch: { width: 160, height: GRABBER_ROW_HEIGHT, alignItems: 'center', justifyContent: 'center' },
   grabber: { width: 36, height: 5, borderRadius: radii.chip },

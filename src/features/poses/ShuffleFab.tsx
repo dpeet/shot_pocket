@@ -6,15 +6,16 @@ import { Pressable, StyleSheet } from 'react-native';
 import { useTheme } from '../../ui/theme';
 
 // 56 pt is the Material FAB size, comfortably over the 44 pt minimum for a button used one-handed at the screen edge.
-const FAB_SIZE = 56;
+export const SHUFFLE_FAB_SIZE = 56;
 
-export function ShuffleFab(props: { onPress(): void }): ReactElement {
+export function ShuffleFab(props: { shuffled: boolean; onPress(): void }): ReactElement {
   const { t } = useTheme();
   return (
     <Pressable
       testID="btn-shuffle"
       accessibilityRole="button"
       accessibilityLabel="Shuffle"
+      accessibilityState={{ selected: props.shuffled }}
       onPress={props.onPress}
       style={({ pressed }) => [styles.fab, { backgroundColor: t.accent, opacity: pressed ? 0.85 : 1 }]}>
       <SymbolView name="shuffle" tintColor={t.accentInk} size={24} />
@@ -24,9 +25,9 @@ export function ShuffleFab(props: { onPress(): void }): ReactElement {
 
 const styles = StyleSheet.create({
   fab: {
-    width: FAB_SIZE,
-    height: FAB_SIZE,
-    borderRadius: FAB_SIZE / 2,
+    width: SHUFFLE_FAB_SIZE,
+    height: SHUFFLE_FAB_SIZE,
+    borderRadius: SHUFFLE_FAB_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
     // Floats over the thumbnails, so it needs a shadow to separate from them in both schemes.

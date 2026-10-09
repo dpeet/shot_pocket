@@ -90,7 +90,7 @@ export default function PosesScreen() {
         collapsed={panelCollapsed}
         onCollapsedChange={setPanelCollapsed}
         // Shuffle reorders in place and never opens the viewer; tapping again reshuffles (A17).
-        floating={<ShuffleFab onPress={() => updateUi({ shuffleSeed: newShuffleSeed() })} />}>
+        floating={<ShuffleFab shuffled={ui.shuffleSeed !== 0} onPress={() => updateUi({ shuffleSeed: newShuffleSeed() })} />}>
         <FilterBar
           moments={view.moments}
           looks={view.looks}

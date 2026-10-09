@@ -5,7 +5,9 @@ import type { ReactElement } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { PoseView } from '../../domain/poses';
 import type { PackImageSources } from '../../pack';
+import { FLOATING_GAP } from '../../ui/FilterPanel';
 import { radii, useTheme } from '../../ui/theme';
+import { SHUFFLE_FAB_SIZE } from './ShuffleFab';
 import { tileAccessibilityLabel, tileLabel } from './posesModel';
 
 const GUTTER = 12;
@@ -61,7 +63,8 @@ export function PoseGrid(props: { poses: PoseView[]; images: PackImageSources; o
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: GUTTER, paddingBottom: GUTTER, gap: GAP },
+  // The shuffle button floats over the bottom of the grid (it rides the filter panel's top edge), so the last row needs room to scroll above it.
+  content: { paddingHorizontal: GUTTER, paddingBottom: SHUFFLE_FAB_SIZE + FLOATING_GAP, gap: GAP },
   row: { gap: GAP },
   tile: { aspectRatio: 3 / 4, borderRadius: radii.tile, overflow: 'hidden', justifyContent: 'flex-end' },
   strip: { paddingVertical: 6, paddingHorizontal: 7, fontSize: 11, lineHeight: 14, color: STRIP_TEXT, backgroundColor: STRIP_BG },
