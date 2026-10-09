@@ -1,9 +1,11 @@
 // A11: "All" is a column of list cards, not a stacked list. Tap focuses a list; long-press edits it (D15).
 import { SymbolView } from 'expo-symbols';
 import type { ReactElement } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { EventView } from '../../domain/eventDoc';
-import { MIN_TARGET, radii, space, useTheme } from '../../ui/theme';
+import { Press } from '../../ui/Press';
+import { TextButton } from '../../ui/TextButton';
+import { radii, space, useTheme } from '../../ui/theme';
 import { overviewCard } from './checklistActions';
 
 export function OverviewCards(props: {
@@ -19,20 +21,22 @@ export function OverviewCards(props: {
       {props.event.lists.map((list) => {
         const card = overviewCard(list);
         return (
-          <Pressable
+          <Press
             key={list.id}
             testID={`overview-card-${list.id}`}
             accessibilityRole="button"
             accessibilityLabel={card.aria}
             onPress={() => props.onOpen(list.id)}
             onLongPress={props.onEditList ? () => props.onEditList?.(list.id) : undefined}
-            style={[styles.card, { backgroundColor: t.surface, borderColor: t.hairline }]}>
+            feedback="surface"
+            rest={t.surface}
+            style={[styles.card, { boxShadow: t.shadowSurface }]}>
             <View style={styles.headingRow}>
               <Text style={[styles.heading, { color: t.text }]}>{card.heading}</Text>
               <Text style={[styles.heading, styles.progress, { color: t.accentText }]}>{card.progress}</Text>
             </View>
             {card.meta === '' ? null : <Text style={[styles.meta, { color: t.textMuted }]}>{card.meta}</Text>}
-            <View style={[styles.track, { backgroundColor: t.hairline }]}>
+            <View style={[styles.track, { backgroundColor: t.fill }]}>
               <View style={[styles.fill, { width: `${card.pct}%`, backgroundColor: t.accent }]} />
             </View>
             <View style={styles.nextRow}>
@@ -41,13 +45,13 @@ export function OverviewCards(props: {
               </Text>
               <SymbolView name="chevron.right" tintColor={t.textMuted} size={16} />
             </View>
-          </Pressable>
+          </Press>
         );
       })}
       {props.onNewList ? (
-        <Pressable testID="btn-new-list" accessibilityRole="button" onPress={props.onNewList} style={styles.newList}>
-          <Text style={[styles.newListText, { color: t.accentText }]}>New list</Text>
-        </Pressable>
+        <View style={styles.newList}>
+          <TextButton testID="btn-new-list" label="New list" tone="accent" onPress={props.onNewList} />
+        </View>
       ) : null}
     </ScrollView>
   );
@@ -55,7 +59,7 @@ export function OverviewCards(props: {
 
 const styles = StyleSheet.create({
   column: { paddingHorizontal: space.m, paddingBottom: space.m, gap: 10 },
-  card: { borderWidth: 1, borderRadius: radii.card, paddingVertical: 14, paddingHorizontal: space.l, gap: space.s },
+  card: { borderRadius: radii.card, paddingVertical: 14, paddingHorizontal: space.l, gap: space.s },
   headingRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space.m },
   heading: { flexShrink: 1, fontSize: 17, lineHeight: 22, fontWeight: '700' },
   progress: { fontVariant: ['tabular-nums'] },
@@ -64,6 +68,5 @@ const styles = StyleSheet.create({
   fill: { height: 4 },
   nextRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.s },
   next: { flexShrink: 1, fontSize: 15, lineHeight: 20 },
-  newList: { minHeight: MIN_TARGET, alignSelf: 'flex-start', justifyContent: 'center', paddingHorizontal: space.xs },
-  newListText: { fontSize: 17, fontWeight: '600' },
+  newList: { alignSelf: 'flex-start' },
 });

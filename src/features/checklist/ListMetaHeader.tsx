@@ -37,7 +37,7 @@ export function ListMetaHeader(props: {
         <Text testID="list-progress" style={[styles.progress, { color: t.accentText }]}>{`${list.done}/${list.total}`}</Text>
       </View>
       {subNote !== null ? <Text style={[styles.note, { color: t.textMuted }]}>{subNote}</Text> : null}
-      <View style={[styles.track, { backgroundColor: t.hairline }]}>
+      <View style={[styles.track, { backgroundColor: t.fill }]}>
         <View style={[styles.fill, { width: `${pct}%`, backgroundColor: t.accent }]} />
       </View>
     </View>
