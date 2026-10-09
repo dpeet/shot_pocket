@@ -39,7 +39,7 @@ export function FilterPanel(props: {
     contentHeight === null ? (collapsed ? 0 : undefined) : motion.progress.interpolate({ inputRange: [0, 1], outputRange: [0, contentHeight] });
 
   return (
-    <View testID="filter-panel" style={[styles.panel, { backgroundColor: t.surface, borderTopColor: t.hairline }]}>
+    <View testID="filter-panel" style={[styles.panel, { backgroundColor: t.chrome, borderTopColor: t.hairline, boxShadow: t.shadowChrome }]}>
       {props.floating === undefined ? null : <View style={styles.floating} pointerEvents="box-none">{props.floating}</View>}
       <View testID="filter-panel-grabber-row" style={styles.grabberRow} {...motion.panHandlers}>
         <Pressable

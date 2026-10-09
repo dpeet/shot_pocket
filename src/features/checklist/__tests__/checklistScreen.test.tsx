@@ -58,12 +58,13 @@ const isStruck = (el: ReturnType<typeof screen.getByText>): boolean => {
 const rowLabel = (rowTestID: string): string => String(screen.getByTestId(rowTestID).props.accessibilityLabel);
 
 describe('overview and focus', () => {
-  it('first visit shows four cards, the hint and no switcher; the subtitle counts all lists', async () => {
+  it('first visit shows four cards and the switcher with All selected, and no hint; the subtitle counts all lists', async () => {
     await mount();
     expect(screen.getByTestId('checklist-title')).toHaveTextContent('Checklist');
     expect(screen.getByTestId('checklist-subtitle')).toHaveTextContent('0/45 done · the couple');
-    expect(screen.getByTestId('overview-hint')).toBeTruthy();
-    expect(screen.queryByTestId('switcher-all')).toBeNull();
+    expect(screen.queryByTestId('overview-hint')).toBeNull();
+    expect(screen.queryByText('Tap a list to focus it')).toBeNull();
+    expect(screen.getByTestId('switcher-all').props.accessibilityState.selected).toBe(true);
     for (const id of ['A', 'B', 'C', 'X']) expect(screen.getByTestId(`overview-card-${id}`)).toBeTruthy();
     expect(screen.queryByTestId('native-list')).toBeNull();
   });

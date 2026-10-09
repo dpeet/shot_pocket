@@ -40,7 +40,14 @@ describe('checklist list mode', () => {
     getDefaultChecklistListModeStore().set('native');
   });
 
-  it('renders the native list by default', async () => {
+  it('renders the custom list by default (Devon D5, 2026-10-09)', async () => {
+    await mountFocusedOnC();
+    expect(screen.getByTestId('custom-list-stub')).toBeTruthy();
+    expect(screen.queryByTestId('foreach-active')).toBeNull();
+  });
+
+  it('renders the native list when the stored mode is native', async () => {
+    getDefaultChecklistListModeStore().set('native');
     await mountFocusedOnC();
     expect(screen.getByTestId('foreach-active')).toBeTruthy();
     expect(screen.queryByTestId('custom-list-stub')).toBeNull();

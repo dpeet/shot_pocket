@@ -17,7 +17,7 @@ appId: com.devonpeet.shotpocket
 - extendedWaitUntil: {visible: {id: screen-checklist}, timeout: 10000}
 - takeScreenshot: ${THEME}-3-checklist-expanded
 - tapOn: {id: filter-panel-grabber}
-- assertNotVisible: "Tap a list to focus it"
+- assertNotVisible: {id: switcher-all}
 - takeScreenshot: ${THEME}-4-checklist-collapsed
 - tapOn: {id: filter-panel-grabber}
-- assertVisible: "Tap a list to focus it"
+- assertVisible: {id: switcher-all}

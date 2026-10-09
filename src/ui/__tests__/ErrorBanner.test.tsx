@@ -202,7 +202,7 @@ describe('placement (D9)', () => {
     expect(flat.indexOf('error-banner')).toBeLessThan(flat.indexOf('overview-card-A'));
     expect(children[1]).toEqual(['error-banner']);
     const contentIndex = children.findIndex((ids) => ids.includes('overview-card-A'));
-    const panelIndex = children.findIndex((ids) => ids.includes('overview-hint'));
+    const panelIndex = children.findIndex((ids) => ids.includes('switcher-all'));
     expect(contentIndex).toBe(2);
     expect(panelIndex).toBe(3);
   });

@@ -12,7 +12,7 @@ appId: com.devonpeet.shotpocket
 - runFlow:
     when:
       visible:
-        id: overview-hint
+        id: overview-card-C
     commands:
       - tapOn:
           id: overview-card-C

@@ -167,7 +167,7 @@ export default function EventScreen(): ReactElement {
           headerShown: true,
           title: 'Event',
           headerBackTitle: 'Back',
-          headerTintColor: t.accent,
+          headerTintColor: t.accentText,
           headerStyle: { backgroundColor: t.bg },
           headerTitleStyle: { color: t.text },
           headerShadowVisible: false,
