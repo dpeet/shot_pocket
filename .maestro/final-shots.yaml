@@ -1,0 +1,30 @@
+# Review screenshots of the Custom list build in dark and light, switched with the app's own Appearance control, ending on System.
+# Run on a Release build; it resets the checklist and selects Custom itself (like custom-list.yaml). Shots land in .verify/shots/final-shots/.
+appId: com.devonpeet.shotpocket
+---
+- launchApp
+- runFlow: subflows/dismiss-name-prompt.yaml
+- tapOn: "Poses, tab.*"
+- extendedWaitUntil: {visible: {id: screen-poses}, timeout: 20000}
+- tapOn: {id: btn-gear}
+- scrollUntilVisible: {element: {id: btn-reset-checklist}}
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}
+- tapOn: {id: btn-reset-checklist}
+- extendedWaitUntil: {visible: "Reset checklist to original?", timeout: 3000}
+- tapOn: "Reset checklist"
+- scrollUntilVisible: {element: {id: checklist-list-custom}}
+- tapOn: {id: checklist-list-custom}
+- tapOn: "Back"
+- runFlow:
+    file: subflows/final-shots-theme.yaml
+    env:
+      THEME: dark
+- runFlow:
+    file: subflows/final-shots-theme.yaml
+    env:
+      THEME: light
+# end on System
+- tapOn: "Poses, tab.*"
+- tapOn: {id: btn-gear}
+- tapOn: {id: appearance-system}
+- takeScreenshot: system-event-top

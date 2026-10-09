@@ -1,0 +1,60 @@
+# One theme's pass of final-shots.yaml: the app's own Appearance control sets ${THEME} (dark or light), then the Event screen, both
+# drawers, the Waiting pill with a drawer open, and Poses at the bottom and with its panel collapsed are captured. Needs Custom mode.
+appId: com.devonpeet.shotpocket
+---
+# Event screen top to bottom, starting with the Appearance control being used
+- tapOn: "Poses, tab.*"
+- tapOn: {id: btn-gear}
+- extendedWaitUntil: {visible: {id: appearance-${THEME}}, timeout: 5000}
+- tapOn: {id: appearance-${THEME}}
+- takeScreenshot: ${THEME}-1-event-top
+- swipe: {start: "50%, 80%", end: "50%, 35%", duration: 400}
+- takeScreenshot: ${THEME}-2-event-middle
+- scrollUntilVisible: {element: {id: setting-preview-banner}}
+- takeScreenshot: ${THEME}-3-event-bottom
+- tapOn: "Back"
+# Poses: scrolled to the bottom (last tile clear of the shuffle button), then the panel collapsed
+- tapOn: "Poses, tab.*"
+- extendedWaitUntil: {visible: {id: screen-poses}, timeout: 10000}
+- repeat:
+    times: 10
+    commands:
+      - swipe: {start: "50%, 85%", end: "50%, 20%", duration: 250}
+- takeScreenshot: ${THEME}-4-poses-bottom
+- tapOn: {id: filter-panel-grabber}
+- takeScreenshot: ${THEME}-5-poses-collapsed
+- tapOn: {id: filter-panel-grabber}
+# Checklist list A in Custom mode: trailing drawer, leading drawer
+- tapOn: "Checklist, tab.*"
+- tapOn: {id: switcher-A, optional: true}
+- tapOn: {id: overview-card-A, optional: true}
+- extendedWaitUntil: {visible: {id: row-A1}, timeout: 10000}
+- swipe: {start: "90%, 37%", end: "55%, 37%", duration: 300}
+- assertVisible: {id: drawer-delete-A1}
+- takeScreenshot: ${THEME}-6-trailing-drawer
+- tapOn: {id: row-A1}
+- swipe: {start: "10%, 37%", end: "38%, 37%", duration: 300}
+- assertVisible: {id: drawer-later-A1}
+- takeScreenshot: ${THEME}-7-leading-drawer
+- tapOn: {id: row-A1}
+# Waiting pill while a drawer is open (B): the jump must close the drawer
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}
+- swipe: {start: "5%, 44%", end: "90%, 44%", duration: 300}
+- assertVisible: "A2 moved to Waiting"
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}
+- swipe: {start: "10%, 37%", end: "38%, 37%", duration: 300}
+- assertVisible: {id: drawer-later-A1}
+- assertVisible: {id: waiting-pill}
+- takeScreenshot: ${THEME}-8-pill-before-drawer-open
+- tapOn: {id: waiting-pill}
+- assertVisible: {id: waiting-header}
+- takeScreenshot: ${THEME}-9-pill-after
+# put A2 back, and scroll to the top, so the next pass starts the same
+- scrollUntilVisible: {element: {id: row-A2}, direction: DOWN, centerElement: true}
+- swipe: {from: {id: row-A2}, direction: RIGHT, duration: 300}
+- runFlow:
+    when: {notVisible: "A2 restored"}
+    commands:
+      - tapOn: {id: drawer-restore-A2}
+- assertVisible: "A2 restored"
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 7000}
