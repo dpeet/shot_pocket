@@ -1,4 +1,5 @@
-// Design tokens from the canvas Spec.dc.html (plan "Design tokens and interaction details"), dark-first.
+// Design tokens, dark-first: the E1 elevation scale and its values come from the design audit (docs/research/design-audit-2026-10-09.md); the older
+// canvas Spec.dc.html colours survive only where the audit is silent.
 import { useColorScheme } from 'react-native';
 import { useAppearanceMode, type AppearanceMode } from '../storage/appearanceMode';
 
@@ -9,7 +10,7 @@ export type Tokens = {
   surface: string;
   /** L2 floating chrome: filter panel, sheets. */
   chrome: string;
-  /** L3 floating object: toast, gear and viewer circle buttons. */
+  /** L3 floating object: the toast. The gear and viewer round buttons use `circle` instead, and the Waiting pill sits on `surface` for its text contrast. */
   floating: string;
   /** Segmented tracks, unselected chips, switch off, pressed surfaces. */
   fill: string;

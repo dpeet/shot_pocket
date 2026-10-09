@@ -1,6 +1,7 @@
 // The one segmented control (S1): Event's Appearance and Checklist-list rows, the item sheet's list picker and, as the `tall` variant with a count line, the list switcher.
-// Standard: a 36 pt `fill` track drawn behind 32 pt segments, each segment's Pressable a transparent 44 pt target, because a Pressable can't receive touches
-// outside its parent and the row's 56 pt is the only space for a 44 pt target around a 36 pt track. Pressed state is instant here (the pill is a child of the target).
+// Standard: a 36 pt `fill` track drawn behind 32 pt segments, each segment's Pressable a transparent 44 pt target, because the row's 56 pt is the only space
+// for a 44 pt target around a 36 pt track. The target is a laid-out child that overflows the track (a child that overflows its parent still receives touches on
+// Fabric; `hitSlop` does not), so the track is a separate absolute layer behind it. Pressed state is instant here (the pill is a child of the target).
 import type { ReactElement } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { radii, useTheme } from './theme';
