@@ -46,7 +46,7 @@ Long-press a pose tile on the Poses grid and drag it to a new place; the order i
 |-------|-------|--------|
 | 1 | Order domain and stores (tests first) | Done |
 | 2 | Gesture spike, then grid, screen, viewer and Event wiring | Done |
-| 3 | Flows and screenshots | Active |
+| 3 | Flows and screenshots | Done (D4 open for Devon) |
 
 ## Design
 
@@ -89,7 +89,8 @@ Simulator "iPhone 18 Pro (reorder)" (UDID 427C8AC1-DDE8-4585-8279-48C9D48A407D, 
 - [x] 3.1 (Passed first run 2026-10-09 on the reorder simulator, a 12 s swipe per drag; reset lives in `subflows/reset-pose-order.yaml`. The "hidden pose did not move" check is left to the Jest test and the pr-03/pr-04 screenshots, because Maestro cannot read the full order) `.maestro/pose-reorder.yaml`: starts from a known state (Reset pose order, switch on via `subflows/toggle-setting.yaml` with `SETTING: setting-pose-drag`) and ends in `onFlowComplete` with the switch off and the order reset, so no other flow inherits a moved tile or the sortable grid. Drag tile 1 one slot right (a short target, because Maestro's swipe moves from touch-down: the duration is budgeted at ≤ 15 pt/s against the 10 pt fail offset and the hold delay, recalibrated from a hierarchy dump), assert the moved pose's label starts "Pose 2", open it and assert "2 / 33"; filter by a moment and drag, clear the filter and check a hidden pose did not move; Shuffle then drag clears the Shuffle selected state; Reset pose order on the Event screen restores the first tile; screenshots of the lifted tile in light and dark for D4 (taken mid-drag with the simulator tool if Maestro cannot hold).
 - [x] 3.2 `c3-p7-poses.yaml` asserts `pose-grid` (the FlatList) is visible at its start, so it fails loudly if the switch leaked on.
 - [x] 3.3 (both flows pass on every change, including after the main merge 74d79d4 and the review fixes; `c3-p7-poses` needs a clean install (`reset-app`), because it leaves poses marked used and its later filter step then shows "No poses match") Run `c3-p7-poses` and `pose-reorder` on each change; the full suite once at the end (D11).
-- [ ] 3.4 Screenshots to the scratchpad `reorder/` folder with one rsync; the lifted-tile shots go to Devon for D4.
+  - Full suite 2026-10-09 on the merged tree (main through fde91c9 plus D1/D5), clean install, Release: `c3-p7-poses`, `c1-tabs`, `c3-p8-checklist`, `panel-grabber`, `poses-zoom`, `pose-reorder` passed first run. `custom-list` failed because the "Checklist reset" toast covered the taller Experimental card and swallowed the list-switch tap; fixed by waiting for the toast to go. `final-shots` failed only as a knock-on, since the checklist stayed Native. `c45-event` failed on main's own old step, fixed on main by 4696781. All three pass on rerun. `design-pass-shots` (main's flow) needs a relaunch after `final-shots`, because `final-shots` ends on the Event screen with no tab bar; with `mac.sh launch` first it passes.
+- [x] 3.4 Screenshots to the scratchpad `reorder/` folder with one rsync; the lifted-tile shots go to Devon for D4.
 
 ## Risks
 
