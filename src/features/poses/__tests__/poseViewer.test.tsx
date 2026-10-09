@@ -58,51 +58,53 @@ describe('pose viewer', () => {
     expect(tileIds()).toEqual([A, B, C, D]);
   });
 
-  it('marking used toasts "Marked used", and Undo restores it', async () => {
+  it('the check marks the pose used and returns to the grid, where the "Marked used" toast Undo un-uses it', async () => {
     const store = makeStore();
     await renderPosesApp(store);
     await fireEvent.press(screen.getByTestId(`pose-tile-${A}`));
     await fireEvent.press(screen.getByTestId('viewer-check'));
     expect(store.getSnapshot().event.usedPoseIds.has(A)).toBe(true);
+    expect(screen.queryByTestId('screen-viewer')).toBeNull();
+    expect(store.getSnapshot().ui.viewerPoseId).toBeNull();
+    expect(screen.getByTestId('screen-poses')).toBeTruthy();
     expect(screen.getByText('Marked used')).toBeTruthy();
-    expect(text('viewer-meta')).toBe('Couple portraits · used');
-    expect(screen.getByTestId('viewer-check').props.accessibilityLabel).toBe('Used. Tap to unmark');
     await fireEvent.press(screen.getByTestId('toast-undo'));
     expect(store.getSnapshot().event.usedPoseIds.has(A)).toBe(false);
     await waitFor(() => expect(screen.queryByTestId('toast')).toBeNull()); // after the exit fade
-    expect(screen.getByTestId('viewer-check').props.accessibilityLabel).toBe('Mark used');
   });
 
-  it('under Hide used the viewer keeps its page after marking (D4) and the tile leaves the grid on close', async () => {
+  it('under Hide used the tile leaves the grid at once, and the grid Undo brings it back', async () => {
     const store = makeStore();
     await renderPosesApp(store);
     await hideUsed(store);
     await fireEvent.press(screen.getByTestId(`pose-tile-${A}`));
     await fireEvent.press(screen.getByTestId('viewer-check'));
-    expect(text('viewer-position')).toBe('1 / 4');
-    expect(text('viewer-meta')).toBe('Couple portraits · used');
-    await fireEvent.press(screen.getByTestId('viewer-close'));
     expect(tileIds()).toEqual([B, C, D]);
-  });
-
-  it('under Hide used, Undo in the viewer brings the tile back', async () => {
-    const store = makeStore();
-    await renderPosesApp(store);
-    await hideUsed(store);
-    await fireEvent.press(screen.getByTestId(`pose-tile-${A}`));
-    await fireEvent.press(screen.getByTestId('viewer-check'));
     await fireEvent.press(screen.getByTestId('toast-undo'));
-    await fireEvent.press(screen.getByTestId('viewer-close'));
     expect(tileIds()).toEqual([A, B, C, D]);
   });
 
-  it('marking unused toasts "Marked unused"', async () => {
+  it('the check on a used pose marks it unused, returns to the grid and toasts "Marked unused"', async () => {
     const store = makeStore();
     store.actions.setPoseUsed(A, true);
     await renderPosesApp(store);
     await fireEvent.press(screen.getByTestId(`pose-tile-${A}`));
+    expect(screen.getByTestId('viewer-check').props.accessibilityLabel).toBe('Used. Tap to unmark');
     await fireEvent.press(screen.getByTestId('viewer-check'));
+    expect(screen.queryByTestId('screen-viewer')).toBeNull();
     expect(screen.getByText('Marked unused')).toBeTruthy();
+    expect(store.getSnapshot().event.usedPoseIds.has(A)).toBe(false);
+  });
+
+  it('the toast does not reappear when the grid regains focus later', async () => {
+    await renderPosesApp(makeStore());
+    await fireEvent.press(screen.getByTestId(`pose-tile-${A}`));
+    await fireEvent.press(screen.getByTestId('viewer-check'));
+    await fireEvent.press(screen.getByTestId('toast-undo'));
+    await waitFor(() => expect(screen.queryByTestId('toast')).toBeNull());
+    await fireEvent.press(screen.getByTestId(`pose-tile-${B}`));
+    await fireEvent.press(screen.getByTestId('viewer-close'));
+    expect(screen.queryByTestId('toast')).toBeNull();
   });
 
   it('reopens at the stored pose after a cold start', async () => {

@@ -1,5 +1,4 @@
 // Full-screen pose viewer (PoseViewer.dc.html): header, progress bar, paging image, edge zones, chips, cue and the 68 pt used button.
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -7,11 +6,13 @@ import { FlatList, Pressable, StyleSheet, Text, View, useWindowDimensions, type 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { projectPoses, type PoseView } from '../../src/domain/poses';
 import { TagEditSheet } from '../../src/features/poses/TagEditSheet';
+import { ZoomableImage } from '../../src/features/poses/ZoomableImage';
 import { sentenceCase, tileLabel, viewerMeta, viewerPageIds, viewerPosition } from '../../src/features/poses/posesModel';
 import { pack } from '../../src/pack';
 import { useDocs, useUiState } from '../../src/storage/useDocs';
 import { ErrorBanner } from '../../src/ui/ErrorBanner';
 import { lightHaptic } from '../../src/ui/haptics';
+import { postPendingToast } from '../../src/ui/pendingToast';
 import { UndoToast, useUndoToast } from '../../src/ui/UndoToast';
 import { MIN_TARGET, VIEWER_CHECK_SIZE, darkTokens, type as typeScale } from '../../src/ui/theme';
 
@@ -32,6 +33,8 @@ export default function PoseViewerScreen() {
   const listRef = useRef<FlatList<PoseView>>(null);
   const [blockHeight, setBlockHeight] = useState(104);
   const [editing, setEditing] = useState(false);
+  // True while the current page is pinched in; it locks the pager so a one-finger drag pans the picture instead of paging.
+  const [zoomed, setZoomed] = useState(false);
 
   const allPoses = useMemo(
     () => projectPoses(pack.manifest, pack.tags, posesDoc, event.usedPoseIds, NO_FILTER, 0).poses,
@@ -80,6 +83,7 @@ export default function PoseViewerScreen() {
     if (animated) listRef.current?.scrollToIndex({ index: target, animated: true });
     if (target === index) return;
     setIndex(target);
+    setZoomed(false);
     toast.clear();
   }
 
@@ -92,7 +96,10 @@ export default function PoseViewerScreen() {
     const nowUsed = !current.used;
     const undo = actions.setPoseUsed(current.id, nowUsed);
     lightHaptic();
-    if (undo !== null) toast.show({ text: nowUsed ? 'Marked used' : 'Marked unused', onUndo: () => actions.undo(undo) });
+    // The check returns to the grid, so the toast goes there: this screen is about to unmount, and the grid is where the tile
+    // changes (see src/ui/pendingToast.ts for why it is a mailbox and not route params).
+    if (undo !== null) postPendingToast({ text: nowUsed ? 'Marked used' : 'Marked unused', onUndo: () => actions.undo(undo) });
+    closeViewer();
   }
 
   if (current === null) return <View testID="screen-viewer" style={styles.screen} />;
@@ -137,36 +144,42 @@ export default function PoseViewerScreen() {
           initialScrollIndex={startIndex}
           initialNumToRender={3}
           windowSize={3}
+          scrollEnabled={!zoomed}
           onMomentumScrollEnd={onPagerSettled}
-          extraData={index}
+          extraData={`${index}:${zoomed}`}
           renderItem={({ item, index: page }) => (
             // The edge zones live inside each page, because as overlays outside the pager they swallowed any swipe that
             // started within 72 pt of an edge (C3 simulator run); inside, the pager still claims a horizontal drag.
             <View style={{ width }}>
-              <Image
+              <ZoomableImage
                 source={pack.images[item.id]?.full}
-                contentFit="contain"
-                transition={0}
                 accessibilityLabel={tileLabel(item.tag)}
-                accessibilityIgnoresInvertColors
-                style={[styles.image, { opacity: item.used ? 0.5 : 1 }]}
+                opacity={item.used ? 0.5 : 1}
+                active={page === index}
+                zoomed={zoomed && page === index}
+                onZoomedChange={setZoomed}
+                testID={page === index ? 'viewer' : undefined}
               />
-              <Pressable
-                testID={page === index ? 'viewer-prev-zone' : undefined}
-                accessibilityRole="button"
-                accessibilityLabel="Previous pose"
-                onPress={() => goTo(page - 1, true)}
-                style={[styles.zone, styles.zoneLeft]}>
-                <SymbolView name="chevron.left" tintColor={EDGE_ICON} size={24} weight="semibold" />
-              </Pressable>
-              <Pressable
-                testID={page === index ? 'viewer-next-zone' : undefined}
-                accessibilityRole="button"
-                accessibilityLabel="Next pose"
-                onPress={() => goTo(page + 1, true)}
-                style={[styles.zone, styles.zoneRight]}>
-                <SymbolView name="chevron.right" tintColor={EDGE_ICON} size={24} weight="semibold" />
-              </Pressable>
+              {zoomed && page === index ? null : (
+                <>
+                  <Pressable
+                    testID={page === index ? 'viewer-prev-zone' : undefined}
+                    accessibilityRole="button"
+                    accessibilityLabel="Previous pose"
+                    onPress={() => goTo(page - 1, true)}
+                    style={[styles.zone, styles.zoneLeft]}>
+                    <SymbolView name="chevron.left" tintColor={EDGE_ICON} size={24} weight="semibold" />
+                  </Pressable>
+                  <Pressable
+                    testID={page === index ? 'viewer-next-zone' : undefined}
+                    accessibilityRole="button"
+                    accessibilityLabel="Next pose"
+                    onPress={() => goTo(page + 1, true)}
+                    style={[styles.zone, styles.zoneRight]}>
+                    <SymbolView name="chevron.right" tintColor={EDGE_ICON} size={24} weight="semibold" />
+                  </Pressable>
+                </>
+              )}
             </View>
           )}
         />
@@ -228,7 +241,6 @@ const styles = StyleSheet.create({
   progressTrack: { height: 3, marginTop: 4, marginHorizontal: 16, borderRadius: 2, backgroundColor: t.raised, overflow: 'hidden' },
   progressFill: { height: 3, backgroundColor: t.text },
   pagerArea: { flex: 1, paddingVertical: 12 },
-  image: { flex: 1 },
   zone: { position: 'absolute', top: 0, bottom: 0, width: EDGE_ZONE, justifyContent: 'center' },
   zoneLeft: { left: 0, alignItems: 'flex-start', paddingLeft: 8 },
   zoneRight: { right: 0, alignItems: 'flex-end', paddingRight: 8 },

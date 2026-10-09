@@ -1,20 +1,23 @@
 // Poses tab: count line, thumbnail grid, bottom filter bar (Main.dc.html). Filter, Hide used (set on the Event screen) and shuffle seed live in per-device UI state; the filter panel's collapsed state has its own kv key.
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { UNTAGGED, projectPoses } from '../../src/domain/poses';
 import { FilterBar } from '../../src/features/poses/FilterBar';
-import { ShuffleFab } from '../../src/features/poses/ShuffleFab';
+import { SHUFFLE_FAB_SIZE, ShuffleFab } from '../../src/features/poses/ShuffleFab';
 import { PoseGrid } from '../../src/features/poses/PoseGrid';
 import { countLine, newShuffleSeed } from '../../src/features/poses/posesModel';
 import { pack } from '../../src/pack';
 import { useDocs, useUiState } from '../../src/storage/useDocs';
 import { ErrorBanner } from '../../src/ui/ErrorBanner';
-import { FilterPanel } from '../../src/ui/FilterPanel';
+import { FLOATING_GAP, FilterPanel } from '../../src/ui/FilterPanel';
 import { useFilterPanelCollapsed } from '../../src/ui/FilterPanelStore';
+import { takePendingToast } from '../../src/ui/pendingToast';
 import { ScreenHeader } from '../../src/ui/ScreenHeader';
 import { radii, type as typeScale, useTheme } from '../../src/ui/theme';
+import { PILL_GAP } from '../../src/ui/toastLayout';
+import { UndoToast, useUndoToast } from '../../src/ui/UndoToast';
 
 export default function PosesScreen() {
   const insets = useSafeAreaInsets();
@@ -23,12 +26,19 @@ export default function PosesScreen() {
   const [ui, updateUi] = useUiState();
   const [panelCollapsed, setPanelCollapsed] = useFilterPanelCollapsed('poses');
   const { moment, look } = ui.poseFilter;
+  const toast = useUndoToast();
+  const { clear: clearToast, show: showToast } = toast;
+  const [panelHeight, setPanelHeight] = useState(0);
 
   // D26: each tab records itself on focus, so P9 can restore it on cold start.
   useFocusEffect(
     useCallback(() => {
       updateUi({ tab: 'poses' });
-    }, [updateUi]),
+      // The viewer's check mark posts its "Marked used" toast for this screen to show once it is back in front.
+      const handedOver = takePendingToast();
+      if (handedOver !== null) showToast(handedOver);
+      return () => clearToast();
+    }, [updateUi, showToast, clearToast]),
   );
 
   // Cold-start viewer restore: reopen the viewer once, for the pose that was open when the app died.
@@ -59,7 +69,7 @@ export default function PosesScreen() {
     <View testID="screen-poses" style={[styles.screen, { backgroundColor: t.bg, paddingTop: insets.top }]}>
       <ScreenHeader
         title="Poses"
-        subtitle={countLine(view.unusedTotal, view.total, ui.shuffleSeed !== 0)}
+        subtitle={countLine(view.unusedTotal, view.total)}
         subtitleTestID="poses-count"
       />
       <ErrorBanner />
@@ -85,22 +95,27 @@ export default function PosesScreen() {
           </View>
         )}
       </View>
-      <FilterPanel
-        label="Filters"
-        collapsed={panelCollapsed}
-        onCollapsedChange={setPanelCollapsed}
-        // Shuffle reorders in place and never opens the viewer; tapping again reshuffles (A17).
-        floating={<ShuffleFab shuffled={ui.shuffleSeed !== 0} onPress={() => updateUi({ shuffleSeed: newShuffleSeed() })} />}>
-        <FilterBar
-          moments={view.moments}
-          looks={view.looks}
-          hasUntagged={view.hasUntagged}
-          moment={moment}
-          look={look}
-          onMoment={(value) => updateUi({ poseFilter: { moment: value, look } })}
-          onLook={(value) => updateUi({ poseFilter: { moment, look: value } })}
-        />
-      </FilterPanel>
+      {/* Measured from outside, like the Checklist, so the toast follows the panel as it collapses. */}
+      <View onLayout={(e) => setPanelHeight(e.nativeEvent.layout.height)}>
+        <FilterPanel
+          label="Filters"
+          collapsed={panelCollapsed}
+          onCollapsedChange={setPanelCollapsed}
+          // Shuffle reorders in place and never opens the viewer; tapping again reshuffles (A17).
+          floating={<ShuffleFab shuffled={ui.shuffleSeed !== 0} onPress={() => updateUi({ shuffleSeed: newShuffleSeed() })} />}>
+          <FilterBar
+            moments={view.moments}
+            looks={view.looks}
+            hasUntagged={view.hasUntagged}
+            moment={moment}
+            look={look}
+            onMoment={(value) => updateUi({ poseFilter: { moment: value, look } })}
+            onLook={(value) => updateUi({ poseFilter: { moment, look: value } })}
+          />
+        </FilterPanel>
+      </View>
+      {/* Above the panel and the Shuffle button that floats over its right end, so the toast never covers either. */}
+      <UndoToast toast={toast.toast} onDismiss={clearToast} bottom={panelHeight + FLOATING_GAP + SHUFFLE_FAB_SIZE + PILL_GAP} />
     </View>
   );
 }
