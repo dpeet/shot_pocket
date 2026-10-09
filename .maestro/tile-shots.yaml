@@ -1,0 +1,14 @@
+# Pose tile review shots (design pass 5.1) in dark then light: unfiltered, a used tile, a moment filter. Run on a Release build; shots land in the test output dir.
+# The mid-press and lifted-while-dragging shots need a gesture held open, so they come from tile-hold.yaml with an external simctl screenshot.
+appId: com.devonpeet.shotpocket
+---
+- launchApp
+- runFlow: subflows/dismiss-name-prompt.yaml
+- runFlow:
+    file: subflows/tile-pass.yaml
+    env:
+      THEME: dark
+- runFlow:
+    file: subflows/tile-pass.yaml
+    env:
+      THEME: light

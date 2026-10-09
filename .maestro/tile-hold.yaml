@@ -1,0 +1,52 @@
+# Holds a Poses tile gesture open so the caller can screenshot it (simctl io screenshot) while it is mid-flight. Run with `-e THEME=dark|light -e MODE=drag|press`.
+# drag: the sortable grid's slow 12 s drag of tile 1 one slot right (lifts after 400 ms; the caller shoots ~4 s in); press: the drag switch is turned off so the FlatList's Pressable
+# holds a 10 s touch that moves ~9 pt, then the switch is turned back on and the order reset. Prints HOLD_START just before the swipe.
+appId: com.devonpeet.shotpocket
+onFlowComplete:
+  - runFlow:
+      when: {visible: {id: viewer-close}}
+      commands:
+        - tapOn: {id: viewer-close}
+  - runFlow: subflows/reset-pose-order.yaml
+  - scrollUntilVisible: {element: {id: setting-pose-drag}}
+  - runFlow:
+      when: {visible: {id: setting-pose-drag, checked: false}}
+      commands:
+        - tapOn: {id: setting-pose-drag}
+  - runFlow:
+      when: {visible: "Back"}
+      commands:
+        - tapOn: "Back"
+---
+- launchApp
+- runFlow: subflows/dismiss-name-prompt.yaml
+- runFlow:
+    when: {visible: {id: viewer-close}}
+    commands:
+      - tapOn: {id: viewer-close}
+- tapOn: "Poses, tab.*"
+- tapOn: {id: btn-gear}
+- extendedWaitUntil: {visible: {id: "appearance-${THEME}"}, timeout: 5000}
+- tapOn: {id: "appearance-${THEME}"}
+- scrollUntilVisible: {element: {id: setting-pose-drag}}
+- runFlow:
+    when: {visible: {id: setting-pose-drag, checked: false}}
+    commands:
+      - tapOn: {id: setting-pose-drag}
+- runFlow:
+    when:
+      true: ${MODE == 'press'}
+    commands:
+      - tapOn: {id: setting-pose-drag}
+- tapOn: "Back"
+- extendedWaitUntil: {visible: {id: screen-poses}, timeout: 10000}
+- runFlow:
+    when:
+      true: ${MODE == 'drag'}
+    commands:
+      - swipe: {start: "18%, 25%", end: "50%, 25%", duration: 12000}
+- runFlow:
+    when:
+      true: ${MODE == 'press'}
+    commands:
+      - swipe: {start: "50%, 25%", end: "50%, 26%", duration: 10000}

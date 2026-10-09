@@ -1,0 +1,23 @@
+# One theme's pass of tile-shots.yaml (${THEME}): the Poses grid unfiltered, with a used tile, and under a moment filter; the used tile is unmarked again at the end.
+appId: com.devonpeet.shotpocket
+---
+- tapOn: "Poses, tab.*"
+- tapOn: {id: btn-gear}
+- extendedWaitUntil: {visible: {id: "appearance-${THEME}"}, timeout: 5000}
+- tapOn: {id: "appearance-${THEME}"}
+- tapOn: "Back"
+- extendedWaitUntil: {visible: {id: screen-poses}, timeout: 10000}
+- takeScreenshot: ${THEME}-1-unfiltered
+- tapOn: {id: "pose-tile-.*", index: 0}
+- extendedWaitUntil: {visible: {id: viewer-check}, timeout: 5000}
+- tapOn: {id: viewer-check}
+- extendedWaitUntil: {visible: {id: screen-poses}, timeout: 5000}
+- extendedWaitUntil: {notVisible: {id: toast}, timeout: 8000}
+- takeScreenshot: ${THEME}-2-used-tile
+- tapOn: {id: "chip-moment-.*", index: 1}
+- takeScreenshot: ${THEME}-3-moment-filter
+- tapOn: {id: chip-moment-all}
+- tapOn: {id: "pose-tile-.*", index: 0}
+- extendedWaitUntil: {visible: {id: viewer-check}, timeout: 5000}
+- tapOn: {id: viewer-check}
+- tapOn: {id: viewer-close}
