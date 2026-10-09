@@ -25,7 +25,7 @@ import {
   toggleDone,
 } from '../eventDoc';
 import { setTagOverride } from '../poses';
-import { SEED_STAMP, STAMP_RE, parseStamp } from '../hlc';
+import { SEED_STAMP, STAMP_RE, parseStamp, seedStamp } from '../hlc';
 import { DEVICE_A, DEVICE_B, fixedClock, makeCtx, tinySeed } from '../__fixtures__/domainFixtures';
 import type { CrdtDoc, EventSeed } from '../types';
 
@@ -46,6 +46,7 @@ beforeEach(() => {
 });
 
 const seeded = (): CrdtDoc => applySeed(null, tinySeed);
+const SEED_V1 = seedStamp(tinySeed.seedVersion);
 const view = (doc: CrdtDoc, self = DEVICE_A) => projectEvent(doc, self);
 const values = (doc: CrdtDoc) => Object.fromEntries(Object.entries(doc.registers).map(([k, r]) => [k, r.v]));
 const activeIds = (doc: CrdtDoc, listId: string, self = DEVICE_A): string[] =>
@@ -79,17 +80,17 @@ describe('ids and keys', () => {
 });
 
 describe('seed', () => {
-  it('writes every seed key at SEED_STAMP, with status open and deleted false (D7)', () => {
+  it('writes every seed key at seedStamp(seedVersion), with status open and deleted false (D7)', () => {
     const regs = seedRegisters(tinySeed);
-    expect(regs['item/A1/status']).toEqual({ v: 'open', t: SEED_STAMP });
-    expect(regs['item/A1/deleted']).toEqual({ v: false, t: SEED_STAMP });
-    expect(regs['item/B1/people']).toEqual({ v: null, t: SEED_STAMP });
-    expect(regs['item/A2/examplePoseIds']).toEqual({ v: ['aaaaaaaaaaaa'], t: SEED_STAMP });
-    expect(regs['list/A/title']).toEqual({ v: 'Bride-side photos', t: SEED_STAMP });
-    expect(regs['list/B/deleted']).toEqual({ v: false, t: SEED_STAMP });
+    expect(regs['item/A1/status']).toEqual({ v: 'open', t: SEED_V1 });
+    expect(regs['item/A1/deleted']).toEqual({ v: false, t: SEED_V1 });
+    expect(regs['item/B1/people']).toEqual({ v: null, t: SEED_V1 });
+    expect(regs['item/A2/examplePoseIds']).toEqual({ v: ['aaaaaaaaaaaa'], t: SEED_V1 });
+    expect(regs['list/A/title']).toEqual({ v: 'Bride-side photos', t: SEED_V1 });
+    expect(regs['list/B/deleted']).toEqual({ v: false, t: SEED_V1 });
     // 2 lists x 6 keys + 5 items x 7 keys
     expect(Object.keys(regs)).toHaveLength(2 * 6 + 5 * 7);
-    expect(Object.values(regs).every((r) => r.t === SEED_STAMP)).toBe(true);
+    expect(Object.values(regs).every((r) => r.t === SEED_V1)).toBe(true);
   });
 
   it('gives identical docs on two devices, and merging them is a no-op (same instance)', () => {
@@ -126,6 +127,100 @@ describe('seed', () => {
     expect(v.itemsById.A2).toBeUndefined(); // tombstone not resurrected
     expect(v.itemsById.A1.status).toBe('done'); // edit untouched
     expect(upgraded.registers['item/A1/status']).toEqual(doc.registers['item/A1/status']);
+  });
+});
+
+describe('versioned seed (D33b)', () => {
+  // The 1.0.0 → 1.0.1 shape: same ids, changed text; the hyphenated value sorts after the spaced one, so a tie keeps it.
+  const oldSeed: EventSeed = {
+    ...tinySeed,
+    seedVersion: 0,
+    seedHash: 'seedhash-v0',
+    lists: tinySeed.lists.map((l) => (l.id === 'A' ? { ...l, where: 'Old lodge' } : l)),
+    items: tinySeed.items.map((i) => (i.id === 'A1' ? { ...i, people: 'Guest-Peet' } : i)),
+  };
+  const newSeed: EventSeed = {
+    ...tinySeed,
+    items: tinySeed.items.map((i) => (i.id === 'A1' ? { ...i, people: 'Guest' } : i)),
+  };
+  const oldDoc = (): CrdtDoc => applySeed(null, oldSeed);
+  const newDoc = (): CrdtDoc => applySeed(null, newSeed);
+
+  it('stamps version 0 with the old zero stamp and orders seed versions by plain stamp compare', () => {
+    expect(seedStamp(0)).toBe(SEED_STAMP);
+    expect(seedStamp(1)).toBe('000000000000001:00000:seed');
+    expect(seedStamp(2) > seedStamp(1) && seedStamp(10) > seedStamp(9)).toBe(true);
+    expect(() => seedStamp(-1)).toThrow();
+    expect(() => seedStamp(1.5)).toThrow();
+  });
+
+  it('the bug: two seeds sharing one stamp keep the old hyphenated value on the tie-break', () => {
+    const tiedNew = applySeed(null, { ...newSeed, seedVersion: 0 });
+    expect(converge(oldDoc(), tiedNew).registers['item/A1/people'].v).toBe('Guest-Peet');
+  });
+
+  it('a v0 device and a v1 device merge to the v1 value of every changed field, in both orders', () => {
+    const merged = converge(oldDoc(), newDoc());
+    expect(values(merged)).toEqual(values(newDoc()));
+    expect(merged.registers['item/A1/people']).toEqual({ v: 'Guest', t: SEED_V1 });
+    expect(merged.registers['list/A/where']).toEqual({ v: 'Lodge', t: SEED_V1 });
+  });
+
+  it('a person\'s edit to a seed item beats the v1 seed, in merge and in applySeed', () => {
+    const edited = editItem(oldDoc(), ctxA, 'A1', { people: 'Guest' }).doc;
+    const merged = converge(edited, newDoc());
+    expect(merged.registers['item/A1/people'].v).toBe('Guest');
+    expect(applySeed(edited, newSeed).registers['item/A1/people'].v).toBe('Guest');
+  });
+
+  it('applySeed v1 over v0 seed registers updates them, keeps registers a person wrote, and adds new keys', () => {
+    let doc = oldDoc();
+    doc = setStatus(doc, ctxA, 'A3', 'done').doc;
+    doc = deleteItem(doc, ctxA, 'A2').doc;
+    doc = editItem(doc, ctxA, 'B1', { label: 'Best man' }).doc;
+    const withNew: EventSeed = {
+      ...newSeed,
+      items: [...newSeed.items, { id: 'A4', listId: 'A', label: 'Cousins', people: null, order: 4, examplePoseIds: [] }],
+    };
+    const upgraded = applySeed(doc, withNew);
+    expect(upgraded.registers['item/A1/people']).toEqual({ v: 'Guest', t: SEED_V1 });
+    expect(upgraded.registers['list/A/where']).toEqual({ v: 'Lodge', t: SEED_V1 });
+    expect(upgraded.registers['item/A3/status']).toBe(doc.registers['item/A3/status']);
+    expect(upgraded.registers['item/A2/deleted']).toBe(doc.registers['item/A2/deleted']);
+    expect(upgraded.registers['item/B1/label']).toBe(doc.registers['item/B1/label']);
+    expect(upgraded.registers['item/A4/label']).toEqual({ v: 'Cousins', t: SEED_V1 });
+    const v = view(upgraded);
+    expect(v.itemsById.A2).toBeUndefined();
+    expect(v.itemsById.A3.status).toBe('done');
+    // Every seed register a person did not write now carries v1, so no v0 stamp is left to tie with.
+    expect(Object.values(upgraded.registers).some((r) => r.t === SEED_STAMP)).toBe(false);
+  });
+
+  it('applySeed with the same version is a no-op, and an older seed never regresses a newer one', () => {
+    const doc = newDoc();
+    expect(applySeed(doc, newSeed)).toBe(doc);
+    expect(applySeed(doc, oldSeed).registers).toBe(doc.registers);
+  });
+
+  it('relay: an old phone pushing its v0 doc into the v1 doc leaves A12 at the v1 text (real event.json)', () => {
+    const real = JSON.parse(
+      fs.readFileSync(path.join(__dirname, '..', '..', '..', 'content/events/sample-event/event.json'), 'utf8'),
+    ) as EventSeed;
+    expect(real.seedVersion).toBeGreaterThan(0);
+    expect(real.items.find((i) => i.id === 'A12')?.people).toBe('Guest');
+    const v0: EventSeed = {
+      ...real,
+      seedVersion: 0,
+      items: real.items.map((i) => (i.id === 'A12' ? { ...i, people: 'Guest-Peet' } : i)),
+    };
+    const relayV1 = applySeed(null, real);
+    const phoneV0 = applySeed(null, v0);
+    // mergeIntoDoc is the relay's own merge (server/handler.ts), so this is a PUT from the old phone.
+    expect(mergeIntoDoc(relayV1, phoneV0.registers)).toBe(relayV1);
+    // The reverse: the relay holds phone D's v0 doc and a v1 phone pushes.
+    expect(mergeIntoDoc(phoneV0, relayV1.registers).registers['item/A12/people'].v).toBe('Guest');
+    // A 1.0.2 install over phone D's stored v0 doc upgrades locally too.
+    expect(applySeed(phoneV0, real).registers['item/A12/people'].v).toBe('Guest');
   });
 });
 
@@ -291,7 +386,7 @@ describe('resetChecklist', () => {
     at(1000);
     const reset = resetChecklist(seeded(), ctxA, tinySeed);
     expect(reset.undo).not.toBeNull();
-    expect(Object.values(reset.doc.registers).every((r) => r.t !== SEED_STAMP)).toBe(true);
+    expect(Object.values(reset.doc.registers).every((r) => parseStamp(r.t)?.deviceId === DEVICE_A)).toBe(true);
   });
 
   it('beats an earlier offline edit on the other phone, and loses to a later one (G1)', () => {

@@ -5,6 +5,7 @@ export type HlcState = { wall: number; counter: number };
 export type ParsedStamp = HlcState & { deviceId: string };
 
 export const SEED_DEVICE = 'seed';
+/** Seed version 0: the stamp builds up to 1.0.1 wrote on every seed register. */
 export const SEED_STAMP = '000000000000000:00000:seed';
 export const STAMP_RE = /^\d{15}:\d{5}:[a-z0-9-]{1,32}$/;
 
@@ -13,6 +14,17 @@ const COUNTER_LIMIT = 100000;
 
 export function formatStamp(s: HlcState, deviceId: string): string {
   return `${String(s.wall).padStart(15, '0')}:${String(s.counter).padStart(5, '0')}:${deviceId}`;
+}
+
+/**
+ * Seed registers carry the event's seedVersion as their wall, because then a newer seed beats an older one in plain LWW
+ * on every replica and the relay, while any person's edit (wall = epoch ms, about 1.8e12) still beats every seed.
+ */
+export function seedStamp(seedVersion: number): string {
+  if (!Number.isSafeInteger(seedVersion) || seedVersion < 0) {
+    throw new Error(`seedVersion must be a non-negative integer, got ${seedVersion}`);
+  }
+  return formatStamp({ wall: seedVersion, counter: 0 }, SEED_DEVICE);
 }
 
 export function parseStamp(t: string): ParsedStamp | null {

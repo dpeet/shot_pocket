@@ -68,6 +68,8 @@ export type EventSeed = {
   eventId: string;
   name: string;
   date: string;
+  /** Bumped by the importer on every content change; seed registers are stamped with it (hlc.ts seedStamp). */
+  seedVersion: number;
   /** Lowercase hex SHA-256 of the event JSON without this field. */
   seedHash: string;
   lists: EventList[];

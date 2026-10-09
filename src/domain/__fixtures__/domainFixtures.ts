@@ -14,6 +14,7 @@ export const tinySeed: EventSeed = {
   eventId: 'test-event',
   name: 'Test Wedding',
   date: 'the wedding date',
+  seedVersion: 1,
   seedHash: 'seedhash-v1',
   lists: [
     { id: 'A', title: 'Bride-side photos', when: '1:00', where: 'Lodge', note: null, order: 1 },

@@ -9,8 +9,10 @@ import type { EventSeed } from '../src/domain/types';
 
 // One event in v1 and event management is a non-goal, so a fixed map beats parsing the
 // all-caps markdown title (plan D9).
-const EVENT_META: Record<string, { name: string; date: string }> = {
-  'sample-event': { name: 'Guest', date: 'the wedding date' },
+// seedVersion: bump by one on every content change, because phones only replace seed text written by a lower version
+// (D33b); eventJsonDrift.test.ts pins each version to its seedHash, so a change without a bump fails the gate.
+const EVENT_META: Record<string, { name: string; date: string; seedVersion: number }> = {
+  'sample-event': { name: 'Guest', date: 'the wedding date', seedVersion: 1 },
 };
 
 function fail(message: string): never {
@@ -37,10 +39,11 @@ try {
   fail(error instanceof Error ? error.message : String(error));
 }
 
-// Compact JSON of the event without seedHash, key order as built, so the hash is reproducible (plan D10).
+// Compact JSON of the event without seedHash or seedVersion, key order as built, so the hash is reproducible and
+// names the content alone (plan D10).
 const seedHash = createHash('sha256').update(JSON.stringify(event)).digest('hex');
 const { schemaVersion, eventId: id, name, date, lists, items } = event;
-const seed: EventSeed = { schemaVersion, eventId: id, name, date, seedHash, lists, items };
+const seed: EventSeed = { schemaVersion, eventId: id, name, date, seedVersion: meta.seedVersion, seedHash, lists, items };
 const text = `${JSON.stringify(seed, null, 2)}\n`;
 
 const outPath = fileURLToPath(new URL(`../content/events/${eventId}/event.json`, import.meta.url));

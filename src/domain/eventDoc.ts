@@ -3,7 +3,7 @@
 // instance (and `undo: null`) when nothing changed.
 import { getValue, writeRegisters } from './crdt';
 import type { CommandResult, Undo, WriteCtx } from './crdt';
-import { SEED_DEVICE, SEED_STAMP, parseStamp } from './hlc';
+import { SEED_DEVICE, parseStamp, seedStamp } from './hlc';
 import type { CrdtDoc, EventSeed, ItemStatus, RegisterMap, RegisterValue } from './types';
 
 export const DEFAULT_EVENT_ID = 'sample-event';
@@ -30,11 +30,12 @@ const listKey = (id: string, field: string): string => `list/${id}/${field}`;
 
 // ---------- seed ----------
 
-/** D7: every seed register is stamped SEED_STAMP, including `status: "open"` and `deleted: false`. */
+/** D7/D33b: every seed register is stamped seedStamp(seedVersion), including `status: "open"` and `deleted: false`. */
 export function seedRegisters(seed: EventSeed): RegisterMap {
   const registers: RegisterMap = {};
+  const t = seedStamp(seed.seedVersion);
   const put = (key: string, v: RegisterValue): void => {
-    registers[key] = { v, t: SEED_STAMP };
+    registers[key] = { v, t };
   };
   for (const list of seed.lists) {
     put(listKey(list.id, 'title'), list.title);
@@ -56,7 +57,16 @@ export function seedRegisters(seed: EventSeed): RegisterMap {
   return registers;
 }
 
-/** null → fresh seeded doc. Otherwise add only the seed keys that are absent (so edits and tombstones survive) and set seedHash. */
+/** True when `t` was written by an older seed, so a person never wrote this register and the new seed may replace it. */
+function isOlderSeed(t: string, seedVersion: number): boolean {
+  const parsed = parseStamp(t);
+  return parsed !== null && parsed.deviceId === SEED_DEVICE && parsed.wall < seedVersion;
+}
+
+/**
+ * null → fresh seeded doc. Otherwise write each seed key that is absent or still holds an older seed's register (D33b),
+ * so a newer build's text lands while edits, statuses and tombstones a person wrote survive; and set seedHash.
+ */
 export function applySeed(doc: CrdtDoc | null, seed: EventSeed): CrdtDoc {
   const seeded = seedRegisters(seed);
   if (doc === null) {
@@ -64,7 +74,8 @@ export function applySeed(doc: CrdtDoc | null, seed: EventSeed): CrdtDoc {
   }
   let registers: RegisterMap | null = null;
   for (const key of Object.keys(seeded)) {
-    if (Object.prototype.hasOwnProperty.call(doc.registers, key)) continue;
+    const local = Object.prototype.hasOwnProperty.call(doc.registers, key) ? doc.registers[key] : undefined;
+    if (local !== undefined && !isOlderSeed(local.t, seed.seedVersion)) continue;
     registers ??= { ...doc.registers };
     registers[key] = seeded[key];
   }

@@ -134,7 +134,7 @@ export function buildEvent(
   eventId: string,
   meta: { name: string; date: string },
   parts: { md: string; source: string }[],
-): Omit<EventSeed, 'seedHash'> {
+): Omit<EventSeed, 'seedHash' | 'seedVersion'> {
   const lists: EventList[] = [];
   const items: EventItem[] = [];
   const listSource = new Map<string, string>();
