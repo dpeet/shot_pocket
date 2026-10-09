@@ -1,9 +1,8 @@
 // Checklist tab: overview cards (A11), the focused list (G1–G5), switcher, Waiting pill, Undo toast, add/edit sheets.
 // Every change goes through useDocs().actions, so each one is a CRDT write with an Undo.
 import { useFocusEffect } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Undo } from '../../src/domain/crdt';
 import type { ItemPatch } from '../../src/domain/eventDoc';
@@ -32,14 +31,15 @@ import { FilterPanel } from '../../src/ui/FilterPanel';
 import { useFilterPanelCollapsed } from '../../src/ui/FilterPanelStore';
 import { lightHaptic } from '../../src/ui/haptics';
 import { ScreenHeader } from '../../src/ui/ScreenHeader';
-import { MIN_TARGET, radii, space, useTheme } from '../../src/ui/theme';
+import { PillButton } from '../../src/ui/PillButton';
+import { MIN_TARGET, space, useTheme } from '../../src/ui/theme';
 import { stackOffsets } from '../../src/ui/toastLayout';
 import { UndoToast, useUndoToast } from '../../src/ui/UndoToast';
 
 // The canvas shows the short event name; the event doc carries only the long one.
 const EVENT_SHORT_NAME = 'the couple';
-// Measured panel height is the toast's anchor; this is the expanded height (1 border + 44 grabber row + 60 switcher + 8 padding = 113) until onLayout reports.
-const DEFAULT_PANEL_HEIGHT = 113;
+// Measured panel height is the toast's anchor; this is the expanded height (1 border + 24 grabber row + 60 switcher + 8 padding = 93) until onLayout reports.
+const DEFAULT_PANEL_HEIGHT = 93;
 
 const isSeedListId = (listId: string): boolean => /^[A-Z]+$/.test(listId);
 
@@ -192,15 +192,14 @@ export default function ChecklistScreen(): ReactElement {
   const onPanelLayout = (e: LayoutChangeEvent): void => setPanelHeight(Math.round(e.nativeEvent.layout.height));
 
   const addShot = (
-    <Pressable
+    <PillButton
       testID="btn-add-shot"
-      accessibilityRole="button"
+      label="Add shot"
+      variant="primary"
+      icon="plus"
       accessibilityLabel="Add shot"
       onPress={() => setItemSheet({ open: true, itemId: null })}
-      style={[styles.addShot, { backgroundColor: t.accent }]}>
-      <SymbolView name="plus" tintColor={t.accentInk} size={18} />
-      <Text style={[styles.addShotText, { color: t.accentInk }]}>Add shot</Text>
-    </Pressable>
+    />
   );
 
   const nativeList = focusedList === null ? null : (
@@ -299,17 +298,7 @@ export default function ChecklistScreen(): ReactElement {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   listArea: { flex: 1 },
-  panelBody: { paddingHorizontal: space.m },
+  panelBody: { paddingHorizontal: space.l },
   hintRow: { minHeight: MIN_TARGET, justifyContent: 'center', paddingLeft: space.xs },
   hint: { fontSize: 15 },
-  addShot: {
-    minHeight: MIN_TARGET,
-    paddingLeft: 10,
-    paddingRight: 14,
-    borderRadius: radii.chip,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  addShotText: { fontSize: 15, fontWeight: '700' },
 });

@@ -3,11 +3,32 @@ import { useColorScheme } from 'react-native';
 import { useAppearanceMode, type AppearanceMode } from '../storage/appearanceMode';
 
 export type Tokens = {
+  /** E1 elevation scale (design audit 2026-10-09). L0 ground: screen and list rows. */
   bg: string;
+  /** L1: Event and overview cards, meta band, tab bar. */
   surface: string;
+  /** L2 floating chrome: filter panel, sheets. */
+  chrome: string;
+  /** L3 floating object: toast, gear and viewer circle buttons. */
+  floating: string;
+  /** Segmented tracks, unselected chips, switch off, pressed surfaces. */
+  fill: string;
+  /** Fill of the round icon buttons (gear, viewer close and tag): `fill` plus the L3 rim on dark, white plus the L3 shadow on light. */
+  circle: string;
+  /** Old name for `fill` (E1 mapping: the old `raised` was the lifted step, which `fill` now is); new code uses `fill` or `floating`. */
   raised: string;
   line: string;
+  /** Row dividers, inset 0.5 pt. Unchanged role under E1; only its warmth moved. */
   hairline: string;
+  /**
+   * Multi-layer `boxShadow` stacks per level (outer shadows plus the dark inset top rim). L0 has none. Dark lifts by a lighter tone and a
+   * 0.5-1 pt white rim because a black shadow is invisible on a near-black ground; light has no tone to spare, so it carries elevation by shadow.
+   */
+  shadowSurface: string;
+  shadowChrome: string;
+  shadowFloating: string;
+  /** L4, the Shuffle FAB. */
+  shadowFab: string;
   text: string;
   textMuted: string;
   accent: string;
@@ -28,15 +49,24 @@ export type Tokens = {
   scrim: string;
 };
 
-// hairline, ringIdle, dangerText and scrim are canvas colours the spec table omits; their light values are plan additions.
+// hairline (both schemes: a warm sibling of the old value, because the audit specifies no hairline), ringIdle, dangerText and scrim are canvas colours the spec table omits; their light values are plan additions.
 export const darkTokens: Tokens = {
-  bg: '#0B0B0B',
-  surface: '#161616',
-  raised: '#222222',
-  line: '#3A3A3A',
-  hairline: '#2A2A2A',
+  bg: '#0C0B09',
+  surface: '#1B1916',
+  chrome: '#252421',
+  floating: '#302F2C',
+  fill: '#383633',
+  raised: '#383633',
+  circle: '#383633',
+  line: '#3E3D3A',
+  hairline: '#2B2926',
+  shadowSurface: 'inset 0 0.5 0 0 rgba(255,255,255,0.05)',
+  shadowChrome: 'inset 0 0.5 0 0 rgba(255,255,255,0.07), 0 -4 16 0 rgba(0,0,0,0.5)',
+  shadowFloating: 'inset 0 1 0 0 rgba(255,255,255,0.08), 0 0 0 0.5 rgba(255,255,255,0.08), 0 4 12 0 rgba(0,0,0,0.5)',
+  shadowFab: '0 0 0 0.5 rgba(255,255,255,0.12), 0 6 16 0 rgba(0,0,0,0.6)',
   text: '#F2F0EA',
-  textMuted: '#ABA69C',
+  // DP2: #ABA69C was under the APCA label floor (Lc 52-54) for 11-12 pt labels; this is Lc 61.5-64.
+  textMuted: '#BDB8AE',
   accent: '#D9B95B',
   accentInk: '#141006',
   accentText: '#D9B95B',
@@ -44,7 +74,7 @@ export const darkTokens: Tokens = {
   laterInk: '#0B1A2E',
   danger: '#FF7A6B',
   dangerInk: '#1A0603',
-  editFill: '#3A3A3A',
+  editFill: '#3E3D3A',
   editInk: '#F2F0EA',
   dangerFill: '#6B1F17',
   dangerText: '#FFE9E5',
@@ -53,11 +83,19 @@ export const darkTokens: Tokens = {
 };
 
 export const lightTokens: Tokens = {
-  bg: '#FAFAF7',
+  bg: '#F4F2EE',
   surface: '#FFFFFF',
-  raised: '#EFEFEA',
-  line: '#D9D9D2',
-  hairline: '#D9D9D2',
+  chrome: '#FFFFFF',
+  floating: '#FFFFFF',
+  fill: '#E8E6E2',
+  raised: '#E8E6E2',
+  circle: '#FFFFFF',
+  line: '#D3D1CD',
+  hairline: '#DDDBD6',
+  shadowSurface: '0 0 0 0.5 rgba(0,0,0,0.06), 0 1 2 0 rgba(0,0,0,0.05)',
+  shadowChrome: '0 -1 0 0 rgba(0,0,0,0.06), 0 -4 16 0 rgba(0,0,0,0.06)',
+  shadowFloating: '0 1 2 0 rgba(0,0,0,0.08), 0 4 12 0 rgba(0,0,0,0.1)',
+  shadowFab: '0 2 4 0 rgba(0,0,0,0.12), 0 8 24 0 rgba(0,0,0,0.16)',
   text: '#1A1A1A',
   textMuted: '#5C5850',
   accent: '#D9B95B',
@@ -71,7 +109,8 @@ export const lightTokens: Tokens = {
   editInk: '#FFFFFF',
   dangerFill: '#B3261E',
   dangerText: '#FFE9E5',
-  ringIdle: '#A8A49B',
+  // R1: #A8A49B was 2.4:1, under WCAG 1.4.11's 3:1 for a non-text mark.
+  ringIdle: '#8D8980',
   scrim: 'rgba(0,0,0,0.35)',
 };
 

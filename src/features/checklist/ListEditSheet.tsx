@@ -1,10 +1,11 @@
 // D15: add, rename and delete (empty lists only, C2 D12) a user list. Same sheet pattern as ItemEditSheet.
-import { SymbolView } from 'expo-symbols';
 import { useState, type ReactElement } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 import type { ListView } from '../../domain/eventDoc';
-import { radii, useTheme } from '../../ui/theme';
+import { SectionLabel } from '../../ui/SectionLabel';
 import { SheetFrame } from '../../ui/SheetFrame';
+import { TextButton } from '../../ui/TextButton';
+import { radii, useTheme } from '../../ui/theme';
 
 export type ListDraft = { title: string; when: string | null; where: string | null; note: string | null };
 
@@ -39,7 +40,7 @@ export function ListEditSheet(props: {
   const inputStyle = [styles.input, { backgroundColor: t.bg, borderColor: t.line, color: t.text }];
   const field = (key: keyof Draft, heading: string, testID: string, placeholder: string, multiline = false): ReactElement => (
     <View style={styles.field}>
-      <Text style={[styles.fieldLabel, { color: t.textMuted }]}>{heading}</Text>
+      <SectionLabel>{heading}</SectionLabel>
       <TextInput
         testID={testID}
         value={draft[key]}
@@ -68,10 +69,9 @@ export function ListEditSheet(props: {
       {field('where', 'Where (optional)', 'list-where', 'e.g. Reception tent')}
       {field('note', 'Note (optional)', 'list-note', 'Shown under the list header', true)}
       {list !== null && list.total === 0 ? (
-        <Pressable testID="list-delete" accessibilityRole="button" onPress={props.onDelete} style={styles.delete}>
-          <SymbolView name="trash" tintColor={t.danger} size={20} />
-          <Text style={[styles.deleteText, { color: t.danger }]}>Delete list</Text>
-        </Pressable>
+        <View style={styles.delete}>
+          <TextButton testID="list-delete" label="Delete list" tone="danger" icon="trash" onPress={props.onDelete} />
+        </View>
       ) : null}
     </SheetFrame>
   );
@@ -79,9 +79,7 @@ export function ListEditSheet(props: {
 
 const styles = StyleSheet.create({
   field: { gap: 8 },
-  fieldLabel: { fontSize: 13, lineHeight: 16, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.6 },
   input: { height: 52, borderRadius: radii.input, borderWidth: 1, paddingHorizontal: 14, fontSize: 17 },
   multiline: { height: undefined, minHeight: 52, paddingVertical: 14 },
-  delete: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', paddingHorizontal: 4 },
-  deleteText: { fontSize: 17, fontWeight: '600' },
+  delete: { alignSelf: 'flex-start', marginLeft: -12 },
 });

@@ -1,7 +1,9 @@
 // One Undo toast per screen instance; a new `show` replaces the current one and restarts the 5 s timer.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
-import { Animated, Pressable, StyleSheet, Text } from 'react-native';
-import { MIN_TARGET, radii, type as typeScale, useTheme } from './theme';
+import { StyleSheet, Text } from 'react-native';
+import { Floating } from './Floating';
+import { TextButton } from './TextButton';
+import { radii, type as typeScale, useTheme } from './theme';
 import { TOAST_HEIGHT } from './toastLayout';
 import { EXIT_MS, usePresence, useReduceMotion } from './usePresence';
 
@@ -59,7 +61,8 @@ export function UndoToast(props: { toast: ActiveToast | null; onDismiss(): void;
   if (!mounted || shown === null) return null;
   const { onUndo } = shown;
   return (
-    <Animated.View
+    <Floating
+      level="object"
       key={shown.key}
       testID="toast"
       accessibilityLiveRegion="polite"
@@ -68,8 +71,6 @@ export function UndoToast(props: { toast: ActiveToast | null; onDismiss(): void;
         styles.toast,
         {
           bottom,
-          backgroundColor: t.raised,
-          borderColor: t.line,
           opacity: progress,
           // Reduce Motion: opacity only, no travel.
           transform: reduceMotion ? [] : [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }],
@@ -77,19 +78,17 @@ export function UndoToast(props: { toast: ActiveToast | null; onDismiss(): void;
       ]}>
       <Text style={[styles.text, { color: t.text }]}>{shown.text}</Text>
       {onUndo ? (
-        <Pressable
+        <TextButton
           testID="toast-undo"
-          accessibilityRole="button"
-          accessibilityLabel="Undo"
+          label="Undo"
+          tone="accent"
           onPress={() => {
             onUndo();
             onDismiss();
           }}
-          style={styles.undo}>
-          <Text style={[styles.undoText, { color: t.accentText }]}>Undo</Text>
-        </Pressable>
+        />
       ) : null}
-    </Animated.View>
+    </Floating>
   );
 }
 
@@ -100,14 +99,12 @@ const styles = StyleSheet.create({
     right: 16,
     minHeight: TOAST_HEIGHT,
     borderRadius: radii.card,
-    borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingLeft: 16,
-    paddingRight: 6,
+    // The Undo TextButton carries 12 pt of its own padding, so 4 here puts its text 16 pt from the edge, matching the left.
+    paddingRight: 4,
   },
   text: { flex: 1, fontSize: typeScale.body.fontSize, paddingVertical: 12 },
-  undo: { minHeight: MIN_TARGET, paddingHorizontal: 16, justifyContent: 'center' },
-  undoText: { fontSize: 17, fontWeight: '600' },
 });

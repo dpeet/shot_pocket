@@ -89,16 +89,20 @@ describe('pose viewer', () => {
     expect(tileIds()).toEqual([A, B, C, D]);
   });
 
-  it('the check on a used pose marks it unused, returns to the grid and toasts "Marked unused"', async () => {
+  it('D18: the check on a used pose marks it unused and stays in the viewer, with a "Marked unused" toast whose Undo marks it used again', async () => {
     const store = makeStore();
     store.actions.setPoseUsed(A, true);
     await renderPosesApp(store);
     await fireEvent.press(screen.getByTestId(`pose-tile-${A}`));
     expect(screen.getByTestId('viewer-check').props.accessibilityLabel).toBe('Used. Tap to unmark');
     await fireEvent.press(screen.getByTestId('viewer-check'));
-    expect(screen.queryByTestId('screen-viewer')).toBeNull();
-    expect(screen.getByText('Marked unused')).toBeTruthy();
     expect(store.getSnapshot().event.usedPoseIds.has(A)).toBe(false);
+    expect(screen.getByTestId('screen-viewer')).toBeTruthy();
+    expect(store.getSnapshot().ui.viewerPoseId).toBe(A);
+    expect(screen.getByText('Marked unused')).toBeTruthy();
+    expect(screen.getByTestId('viewer-check').props.accessibilityLabel).toBe('Mark used');
+    await fireEvent.press(screen.getByTestId('toast-undo'));
+    expect(store.getSnapshot().event.usedPoseIds.has(A)).toBe(true);
   });
 
   it('the toast does not reappear when the grid regains focus later', async () => {

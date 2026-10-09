@@ -15,8 +15,10 @@ import { useDocs, useUiState } from '../../src/storage/useDocs';
 import { ErrorBanner } from '../../src/ui/ErrorBanner';
 import { lightHaptic } from '../../src/ui/haptics';
 import { postPendingToast } from '../../src/ui/pendingToast';
+import { Press } from '../../src/ui/Press';
 import { UndoToast, useUndoToast } from '../../src/ui/UndoToast';
-import { MIN_TARGET, VIEWER_CHECK_SIZE, darkTokens, type as typeScale } from '../../src/ui/theme';
+import { IconCircleButton } from '../../src/ui/IconCircleButton';
+import { VIEWER_CHECK_SIZE, darkTokens, type as typeScale } from '../../src/ui/theme';
 
 // The viewer is a photo ground, black in both schemes, so it always uses the dark tokens.
 const t = darkTokens;
@@ -100,10 +102,15 @@ export default function PoseViewerScreen() {
     const nowUsed = !current.used;
     const undo = actions.setPoseUsed(current.id, nowUsed);
     lightHaptic();
-    // The check returns to the grid, so the toast goes there: this screen is about to unmount, and the grid is where the tile
-    // changes (see src/ui/pendingToast.ts for why it is a mailbox and not route params).
-    if (undo !== null) postPendingToast({ text: nowUsed ? 'Marked used' : 'Marked unused', onUndo: () => actions.undo(undo) });
-    closeViewer();
+    if (nowUsed) {
+      // Marking used returns to the grid, so the toast goes there: this screen is about to unmount, and the grid is where the tile
+      // changes (see src/ui/pendingToast.ts for why it is a mailbox and not route params).
+      if (undo !== null) postPendingToast({ text: 'Marked used', onUndo: () => actions.undo(undo) });
+      closeViewer();
+      return;
+    }
+    // D18: unmarking stays in the viewer, because it is usually a correction of a mis-tap and the photographer is still on that pose.
+    if (undo !== null) toast.show({ text: 'Marked unused', onUndo: () => actions.undo(undo) });
   }
 
   if (current === null) return <View testID="screen-viewer" style={styles.screen} />;
@@ -112,9 +119,7 @@ export default function PoseViewerScreen() {
   return (
     <GestureHandlerRootView testID="screen-viewer" style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <Pressable testID="viewer-close" accessibilityRole="button" accessibilityLabel="Close viewer" onPress={closeViewer} style={styles.headerButton}>
-          <SymbolView name="xmark" tintColor={t.text} size={20} weight="semibold" />
-        </Pressable>
+        <IconCircleButton testID="viewer-close" symbol="xmark" label="Close viewer" size={20} weight="semibold" tokens={t} onPress={closeViewer} />
         <View style={styles.headerCenter}>
           <Text testID="viewer-position" style={styles.position}>
             {viewerPosition(index, pages.length)}
@@ -123,14 +128,7 @@ export default function PoseViewerScreen() {
             {viewerMeta(current)}
           </Text>
         </View>
-        <Pressable
-          testID="viewer-edit-tags"
-          accessibilityRole="button"
-          accessibilityLabel="Edit tags"
-          onPress={() => setEditing(true)}
-          style={styles.headerButton}>
-          <SymbolView name="tag" tintColor={t.text} size={20} />
-        </Pressable>
+        <IconCircleButton testID="viewer-edit-tags" symbol="tag" label="Edit tags" size={20} tokens={t} onPress={() => setEditing(true)} />
       </View>
       <View style={styles.progressTrack}>
         <View testID="viewer-progress" style={[styles.progressFill, { width: `${((index + 1) / pages.length) * 100}%` }]} />
@@ -207,15 +205,18 @@ export default function PoseViewerScreen() {
             </Text>
           ) : null}
         </View>
-        <Pressable
+        <Press
           testID="viewer-check"
           accessibilityRole="button"
           accessibilityState={{ selected: current.used }}
           accessibilityLabel={current.used ? 'Used. Tap to unmark' : 'Mark used'}
           onPress={onToggleUsed}
-          style={[styles.check, { backgroundColor: current.used ? t.accent : t.surface }]}>
+          feedback={current.used ? 'gold' : 'surface'}
+          rest={current.used ? t.accent : t.surface}
+          tokens={t}
+          style={styles.check}>
           <SymbolView name="checkmark" tintColor={current.used ? t.accentInk : t.accentText} size={30} weight="heavy" />
-        </Pressable>
+        </Press>
       </View>
       <UndoToast toast={toast.toast} onDismiss={toast.clear} bottom={blockHeight + 12} />
       {editing ? (
@@ -238,12 +239,11 @@ export default function PoseViewerScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: VIEWER_BG },
-  header: { height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 },
-  headerButton: { width: MIN_TARGET, height: MIN_TARGET, borderRadius: MIN_TARGET / 2, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' },
+  header: { height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
   headerCenter: { alignItems: 'center', gap: 2 },
   position: { color: t.text, fontSize: 17, lineHeight: 22, fontWeight: '600', fontVariant: ['tabular-nums'] },
   meta: { color: t.textMuted, fontSize: typeScale.meta.fontSize, lineHeight: 16 },
-  progressTrack: { height: 3, marginTop: 4, marginHorizontal: 16, borderRadius: 2, backgroundColor: t.raised, overflow: 'hidden' },
+  progressTrack: { height: 3, marginTop: 4, marginHorizontal: 16, borderRadius: 2, backgroundColor: t.fill, overflow: 'hidden' },
   progressFill: { height: 3, backgroundColor: t.text },
   pagerArea: { flex: 1, paddingVertical: 12 },
   zone: { position: 'absolute', top: 0, bottom: 0, width: EDGE_ZONE, justifyContent: 'center' },
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
   bottom: { flexDirection: 'row', alignItems: 'flex-end', gap: 16, paddingLeft: 20, paddingRight: 16 },
   bottomText: { flex: 1, minWidth: 0, gap: 10, paddingBottom: 4 },
   tagChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  momentChip: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 12, overflow: 'hidden', backgroundColor: t.raised, color: t.text, fontSize: typeScale.meta.fontSize, lineHeight: 18 },
+  momentChip: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 12, overflow: 'hidden', backgroundColor: t.fill, color: t.text, fontSize: typeScale.meta.fontSize, lineHeight: 18 },
   lookChip: { paddingVertical: 3, paddingHorizontal: 9, borderRadius: 12, borderWidth: 1, borderColor: t.line, color: t.textMuted, fontSize: typeScale.meta.fontSize, lineHeight: 16 },
   cue: { color: t.text, fontSize: typeScale.viewerCue.fontSize, lineHeight: 27, fontWeight: typeScale.viewerCue.fontWeight },
   check: { width: VIEWER_CHECK_SIZE, height: VIEWER_CHECK_SIZE, borderRadius: VIEWER_CHECK_SIZE / 2, borderWidth: 2, borderColor: t.accent, alignItems: 'center', justifyContent: 'center' },

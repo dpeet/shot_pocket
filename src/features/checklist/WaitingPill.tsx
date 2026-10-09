@@ -1,7 +1,8 @@
 // "◷ Waiting · N ↓": shows when the focused list has Waiting rows and their header is off screen; tap jumps to them.
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState, type ReactElement } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text } from 'react-native';
+import { Animated, Easing, StyleSheet, Text } from 'react-native';
+import { Press } from '../../ui/Press';
 import { MIN_TARGET, radii, useTheme } from '../../ui/theme';
 import { ENTER_MS, EXIT_MS, usePresence, useReduceMotion } from '../../ui/usePresence';
 
@@ -37,16 +38,20 @@ export function WaitingPill(props: { count: number; visible: boolean; bottom: nu
       testID="waiting-pill-anchor"
       pointerEvents="box-none"
       style={[styles.wrap, { bottom: props.bottom, opacity: progress, transform: [{ translateY: shift }] }]}>
-      <Pressable
+      <Press
         testID="waiting-pill"
         accessibilityRole="button"
         accessibilityLabel={`${lastCount} waiting below. Jump to Waiting`}
         onPress={props.onPress}
-        style={[styles.pill, { borderColor: t.later, backgroundColor: t.raised }]}>
+        feedback="surface"
+        // `surface`, not the L3 tone: the pill's blue `later` text reaches Lc 61 on L1 but only 58 on L3 (design audit, elevation caveat).
+        rest={t.surface}
+        elevation="object"
+        style={[styles.pill, { borderColor: t.later }]}>
         <SymbolView name="clock" tintColor={t.later} size={18} />
         <Text style={[styles.text, { color: t.later }]}>{`Waiting · ${lastCount}`}</Text>
         <SymbolView name="arrow.down" tintColor={t.later} size={16} />
-      </Pressable>
+      </Press>
     </Animated.View>
   );
 }
@@ -62,10 +67,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    shadowColor: '#000',
-    shadowOpacity: 0.55,
-    shadowRadius: 9,
-    shadowOffset: { width: 0, height: 6 },
   },
   text: { fontSize: 15, fontWeight: '700' },
 });

@@ -40,7 +40,7 @@ export function useStorageAlertHaptic(): void {
 }
 
 const styles = StyleSheet.create({
-  card: { marginHorizontal: 12, marginBottom: 8, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 12, flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  card: { marginHorizontal: 16, marginBottom: 8, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 12, flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   icon: { width: 22, height: 22, marginTop: 1 },
   copy: { flex: 1, gap: 2 },
   title: { fontSize: 17, lineHeight: 22, fontWeight: '700' },
