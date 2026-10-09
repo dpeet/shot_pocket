@@ -1,0 +1,13 @@
+# Opens the Event screen and resets this phone's pose order (and shuffle seed); the caller taps Back afterwards.
+# The confirm sheet only appears when there is something to reset ("Pose order is already the original" toast otherwise), hence the conditional tap.
+# The sheet's action button reads "Reset pose order"; the row itself is "Reset pose order to original", and Maestro text matches the whole string, so only the sheet button matches.
+appId: com.devonpeet.shotpocket
+---
+- tapOn: {id: btn-gear}
+- scrollUntilVisible: {element: {id: btn-reset-pose-order}}
+- tapOn: {id: btn-reset-pose-order}
+- runFlow:
+    when:
+      visible: "Reset pose order"
+    commands:
+      - tapOn: "Reset pose order"

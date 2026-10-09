@@ -17,7 +17,7 @@ The Poses tab and the full-screen viewer per canvas `Main.dc.html` and `PoseView
 ## Why
 
 - **Why it mattered:** the pose book is the primary job: browse real references fast, one-handed, filter by moment and look, mark used, and fix wrong tags on the phone.
-- **Settled — the viewer pages over a snapshot of the filtered ids taken when it opens**, because marking a pose used under Hide used would otherwise remove the page Devon is looking at; a cold-start reopen whose id left the filter falls back to the full manifest order.
+- **Settled — the viewer pages over a snapshot of the filtered ids taken when it opens**, because marking a pose used under Hide used would otherwise remove the page Devon is looking at; a cold-start reopen whose id left the filter falls back to paging in this phone's pose order (the custom order when one is saved, else pack order).
 - **Settled — Shuffle is a persisted seed (`shuffleSeed`), not a one-off random order**, so the shuffled grid survives a cold start; there is no un-shuffle in v1 (per canvas).
 - **Settled — the edge tap zones live inside each page**, because as overlays outside the pager they swallowed any swipe starting near an edge (found in the simulator).
 - **Settled — the viewer header is the canvas's two lines** ("7 / 18" over "moment · unused") rather than the old one-line string; same text.

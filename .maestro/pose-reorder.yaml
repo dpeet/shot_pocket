@@ -1,0 +1,90 @@
+# Pose grid drag-to-reorder (docs/todo/pose-grid-reorder.md 3.1): drag, filtered drag, shuffle-then-drag, Reset pose order.
+# Geometry assumed: iPhone 18 Pro, 402x874 pt. Grid tiles are 122 pt wide and ~163 pt tall with a 6 pt gap; the first row's top is y~140 pt.
+# Row-1 tile centres are (73,221) (201,221) (329,221) pt = x 18% / 50% / 82%, y 25.3%. Recalibrate from a hierarchy dump if the layout changes.
+# Slow swipes on purpose: Maestro's swipe moves from touch-down, but the drag only lifts after a hold with the finger within 10 pt of the start.
+# 128 pt over 12 s is ~10.7 pt/s, so the finger stays inside 10 pt for the first ~900 ms, past the 400 ms hold delay.
+# Starts and ends from a known state (order reset, drag switch on at start and off at the end) so no other flow inherits a moved tile or the sortable grid.
+appId: com.devonpeet.shotpocket
+onFlowComplete:
+  - runFlow:
+      when:
+        visible:
+          id: viewer-close
+      commands:
+        - tapOn: {id: viewer-close}
+  - runFlow: subflows/reset-pose-order.yaml
+  - runFlow:
+      when:
+        visible: {id: setting-pose-drag, checked: true}
+      commands:
+        - tapOn: {id: setting-pose-drag}
+---
+- launchApp
+- runFlow: subflows/dismiss-name-prompt.yaml
+# the app reopens the viewer it died in (cold-start restore), so close a leftover one first
+- runFlow:
+    when:
+      visible:
+        id: viewer-close
+    commands:
+      - tapOn: {id: viewer-close}
+- tapOn: "Poses, tab.*"
+- extendedWaitUntil:
+    visible: {id: screen-poses}
+    timeout: 20000
+# 1. known start: pose order reset, drag switch on
+- runFlow: subflows/reset-pose-order.yaml
+# toggle-setting.yaml flips blindly, so read the switch state first
+- runFlow:
+    when:
+      visible: {id: setting-pose-drag, checked: false}
+    commands:
+      - tapOn: {id: setting-pose-drag}
+- tapOn: "Back"
+- assertVisible: {id: sortable-pose-grid}
+# 2. first open: the viewer starts at position 1
+- tapOn: {id: "pose-tile-.*", index: 0}
+- assertVisible: {id: viewer-position, text: "1 / \\d+"}
+- takeScreenshot: pr-01-first-open
+- tapOn: {id: viewer-close}
+# 3. drag tile 1 one slot right
+- swipe:
+    start: "18%, 25%"
+    end: "50%, 25%"
+    duration: 12000
+- extendedWaitUntil:
+    visible: "Pose moved"
+    timeout: 5000
+- takeScreenshot: pr-02-moved
+- tapOn: {point: "50%, 25%"}
+- assertVisible: {id: viewer-position, text: "2 / \\d+"}
+- tapOn: {id: viewer-close}
+# 4. filtered drag ("details" has several poses), then clear the filter
+- tapOn: {id: chip-moment-details}
+- swipe:
+    start: "18%, 25%"
+    end: "50%, 25%"
+    duration: 12000
+- extendedWaitUntil:
+    visible: "Pose moved"
+    timeout: 5000
+- takeScreenshot: pr-03-filtered
+- tapOn: {id: chip-moment-all}
+- takeScreenshot: pr-04-unfiltered
+# 5. shuffle then drag: the drag clears the Shuffle selected state
+- tapOn: {id: btn-shuffle}
+- assertVisible: {id: btn-shuffle, selected: true}
+- swipe:
+    start: "18%, 25%"
+    end: "50%, 25%"
+    duration: 12000
+- extendedWaitUntil:
+    visible: "Pose moved"
+    timeout: 5000
+- assertVisible: {id: btn-shuffle, selected: false}
+- takeScreenshot: pr-05-after-shuffle-drag
+# 6. reset from the Event screen
+- runFlow: subflows/reset-pose-order.yaml
+- assertVisible: "Pose order reset"
+- tapOn: "Back"
+- takeScreenshot: pr-06-reset

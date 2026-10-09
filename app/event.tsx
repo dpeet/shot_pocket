@@ -23,6 +23,7 @@ import { getEventSeed, pack } from '../src/pack';
 import { useAppearanceMode, type AppearanceMode } from '../src/storage/appearanceMode';
 import { useChecklistListMode, type ChecklistListMode } from '../src/storage/checklistListMode';
 import { usePoseDragMode } from '../src/storage/poseDragMode';
+import { usePoseOrder } from '../src/storage/poseOrderStore';
 import { useDocs, useUiState } from '../src/storage/useDocs';
 import { formatSyncLine, useSyncStatus } from '../src/sync/syncStatus';
 import { ErrorBanner } from '../src/ui/ErrorBanner';
@@ -92,6 +93,7 @@ export default function EventScreen(): ReactElement {
   const syncStatus = useSyncStatus();
   const [listMode, setListMode] = useChecklistListMode();
   const [poseDrag, setPoseDrag] = usePoseDragMode();
+  const [poseOrder, setPoseOrder] = usePoseOrder();
   const [appearance, setAppearance] = useAppearanceMode();
   const [ui, updateUi] = useUiState();
   const previewBanner = useStorageBannerPreview();
@@ -150,6 +152,27 @@ export default function EventScreen(): ReactElement {
     confirm(resetCopy('used', n), () => {
       const undo = actions.clearUsedPoses();
       if (undo !== null) toast.show({ text: `Cleared used marks on ${poseCount(n)}`, onUndo: () => actions.undo(undo) });
+    });
+  };
+
+  // The order is this phone's own (never synced), so Undo restores the order store and the shuffle seed directly, not through the docs undo stack.
+  const askResetPoseOrder = (): void => {
+    if (poseOrder.length === 0 && ui.shuffleSeed === 0) {
+      toast.show({ text: 'Pose order is already the original' });
+      return;
+    }
+    confirm(resetCopy('poseOrder', 0), () => {
+      const previousOrder = poseOrder;
+      const previousSeed = ui.shuffleSeed;
+      setPoseOrder([]);
+      updateUi({ shuffleSeed: 0 });
+      toast.show({
+        text: 'Pose order reset',
+        onUndo: () => {
+          setPoseOrder(previousOrder);
+          updateUi({ shuffleSeed: previousSeed });
+        },
+      });
     });
   };
 
@@ -291,6 +314,13 @@ export default function EventScreen(): ReactElement {
                 onPress={askClearUsed}
                 style={[styles.resetRow, { borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: t.hairline }]}>
                 <Text style={[styles.resetLabel, { color: t.danger }]}>Clear used poses</Text>
+              </Pressable>
+              <Pressable
+                testID="btn-reset-pose-order"
+                accessibilityRole="button"
+                onPress={askResetPoseOrder}
+                style={[styles.resetRow, { borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: t.hairline }]}>
+                <Text style={[styles.resetLabel, { color: t.danger }]}>Reset pose order to original</Text>
               </Pressable>
               <Pressable testID="btn-reset-checklist" accessibilityRole="button" onPress={askResetChecklist} style={styles.resetRow}>
                 <Text style={[styles.resetLabel, { color: t.danger }]}>Reset checklist to original</Text>

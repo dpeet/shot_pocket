@@ -13,6 +13,7 @@ appId: com.devonpeet.shotpocket
 - assertVisible:
     id: poses-count
     text: ".* unused · the couple"
+- assertVisible: {id: pose-grid}   # the plain FlatList grid: fails loudly if the drag switch leaked on from another flow (sortable-pose-grid shows instead)
 - takeScreenshot: p7-01-grid
 # 2. filters
 - tapOn:

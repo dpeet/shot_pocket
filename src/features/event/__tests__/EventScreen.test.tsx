@@ -14,6 +14,7 @@ import { darkTokens, lightTokens } from '../../../ui/theme';
 import { getDefaultAppearanceStore } from '../../../storage/appearanceMode';
 import { getDefaultChecklistListModeStore } from '../../../storage/checklistListMode';
 import { getDefaultPoseDragModeStore } from '../../../storage/poseDragMode';
+import { getDefaultPoseOrderStore } from '../../../storage/poseOrderStore';
 
 jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '0.0.3', ios: { buildNumber: '3' } } } }));
 jest.mock('../../../pack', () => jest.requireActual('../../poses/__fixtures__/fixturePack'));
@@ -48,6 +49,7 @@ const press = async (testID: string): Promise<void> => {
 
 let sheet: jest.SpyInstance;
 beforeEach(() => {
+  getDefaultPoseOrderStore().set([]);
   sheet = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation(() => {});
 });
 afterEach(() => {
@@ -260,6 +262,67 @@ describe('resets (A15, A19)', () => {
     const undone = store.getSnapshot().event;
     expect(undone.itemsById.A1.status).toBe('done');
     expect(undone.itemsById[addedId as string]).toBeDefined();
+  });
+});
+
+describe('Reset pose order (pose-grid-reorder 2.6)', () => {
+  it('sits between Clear used poses and Reset checklist', async () => {
+    await mount();
+    expect(screen.getByTestId('btn-reset-pose-order')).toBeTruthy();
+    expect(screen.getByText('Reset pose order to original')).toBeTruthy();
+    const labels = screen.getAllByRole('button').map((b) => b.props.testID).filter((id) => typeof id === 'string' && id.startsWith('btn-'));
+    expect(labels.slice(labels.indexOf('btn-clear-used'), labels.indexOf('btn-reset-checklist') + 1)).toEqual([
+      'btn-clear-used',
+      'btn-reset-pose-order',
+      'btn-reset-checklist',
+    ]);
+  });
+
+  it('with no custom order and no shuffle it toasts instead of asking', async () => {
+    await mount();
+    await press('btn-reset-pose-order');
+    expect(sheet).not.toHaveBeenCalled();
+    expect(toastMessage()).toBe('Pose order is already the original');
+  });
+
+  it('confirm clears the order and the shuffle seed; Undo restores both', async () => {
+    const { store } = await mount((s) => {
+      s.updateUi({ shuffleSeed: 7 });
+    });
+    await act(async () => {
+      getDefaultPoseOrderStore().set([POSE_B, POSE_A]);
+    });
+    await press('btn-reset-pose-order');
+    expect(lastSheetOptions()).toEqual(
+      expect.objectContaining({
+        title: 'Reset pose order to original?',
+        options: ['Reset pose order', 'Cancel'],
+        destructiveButtonIndex: 0,
+        cancelButtonIndex: 1,
+      }),
+    );
+    await choose(1);
+    expect(getDefaultPoseOrderStore().get()).toEqual([POSE_B, POSE_A]);
+    expect(screen.queryByTestId('toast')).toBeNull();
+
+    await press('btn-reset-pose-order');
+    await choose(0);
+    expect(getDefaultPoseOrderStore().get()).toEqual([]);
+    expect(store.getSnapshot().ui.shuffleSeed).toBe(0);
+    expect(toastMessage()).toBe('Pose order reset');
+
+    await press('toast-undo');
+    expect(getDefaultPoseOrderStore().get()).toEqual([POSE_B, POSE_A]);
+    expect(store.getSnapshot().ui.shuffleSeed).toBe(7);
+  });
+
+  it('a shuffle alone (no custom order) still asks and resets the seed', async () => {
+    const { store } = await mount((s) => {
+      s.updateUi({ shuffleSeed: 5 });
+    });
+    await press('btn-reset-pose-order');
+    await choose(0);
+    expect(store.getSnapshot().ui.shuffleSeed).toBe(0);
   });
 });
 
