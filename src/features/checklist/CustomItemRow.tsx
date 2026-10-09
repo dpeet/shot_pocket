@@ -241,7 +241,8 @@ export function CustomItemRow(props: {
             handlers.onTap(item);
           }}
           onLongPress={onLongPress ?? holdDoesNothing}
-          style={[styles.content, { backgroundColor: t.bg }]}>
+          // Pressed rows lift to the surface tone; instant, because the row sits inside a swipeable that owns the motion.
+          style={({ pressed }) => [styles.content, { backgroundColor: pressed ? t.surface : t.bg }]}>
           <StatusMark item={item} t={t} />
           <View style={styles.labelColumn}>
             <Text style={[styles.label, { color: done ? t.textMuted : t.text }, done && styles.struck]} numberOfLines={2}>

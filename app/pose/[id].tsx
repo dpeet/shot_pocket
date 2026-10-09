@@ -14,6 +14,7 @@ import { useDocs, useUiState } from '../../src/storage/useDocs';
 import { ErrorBanner } from '../../src/ui/ErrorBanner';
 import { lightHaptic } from '../../src/ui/haptics';
 import { postPendingToast } from '../../src/ui/pendingToast';
+import { Press } from '../../src/ui/Press';
 import { UndoToast, useUndoToast } from '../../src/ui/UndoToast';
 import { IconCircleButton } from '../../src/ui/IconCircleButton';
 import { VIEWER_CHECK_SIZE, darkTokens, type as typeScale } from '../../src/ui/theme';
@@ -196,15 +197,18 @@ export default function PoseViewerScreen() {
             </Text>
           ) : null}
         </View>
-        <Pressable
+        <Press
           testID="viewer-check"
           accessibilityRole="button"
           accessibilityState={{ selected: current.used }}
           accessibilityLabel={current.used ? 'Used. Tap to unmark' : 'Mark used'}
           onPress={onToggleUsed}
-          style={[styles.check, { backgroundColor: current.used ? t.accent : t.surface }]}>
+          feedback={current.used ? 'gold' : 'surface'}
+          rest={current.used ? t.accent : t.surface}
+          tokens={t}
+          style={styles.check}>
           <SymbolView name="checkmark" tintColor={current.used ? t.accentInk : t.accentText} size={30} weight="heavy" />
-        </Pressable>
+        </Press>
       </View>
       <UndoToast toast={toast.toast} onDismiss={toast.clear} bottom={blockHeight + 12} />
       {editing ? (
