@@ -105,8 +105,10 @@ export function CustomChecklistList(props: {
     scheduleOnRN(onDragStartJs);
   }, [onDragStartJs]);
 
-  // Vertical-only list pan (tuning round 2, todo 0.4): the default pan failed when a held finger drifted 10 pt before the long press fired;
-  // with these offsets a 10 pt wobble still drags (15 pt scrolls), because a horizontal drift under 20 pt no longer fails the pan.
+  // Vertical-only list pan (tuning round 2, todo 0.4). The offsets look like the tuning but are inert: with activateAfterLongPress set,
+  // RNGH's RNPanHandler.m fails the pan at more than 10 pt of drift before failOffset/activeOffset are tested, and RN's Pressability cancels
+  // the long press at 10 pt too (DEFAULT_LONG_PRESS_DEACTIVATION_DISTANCE). The real limit is that shared 10 pt rule. Kept because the
+  // simulator run that verified drag behaviour used exactly this config and behaviour is identical.
   const listPan = useMemo(() => Gesture.Pan().activateAfterLongPress(LIST_PAN_AFTER_MS).activeOffsetY([-10, 10]).failOffsetX([-20, 20]), []);
 
   if (visible.length === 0 && waitingCount === 0) {
