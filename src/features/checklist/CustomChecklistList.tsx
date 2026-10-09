@@ -112,7 +112,7 @@ export function CustomChecklistList(props: {
     return (
       <View testID="list-empty" style={styles.empty}>
         <Text style={[styles.emptyText, { color: t.textMuted }]}>
-          {list.total === 0 ? 'No shots yet. Tap Add shot.' : 'All done. Turn off Hide done to see them.'}
+          {list.total === 0 ? 'No shots yet. Tap Add shot.' : 'All done. Turn off Hide done shots in Settings (gear) to see them.'}
         </Text>
       </View>
     );

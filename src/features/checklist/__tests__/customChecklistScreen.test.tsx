@@ -415,6 +415,6 @@ describe('empty states', () => {
       for (const item of s.getSnapshot().event.lists.find((l) => l.id === 'C')?.active ?? []) s.actions.toggleDone(item.id);
       s.updateUi({ hideDone: true });
     });
-    expect(screen.getByTestId('list-empty')).toHaveTextContent('All done. Turn off Hide done to see them.');
+    expect(screen.getByTestId('list-empty')).toHaveTextContent('All done. Turn off Hide done shots in Settings (gear) to see them.');
   });
 });

@@ -579,6 +579,17 @@ describe('user lists (D15)', () => {
     expect(screen.queryByTestId('list-delete')).toBeNull();
   });
 
+  it('a fully done list under Hide done points to where the switch lives', async () => {
+    await mount({
+      prepare: (s) => {
+        focus(s, 'C');
+        for (const item of s.getSnapshot().event.lists.find((l) => l.id === 'C')?.active ?? []) s.actions.toggleDone(item.id);
+        s.updateUi({ hideDone: true });
+      },
+    });
+    expect(screen.getByTestId('list-empty')).toHaveTextContent('All done. Turn off Hide done shots in Settings (gear) to see them.');
+  });
+
   it('a user list focuses with its own title as the heading and takes added shots', async () => {
     const store = await mount();
     let listId = '';
