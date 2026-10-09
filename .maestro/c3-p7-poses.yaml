@@ -77,8 +77,9 @@ appId: com.devonpeet.shotpocket
     notVisible:
       id: toast
     timeout: 3000
+# Skips 1a14efe3d446, the only Reception + Romantic pose, because step 9 needs it unused and shown; a guard, since the 2026-10-09 failures here came from relay state leaking into a relay-enabled test build, not from this step.
 - tapOn:
-    id: "pose-tile-.*"
+    id: "pose-tile-(?!1a14efe3d446).*"
     index: 1
 - assertVisible:
     id: viewer-meta
