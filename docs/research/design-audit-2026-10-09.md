@@ -96,3 +96,15 @@ Sources: https://blakecrosley.com/guides/design/letterboxd (Letterboxd-inspired 
 Measured: pixel profiles of Event Display rows, panel/grabber/switcher/tab bar bounds, tab-item centring, Waiting pill, header ink vs controls, list rows, gear colours, light pill shadow ramp, FAB column; WCAG and APCA for every current and proposed token pair; OKLCH ramps. Code read in full for all routes, `src/ui`, poses, checklist and event features. Canvas v13 read via the Artifact tool.
 
 Not verified: pose viewer pixels (code only); toast pixels; overview cards in light (code plus computed pair); multi-layer `boxShadow` on RN 0.86 iOS and the F5 overlap hit area (both need a simulator spike); 320 pt width and large Dynamic Type; VoiceOver; native Liquid Glass tabs; streaming apps' exact radii.
+
+## Peer cross-check (Codex, Gemini; independent, same brief)
+
+Codex (gpt-6-luna, subscription, read the screenshots) and Gemini (gemini-3.1-pro, subscription, code only) reviewed without seeing this audit.
+
+- Agreed by all three: the gear and surface steps are near-invisible (surface/bg 1.09 dark, 1.05 light); floating shadows don't show in dark; the grabber row wastes ~20 pt; Event segmented controls fill their rows; pressed states are missing; near-duplicate components; grid captions truncate.
+- Agreed by Codex: dark `textMuted` is under the APCA label floor (Lc −54/−53). Gemini computed the same Lc −56 but called it passing.
+- Added by Codex, accepted: light `ringIdle` #A8A49B on #FAFAF7 is 2.38:1, under WCAG 1.4.11's 3:1 non-text minimum (this audit had rejected it on the shape argument); candidate #8D8980 (3.33:1).
+- Added by Gemini, open for Devon: the overview-card heading row is `alignItems: 'baseline'` (`OverviewCards.tsx:59`), arguably correct typography for a title beside a larger count; drawn as H0/H1 on the canvas.
+- Disagreements, drawn as options on the canvas: elevation palette (this audit's warm 5-level scale vs Codex's neutral scale with a new chrome level vs Gemini's iOS system greys #000/#1C1C1E); grid aspect (3:4 kept here and by Codex vs Gemini's 2:3 poster ratio).
+- Rejected: Gemini's grabber fix via `hitSlop` (hit slop outside the parent doesn't receive touches on Fabric; the overlapping-Pressable approach stands).
+- Missed by both peers, verified directly: light-mode gold text uses `t.accent` at `ListMetaHeader.tsx:37` and `OverviewCards.tsx:32` (F1).
