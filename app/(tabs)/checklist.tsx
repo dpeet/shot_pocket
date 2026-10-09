@@ -1,6 +1,5 @@
 // Checklist tab: overview cards (A11), the focused list (G1–G5), switcher, Waiting pill, Undo toast, add/edit sheets.
 // Every change goes through useDocs().actions, so each one is a CRDT write with an Undo.
-import * as Haptics from 'expo-haptics';
 import { useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
@@ -30,6 +29,7 @@ import { useDocs, useDocsStore } from '../../src/storage/useDocs';
 import { ErrorBanner } from '../../src/ui/ErrorBanner';
 import { FilterPanel } from '../../src/ui/FilterPanel';
 import { useFilterPanelCollapsed } from '../../src/ui/FilterPanelStore';
+import { lightHaptic } from '../../src/ui/haptics';
 import { ScreenHeader } from '../../src/ui/ScreenHeader';
 import { MIN_TARGET, radii, space, useTheme } from '../../src/ui/theme';
 import { stackOffsets } from '../../src/ui/toastLayout';
@@ -41,14 +41,6 @@ const EVENT_SHORT_NAME = 'the couple';
 const DEFAULT_PANEL_HEIGHT = 113;
 
 const isSeedListId = (listId: string): boolean => /^[A-Z]+$/.test(listId);
-
-function lightHaptic(): void {
-  try {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-  } catch {
-    // No haptic engine (simulator, tests): the tap still works.
-  }
-}
 
 /** A20: Move up / Move down swipe buttons exist only while VoiceOver is on (D10). */
 function useScreenReader(): boolean {

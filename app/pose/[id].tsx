@@ -1,5 +1,4 @@
 // Full-screen pose viewer (PoseViewer.dc.html): header, progress bar, paging image, edge zones, chips, cue and the 68 pt used button.
-import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
@@ -12,6 +11,7 @@ import { sentenceCase, tileLabel, viewerMeta, viewerPageIds, viewerPosition } fr
 import { pack } from '../../src/pack';
 import { useDocs, useUiState } from '../../src/storage/useDocs';
 import { ErrorBanner } from '../../src/ui/ErrorBanner';
+import { lightHaptic } from '../../src/ui/haptics';
 import { UndoToast, useUndoToast } from '../../src/ui/UndoToast';
 import { MIN_TARGET, VIEWER_CHECK_SIZE, darkTokens, type as typeScale } from '../../src/ui/theme';
 
@@ -21,14 +21,6 @@ const VIEWER_BG = '#000000';
 const EDGE_ZONE = 72;
 const EDGE_ICON = 'rgba(242,240,234,0.55)';
 const NO_FILTER = { moment: null, look: null, hideUsed: false } as const;
-
-function lightHaptic(): void {
-  try {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-  } catch {
-    // Haptics are a nicety; a missing native module must not break marking a pose.
-  }
-}
 
 export default function PoseViewerScreen() {
   const { id: openId = '' } = useLocalSearchParams<{ id: string }>();

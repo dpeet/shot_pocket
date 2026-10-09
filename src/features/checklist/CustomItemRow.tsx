@@ -2,7 +2,6 @@
 // Later/Restore drawer on the leading edge and an Edit + Delete drawer on the trailing edge. The separator belongs to the
 // outer container, so it runs under the check icon and stays put while the content slides.
 // Part of CustomChecklistList.tsx; the native-list twin is ItemRow.tsx.
-import * as Haptics from 'expo-haptics';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View, type AccessibilityActionEvent } from 'react-native';
@@ -10,6 +9,7 @@ import ReanimatedSwipeable, { SwipeDirection, type SwipeableMethods } from 'reac
 import { useAnimatedReaction, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { ItemView } from '../../domain/eventDoc';
+import { lightHaptic } from '../../ui/haptics';
 import { ROW_MIN_HEIGHT, useTheme, type Tokens } from '../../ui/theme';
 import {
   LEADING_DRAWER_WIDTH,
@@ -43,14 +43,6 @@ const FILL_EXTENT = 1200;
 // row done after any hold. A handler that does nothing makes it swallow that press.
 function holdDoesNothing(): void {}
 
-function crossingHaptic(): void {
-  try {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-  } catch {
-    // No haptic engine (simulator, tests): the swipe still works.
-  }
-}
-
 /**
  * A drawer. While it is pulled out (translation past 1 pt) its content is in the accessibility tree; closed, it is hidden, so
  * VoiceOver and Maestro only see Later/Edit/Delete on an open row. The leading drawer also ticks once when the swipe crosses
@@ -74,7 +66,7 @@ function Drawer(props: {
   useAnimatedReaction(
     () => side === 'leading' && swipeOutcome(translation.get(), rowWidth) === 'full',
     (isFull, wasFull) => {
-      if (isFull && !wasFull) scheduleOnRN(crossingHaptic);
+      if (isFull && !wasFull) scheduleOnRN(lightHaptic);
     },
   );
   return (

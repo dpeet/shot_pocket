@@ -1,7 +1,6 @@
 // The focused list as a React Native list (todo docs/todo/custom-checklist-list.md): react-native-reorderable-list for the active
 // rows (long-press drag) and, in its footer, the Waiting header and Waiting rows, which can therefore never be dragged into.
 // Rows are CustomItemRow. Same props and handle as the native ChecklistList, so the Checklist screen picks one by the Event-screen toggle.
-import * as Haptics from 'expo-haptics';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, type ReactElement, type Ref } from 'react';
 import { StyleSheet, Text, View, type FlatList, type LayoutChangeEvent } from 'react-native';
@@ -10,6 +9,7 @@ import { useAnimatedReaction, useAnimatedScrollHandler, useSharedValue } from 'r
 import ReorderableList, { useReorderableDrag, type ReorderableListReorderEvent } from 'react-native-reorderable-list';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { ItemView, ListView } from '../../domain/eventDoc';
+import { mediumHaptic } from '../../ui/haptics';
 import { useTheme } from '../../ui/theme';
 import { useReduceMotion } from '../../ui/usePresence';
 import { mapReorder, visibleActive, waitingHeaderVisible, waitingScrollTarget, type Move } from './checklistActions';
@@ -23,14 +23,6 @@ import { createOpenRowController } from './openRowController';
 const LIST_PAN_AFTER_MS = 450;
 // Until the header reports its real height (canvas: 18 + 16 + 8 padding and text).
 const WAITING_HEADER_HEIGHT = 44;
-
-function liftHaptic(): void {
-  try {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-  } catch {
-    // No haptic engine (simulator, tests): the drag still works.
-  }
-}
 
 function ActiveRow(props: { item: ItemView; handlers: ItemRowHandlers; controller: ReturnType<typeof createOpenRowController> }): ReactElement {
   // Throws outside a list cell, which is why Waiting rows (in the footer) use CustomItemRow without it.
@@ -105,7 +97,7 @@ export function CustomChecklistList(props: {
   const closeOpenRow = useCallback(() => controller.closeAll(), [controller]);
   const onDragStartJs = useCallback(() => {
     controller.closeAll();
-    liftHaptic();
+    mediumHaptic();
   }, [controller]);
   const onDragStart = useCallback((): void => {
     'worklet';
