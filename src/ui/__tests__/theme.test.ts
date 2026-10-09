@@ -1,4 +1,3 @@
-import processBoxShadow from 'react-native/Libraries/StyleSheet/processBoxShadow';
 import { darkTokens, lightTokens, resolveScheme, type Tokens } from '../theme';
 
 /** WCAG 2.x relative luminance and contrast ratio of two #rrggbb colours. */
@@ -30,6 +29,10 @@ function apca(text: string, background: string): number {
   const s = (yb ** 0.65 - yt ** 0.62) * 1.14;
   return s > -0.1 ? 0 : (s + 0.027) * 100;
 }
+
+// RN's own parser, the one the renderer uses; it has no type declarations.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const processBoxShadow = require('react-native/Libraries/StyleSheet/processBoxShadow').default as (stack: string) => unknown[];
 
 const schemes: [string, Tokens][] = [
   ['dark', darkTokens],
