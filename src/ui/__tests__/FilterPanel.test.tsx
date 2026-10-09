@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { StyleSheet, Text } from 'react-native';
+import { Animated, StyleSheet, Text } from 'react-native';
 import { FilterPanel } from '../FilterPanel';
-import { settleCollapsed } from '../FilterPanelMotion';
+import { createCollapseMotion, releaseVelocity, settleCollapsed } from '../FilterPanelMotion';
+import { GRABBER, GRABBER_ROW_HEIGHT, GRABBER_TOUCH } from '../SheetFrameGrabber';
 
 describe('settleCollapsed', () => {
   it('follows a fast flick, whatever the position', () => {
@@ -13,6 +14,54 @@ describe('settleCollapsed', () => {
     expect(settleCollapsed(0.4, 0.1)).toBe(true);
     expect(settleCollapsed(0.6, -0.1)).toBe(false);
     expect(settleCollapsed(0.5, 0)).toBe(false);
+  });
+});
+
+describe('releaseVelocity', () => {
+  it('converts the gesture px/ms (down = positive) into progress units per second (expanded = 1)', () => {
+    expect(releaseVelocity(0.5, 100)).toBeCloseTo(-5); // dragging down lowers progress
+    expect(releaseVelocity(-0.2, 50)).toBeCloseTo(4);
+  });
+
+  it('is 0 before the content has been measured', () => {
+    expect(releaseVelocity(1, 0)).toBe(0);
+  });
+});
+
+describe('release spring', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('settles a release with a non-bouncing spring that carries the flick velocity', () => {
+    const spring = jest.spyOn(Animated, 'spring');
+    const timing = jest.spyOn(Animated, 'timing');
+    const motion = createCollapseMotion(false);
+    motion.setContentHeight(100);
+    motion.animateTo(true, 0.5);
+    expect(timing).not.toHaveBeenCalled();
+    const config = spring.mock.calls[0]?.[1];
+    expect(config).toMatchObject({ toValue: 0, velocity: -5, overshootClamping: true, useNativeDriver: false });
+    // Critically damped (damping = 2 * sqrt(stiffness * mass)) is the "bounce 0" spring.
+    expect(config?.damping).toBeCloseTo(2 * Math.sqrt((config?.stiffness ?? 0) * (config?.mass ?? 1)));
+  });
+
+  it('a tap keeps the timing curve', () => {
+    const spring = jest.spyOn(Animated, 'spring');
+    const timing = jest.spyOn(Animated, 'timing');
+    const motion = createCollapseMotion(false);
+    motion.animateTo(true);
+    expect(timing).toHaveBeenCalledTimes(1);
+    expect(spring).not.toHaveBeenCalled();
+  });
+
+  it('the prop-follow call after a release does not restart the spring as a timing animation', () => {
+    const spring = jest.spyOn(Animated, 'spring');
+    const timing = jest.spyOn(Animated, 'timing');
+    const motion = createCollapseMotion(false);
+    motion.setContentHeight(100);
+    motion.animateTo(true, 0.5); // the release
+    motion.animateTo(true); // the panel's effect, one render later, for the same target
+    expect(spring).toHaveBeenCalledTimes(1);
+    expect(timing).not.toHaveBeenCalled();
   });
 });
 
@@ -41,11 +90,19 @@ describe('FilterPanel', () => {
     expect(grabber.props.accessibilityLabel).toBe('Lists'); // the screen names it: Filters on Poses, Lists on Checklist
   });
 
-  it('the touchable grabber is itself at least 44 pt tall, because a hit slop outside a non-overflowing parent is not hit-tested on Fabric', async () => {
+  it('draws a 24 pt grabber row, with the 44x160 touch area overlapping the content above it', async () => {
     await render(panel(false));
+    expect(StyleSheet.flatten(screen.getByTestId('filter-panel-grabber-row').props.style).height).toBe(24);
+    expect(GRABBER_ROW_HEIGHT).toBe(24);
     const grabber = screen.getByTestId('filter-panel-grabber');
-    expect(StyleSheet.flatten(grabber.props.style).height).toBeGreaterThanOrEqual(44);
+    // Fabric does not hit-test a Pressable's hitSlop outside its parent, so the overlap is a real absolutely positioned view (spiked in the app).
     expect(grabber.props.hitSlop).toBeUndefined();
+    expect(StyleSheet.flatten(grabber.props.style)).toMatchObject({ position: 'absolute', top: -20, width: 160, height: 44 });
+    expect(GRABBER_TOUCH).toEqual({ width: 160, height: 44, top: -20 });
+  });
+
+  it('shares one grabber spec with the sheets: a 36x5 pill', () => {
+    expect(GRABBER).toMatchObject({ width: 36, height: 5 });
   });
 
   it('a tap on the grabber asks to collapse, and when collapsed asks to expand', async () => {

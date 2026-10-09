@@ -3,11 +3,8 @@
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { createCollapseMotion } from './FilterPanelMotion';
-import { MIN_TARGET, radii, space, useTheme } from './theme';
-
-// The touchable is the row itself, because Fabric does not hit-test a child (a Pressable hitSlop) outside its non-overflowing parent, so a
-// 28 pt row with a slop above it only ever had a 28 pt target. The visible pill stays 36x5, centered in it.
-const GRABBER_ROW_HEIGHT = MIN_TARGET;
+import { Grabber, GRABBER_ROW_HEIGHT, GRABBER_TOUCH } from './SheetFrameGrabber';
+import { space, useTheme } from './theme';
 
 // Gap between the floating slot and the panel's top edge; a screen's scroll content pads its bottom by the slot's size plus this.
 export const FLOATING_GAP = space.m;
@@ -44,7 +41,7 @@ export function FilterPanel(props: {
   return (
     <View testID="filter-panel" style={[styles.panel, { backgroundColor: t.surface, borderTopColor: t.hairline }]}>
       {props.floating === undefined ? null : <View style={styles.floating} pointerEvents="box-none">{props.floating}</View>}
-      <View style={styles.grabberRow} {...motion.panHandlers}>
+      <View testID="filter-panel-grabber-row" style={styles.grabberRow} {...motion.panHandlers}>
         <Pressable
           testID="filter-panel-grabber"
           accessibilityRole="button"
@@ -53,7 +50,7 @@ export function FilterPanel(props: {
           accessibilityState={{ expanded: !collapsed }}
           onPress={() => onCollapsedChange(!collapsed)}
           style={styles.grabberTouch}>
-          <View style={[styles.grabber, { backgroundColor: t.textMuted }]} />
+          <Grabber />
         </Pressable>
       </View>
       <Animated.View testID="filter-panel-clip" style={[styles.clip, height === undefined ? null : { height }]}>
@@ -81,8 +78,8 @@ const styles = StyleSheet.create({
   // Absolute against the panel's top edge, so it follows the panel as the height animates; it sits over the content above, not in the layout.
   floating: { position: 'absolute', right: space.l, bottom: '100%', marginBottom: FLOATING_GAP },
   grabberRow: { height: GRABBER_ROW_HEIGHT, alignItems: 'center', justifyContent: 'center' },
-  grabberTouch: { width: 160, height: GRABBER_ROW_HEIGHT, alignItems: 'center', justifyContent: 'center' },
-  grabber: { width: 36, height: 5, borderRadius: radii.chip },
+  // Centered on the pill's x, overlapping the content above (see GRABBER_TOUCH); the row's pan handlers still see its touches by bubbling.
+  grabberTouch: { position: 'absolute', ...GRABBER_TOUCH, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
   clip: { overflow: 'hidden' },
   measured: { position: 'absolute', left: 0, right: 0, top: 0 },
   content: { paddingBottom: space.s, gap: space.s },
