@@ -10,7 +10,6 @@ export function PillButton(props: {
   variant: 'primary' | 'secondary';
   onPress(): void;
   testID?: string;
-  accessibilityLabel?: string;
   /** An SF Symbol shown before the label. */
   icon?: string;
 }): ReactElement {
@@ -21,7 +20,6 @@ export function PillButton(props: {
     <Press
       testID={props.testID}
       accessibilityRole="button"
-      accessibilityLabel={props.accessibilityLabel}
       onPress={props.onPress}
       feedback={primary ? 'gold' : 'surface'}
       rest={primary ? t.accent : t.fill}

@@ -15,7 +15,6 @@ export function TextButton(props: {
   onPress(): void;
   testID?: string;
   accessibilityLabel?: string;
-  accessibilityState?: { disabled?: boolean };
   disabled?: boolean;
   /** An SF Symbol shown before the label. */
   icon?: string;
@@ -27,7 +26,6 @@ export function TextButton(props: {
       testID={props.testID}
       accessibilityRole="button"
       accessibilityLabel={props.accessibilityLabel ?? props.label}
-      accessibilityState={props.accessibilityState}
       disabled={props.disabled}
       onPress={props.onPress}
       feedback="dim"

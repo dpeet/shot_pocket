@@ -197,7 +197,6 @@ export default function ChecklistScreen(): ReactElement {
       label="Add shot"
       variant="primary"
       icon="plus"
-      accessibilityLabel="Add shot"
       onPress={() => setItemSheet({ open: true, itemId: null })}
     />
   );

@@ -62,7 +62,6 @@ export function UndoToast(props: { toast: ActiveToast | null; onDismiss(): void;
   const { onUndo } = shown;
   return (
     <Floating
-      level="object"
       key={shown.key}
       testID="toast"
       accessibilityLiveRegion="polite"

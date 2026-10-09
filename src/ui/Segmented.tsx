@@ -33,7 +33,7 @@ export function Segmented<T extends string>(props: {
   accessibilityLabel?: string;
 }): ReactElement {
   const { t } = useTheme();
-  const { options, value, onChange, tall = false, fill = tall } = props;
+  const { options, value, onChange, tall = false, fill = false } = props;
   return (
     <View
       accessibilityRole={tall ? 'tablist' : 'radiogroup'}
@@ -79,7 +79,7 @@ const styles = StyleSheet.create({
   pill: { height: SEGMENT_VISIBLE_HEIGHT, paddingHorizontal: 12, borderRadius: SEGMENT_RADIUS, alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 14, fontWeight: '600' },
   tallTrack: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: radii.card },
-  tallTarget: { flex: 1, minHeight: 52, height: 52 },
+  tallTarget: { flex: 1, height: 52 },
   tallPill: { flex: 1, borderRadius: radii.tile, alignItems: 'center', justifyContent: 'center', gap: 1 },
   tallLabel: { fontSize: 17, lineHeight: 20, fontWeight: '700' },
   count: { fontSize: 12, lineHeight: 15, fontWeight: '500', fontVariant: ['tabular-nums'] },

@@ -37,7 +37,6 @@ export function SheetFrame(props: {
             label="Save"
             tone="accent"
             disabled={saveDisabled}
-            accessibilityState={{ disabled: saveDisabled }}
             onPress={props.onSave}
           />
         </View>

@@ -157,6 +157,8 @@ describe('TextButton', () => {
     await render(<TextButton testID="tb" label="Save" tone="accent" disabled onPress={onPress} />);
     await fireEvent.press(screen.getByTestId('tb'));
     expect(onPress).not.toHaveBeenCalled();
+    // Pressable derives the disabled accessibility state from `disabled`, so callers need not pass it.
+    expect(screen.getByTestId('tb').props.accessibilityState).toMatchObject({ disabled: true });
   });
 });
 
@@ -232,15 +234,9 @@ describe('SectionLabel hint', () => {
 });
 
 describe('Floating', () => {
-  it('is an L3 surface with the object shadow, or the FAB shadow at L4', async () => {
-    await render(
-      <>
-        <Floating testID="f1" level="object" />
-        <Floating testID="f2" level="fab" />
-      </>,
-    );
+  it('is an L3 surface with the object shadow (the FAB gets its L4 shadow from Press)', async () => {
+    await render(<Floating testID="f1" />);
     expect(flat('f1')).toMatchObject({ backgroundColor: t.floating, boxShadow: t.shadowFloating });
-    expect(flat('f2').boxShadow).toBe(t.shadowFab);
   });
 });
 
