@@ -9,13 +9,16 @@ export const CHECKLIST_LIST_KEY = 'app:checklistList';
 
 export type ChecklistListModeStore = DeviceChoiceStore<ChecklistListMode>;
 
-/** Reads once and caches, so both screens agree and a failing kv cannot flip the list mid-session. Any read problem means Native, the wedding-day-safe list. */
+/**
+ * Reads once and caches, so both screens agree and a failing kv cannot flip the list mid-session. Nothing stored means Custom
+ * (Devon D5, 2026-10-09: Custom is the accepted list); a read error or an unknown stored value means Native, the wedding-day-safe list.
+ */
 export function createChecklistListModeStore(kv: KvStore): ChecklistListModeStore {
   return createDeviceChoiceStore<ChecklistListMode>({
     kv,
     key: CHECKLIST_LIST_KEY,
     fallback: 'native',
-    parse: (stored) => (stored === 'custom' ? 'custom' : 'native'),
+    parse: (stored) => (stored === null || stored === 'custom' ? 'custom' : 'native'),
     serialize: (mode) => mode,
     readWarning: 'checklist list mode not read, using native',
     writeWarning: 'checklist list mode not saved',

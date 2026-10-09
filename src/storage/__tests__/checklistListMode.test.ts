@@ -2,8 +2,13 @@ import { CHECKLIST_LIST_KEY, createChecklistListModeStore } from '../checklistLi
 import { createMemoryKvStore } from '../kv';
 
 describe('checklist list mode store', () => {
-  it('defaults to native when nothing is stored', () => {
-    expect(createChecklistListModeStore(createMemoryKvStore()).get()).toBe('native');
+  it('defaults to custom when nothing is stored (Devon D5, 2026-10-09)', () => {
+    expect(createChecklistListModeStore(createMemoryKvStore()).get()).toBe('custom');
+  });
+
+  it('keeps a stored native choice', () => {
+    const kv = createMemoryKvStore({ [CHECKLIST_LIST_KEY]: 'native' });
+    expect(createChecklistListModeStore(kv).get()).toBe('native');
   });
 
   it('reads a stored custom choice', () => {
