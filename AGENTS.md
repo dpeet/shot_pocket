@@ -17,7 +17,7 @@ Shot Pocket: an offline wedding pose book plus shot checklist on Devon's and Dev
 
 - Routes live in `app/` (not the template's `src/app/`); `src/` holds domain (`src/domain`), storage, sync, pack loader, features and UI; `server/` is the relay. Use relative imports, because Jest has no mapper for an `@/` alias.
 - Expo SDK 57 docs: fetch https://docs.expo.dev/versions/v57.0.0/ instead of trusting memory.
-- npm has `min-release-age=7`; add Expo packages with `npm install <pkg>@~57.0.0`, because `npx expo install` asks for the newest patch and fails under the cooldown.
+- npm has `min-release-age=3`; add Expo packages with `npm install <pkg>@~57.0.0`, because `npx expo install` asks for the newest patch and fails under the cooldown.
 
 ## Gates (run from the repo root; all must exit 0)
 

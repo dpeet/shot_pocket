@@ -23,7 +23,7 @@ server/ (Bun, Docker) ── reuses src/domain/crdt.ts ──► relay on buildh
 - **Navigation:** Expo Router, routes under `app/`. Two bottom JS tabs (Poses, Checklist), a full-screen modal route `pose/[id]` for the viewer, and a gear at the top right opening the stack screen `event`. `app/index.tsx` restores the last tab.
 - **Checklist list:** `@expo/ui` SwiftUI `List` (`SwipeActions` for G2/G3, `List.ForEach onMove` for G4). Fallback if it ever fails on device: `react-native-gesture-handler` `ReanimatedSwipeable` plus `react-native-reorderable-list` (reorder then rejoins the cut line at position 1).
 - **Images:** `expo-image` for webp thumbnails and full images.
-- **Toolchain:** npm with `min-release-age=7` in `.npmrc`; ESLint via `eslint-config-expo`, `tsc --noEmit` for the app plus `tsc --noEmit -p server`, Jest with `jest-expo` and RNTL 14; Python scripts are uv inline-dependency scripts checked by ruff, ty and pytest. Gate commands are in `AGENTS.md`.
+- **Toolchain:** npm with `min-release-age=3` in `.npmrc`; ESLint via `eslint-config-expo`, `tsc --noEmit` for the app plus `tsc --noEmit -p server`, Jest with `jest-expo` and RNTL 14; Python scripts are uv inline-dependency scripts checked by ruff, ty and pytest. Gate commands are in `AGENTS.md`.
 
 ## Design rules for code
 
