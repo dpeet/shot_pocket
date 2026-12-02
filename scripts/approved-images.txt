@@ -6,3 +6,6 @@
 408bd746615785760b09e6f23fa8378d3e614331 # assets/images/favicon.png
 0b6537fbc68681423acf008a2a843396644e4df1 # assets/images/icon.png
 3ebf1be64df7eb1836967454407714032c4a9dd3 # assets/images/splash-icon.png
+eefea24246267f9a2446460c389a483577a3adb5 # Expo template scaffold, replaced later: assets/expo.icon/Assets/grid.png
+67c777a454236bef606387cbcfade762c0d3190a # Expo template scaffold, replaced later: assets/images/icon.png
+6b1642a0b70cd2c80d81f959ec130e5bad33489b # Expo template scaffold, replaced later: assets/images/splash-icon.png
