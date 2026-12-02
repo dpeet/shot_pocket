@@ -8,7 +8,14 @@ Built for Devon and Devon's wife to shoot a friends-and-family wedding in Octobe
 
 ## Screenshots
 
-<!-- Screenshots from Devon's local pack (Poses) and the fictional sample event (Checklist, Event) will be added here. -->
+Poses come from Devon's local photo pack (the photos themselves are never committed); the checklist and event screens show the fictional sample event.
+
+<p>
+  <img src="docs/images/poses-grid.jpg" width="200" alt="Poses grid with moment and look filters">
+  <img src="docs/images/pose-viewer.jpg" width="200" alt="Full-screen pose viewer with tags and a pose tip">
+  <img src="docs/images/checklist.jpg" width="200" alt="Checklist overview with per-list progress">
+  <img src="docs/images/event.jpg" width="200" alt="Event screen with sync and display settings">
+</p>
 
 ## Features
 

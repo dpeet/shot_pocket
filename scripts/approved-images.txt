@@ -9,3 +9,7 @@
 eefea24246267f9a2446460c389a483577a3adb5 # Expo template scaffold, replaced later: assets/expo.icon/Assets/grid.png
 67c777a454236bef606387cbcfade762c0d3190a # Expo template scaffold, replaced later: assets/images/icon.png
 6b1642a0b70cd2c80d81f959ec130e5bad33489b # Expo template scaffold, replaced later: assets/images/splash-icon.png
+1f67b31f48ca34ae83c8624a819c66feb200e6f6 # docs/images/checklist.jpg (README screenshot)
+02d89d2652dd725545a8fd1f3497e9929716e612 # docs/images/event.jpg (README screenshot)
+d62457dbbb6366bba5d338d80a3127ba7a2b63c5 # docs/images/pose-viewer.jpg (README screenshot)
+5b77393f8028c67e34f71f3c8547d61752377c8d # docs/images/poses-grid.jpg (README screenshot)
