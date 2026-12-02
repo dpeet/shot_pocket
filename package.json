@@ -48,12 +48,22 @@
     "test-renderer": "~1.2.0",
     "typescript": "~6.0.3"
   },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
+    "postinstall": "node scripts/select-content.ts",
+    "prestart": "node scripts/select-content.ts",
     "start": "expo start",
+    "preios": "node scripts/select-content.ts",
     "ios": "expo start --ios",
+    "preweb": "node scripts/select-content.ts",
     "web": "expo start --web",
+    "prelint": "node scripts/select-content.ts",
     "lint": "expo lint",
+    "pretypecheck": "node scripts/select-content.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p server",
+    "pretest": "node scripts/select-content.ts",
     "test": "jest"
   },
   "private": true,

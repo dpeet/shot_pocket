@@ -76,15 +76,15 @@ describe('Event card, sync and phone rows', () => {
     });
     expect(screen.getByTestId('screen-event')).toBeTruthy();
     expect(screen.getByText('Test Wedding')).toBeTruthy();
-    expect(text('event-summary')).toBe('Sat the wedding date · 1 / 5 shots · 1 pose used');
+    expect(text('event-summary')).toBe('Sat Jun 12, 2027 · 1 / 5 shots · 1 pose used');
     expect(text('event-shared-with')).toBe('No other phone yet');
 
     const other = makeCtx('d-bbbb', () => Date.now() + 5000);
-    const doc = setDeviceName(store.getSnapshot().eventDoc, other, 'Guest').doc;
+    const doc = setDeviceName(store.getSnapshot().eventDoc, other, 'Wren').doc;
     await act(async () => {
       store.applyRemote({ event: doc.registers, poses: {} });
     });
-    expect(text('event-shared-with')).toBe('Guest');
+    expect(text('event-shared-with')).toBe('Wren');
     expect(discLetter('event-shared-with-disc')).toBe('W');
   });
 
@@ -168,9 +168,9 @@ describe('device name (D14)', () => {
 
   it('blur also saves', async () => {
     const { store } = await mount();
-    await fireEvent.changeText(screen.getByTestId('event-device-name'), 'Guest');
+    await fireEvent.changeText(screen.getByTestId('event-device-name'), 'Wren');
     await fireEvent(screen.getByTestId('event-device-name'), 'blur');
-    expect(store.getSnapshot().event.deviceNames[store.getSnapshot().deviceId]).toBe('Guest');
+    expect(store.getSnapshot().event.deviceNames[store.getSnapshot().deviceId]).toBe('Wren');
   });
 });
 
@@ -184,7 +184,7 @@ describe('resets (A15, A19)', () => {
     expect(lastSheetOptions()).toEqual(
       expect.objectContaining({
         title: 'Clear used marks on 2 poses?',
-        message: 'Every pose in the the couple pack becomes unused again, on both phones.',
+        message: 'Every pose in this pack becomes unused again, on both phones.',
         options: ['Clear used poses', 'Cancel'],
         destructiveButtonIndex: 0,
         cancelButtonIndex: 1,

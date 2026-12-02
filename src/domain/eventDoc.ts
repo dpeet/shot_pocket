@@ -6,7 +6,6 @@ import type { CommandResult, Undo, WriteCtx } from './crdt';
 import { SEED_DEVICE, parseStamp, seedStamp } from './hlc';
 import type { CrdtDoc, EventSeed, ItemStatus, RegisterMap, RegisterValue } from './types';
 
-export const DEFAULT_EVENT_ID = 'sample-event';
 export const eventDocKey = (eventId: string): string => `event:${eventId}:doc:v1`;
 export const eventDocId = (eventId: string): string => `event:${eventId}`;
 

@@ -13,7 +13,7 @@ export const tinySeed: EventSeed = {
   schemaVersion: 1,
   eventId: 'test-event',
   name: 'Test Wedding',
-  date: 'the wedding date',
+  date: '2027-06-12',
   seedVersion: 1,
   seedHash: 'seedhash-v1',
   lists: [
@@ -21,9 +21,9 @@ export const tinySeed: EventSeed = {
     { id: 'B', title: 'Groom-side photos', when: '2:00', where: 'Lodge', note: 'Quick one', order: 2 },
   ],
   items: [
-    { id: 'A1', listId: 'A', label: 'Mom', people: 'Guest', order: 1, examplePoseIds: [] },
-    { id: 'A2', listId: 'A', label: 'Dad', people: 'Guest', order: 2, examplePoseIds: ['aaaaaaaaaaaa'] },
-    { id: 'A3', listId: 'A', label: 'Grandparents', people: 'Guest and Bob', order: 3, examplePoseIds: [] },
+    { id: 'A1', listId: 'A', label: 'Mom', people: 'Guest A', order: 1, examplePoseIds: [] },
+    { id: 'A2', listId: 'A', label: 'Dad', people: 'Guest B', order: 2, examplePoseIds: ['aaaaaaaaaaaa'] },
+    { id: 'A3', listId: 'A', label: 'Grandparents', people: 'Guest C and Guest D', order: 3, examplePoseIds: [] },
     { id: 'B1', listId: 'B', label: 'Groomsmen', people: null, order: 1, examplePoseIds: [] },
     { id: 'B2', listId: 'B', label: 'Siblings', people: 'Sam, Alex', order: 2, examplePoseIds: [] },
   ],

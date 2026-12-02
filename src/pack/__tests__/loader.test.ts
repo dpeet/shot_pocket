@@ -1,5 +1,6 @@
+import { packImages } from '../../../pack/images';
 import { TINY_POSE_IDS, tinyManifest, tinyTags } from '../../domain/__fixtures__/domainFixtures';
-import { getEventSeed, loadPack, pack } from '../index';
+import { ACTIVE_EVENT_ID, activeEventSeed, getEventSeed, loadPack, pack } from '../index';
 
 const manifest = tinyManifest;
 const tags = tinyTags;
@@ -35,10 +36,13 @@ describe('loadPack', () => {
   });
 });
 
-describe('the real pack', () => {
+describe('the bundled pack', () => {
   it('bundles every manifest image with full and thumb sources', () => {
     expect(pack.problems).toEqual([]);
-    expect(pack.manifest.images.length).toBeGreaterThan(0);
+    expect(Array.isArray(pack.manifest.images)).toBe(true);
+    if (Object.keys(packImages).length > 0) {
+      expect(pack.manifest.images.length).toBeGreaterThan(0);
+    }
     for (const { id } of pack.manifest.images) {
       // Under jest-expo a required asset resolves to { testUri } (S3).
       const entry = pack.images[id] as unknown as { full: { testUri: string }; thumb: { testUri: string } };
@@ -60,8 +64,9 @@ describe('the real pack', () => {
     ]);
   });
 
-  it('returns the the couple seed and throws on an unknown event id', () => {
-    expect(getEventSeed('sample-event').items).toHaveLength(63);
+  it('returns the active event seed and throws on an unknown event id', () => {
+    expect(getEventSeed(ACTIVE_EVENT_ID)).toBe(activeEventSeed);
+    expect(getEventSeed(ACTIVE_EVENT_ID).items.length).toBeGreaterThan(0);
     expect(() => getEventSeed('nope')).toThrow(/unknown event/);
   });
 });

@@ -1,4 +1,4 @@
-// The focused list's meta band: "4:35 · the venue", gold done/total, the note, a 4 pt progress bar.
+// The focused list's meta band: "4:30 · The Garden Venue", gold done/total, the note, a 4 pt progress bar.
 // It is an RN view fixed above the native list, not a scrolling row, so progress stays visible (D8).
 import type { ReactElement } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';

@@ -3,7 +3,6 @@ import path from 'node:path';
 import { applyUndo, changedKeys, getValue, mergeIntoDoc } from '../crdt';
 import type { WriteCtx } from '../crdt';
 import {
-  DEFAULT_EVENT_ID,
   addItem,
   addList,
   applySeed,
@@ -64,7 +63,6 @@ function converge(a: CrdtDoc, b: CrdtDoc): CrdtDoc {
 
 describe('ids and keys', () => {
   it('builds the doc key and id from the event id', () => {
-    expect(DEFAULT_EVENT_ID).toBe('sample-event');
     expect(eventDocKey('x')).toBe('event:x:doc:v1');
     expect(eventDocId('x')).toBe('event:x');
   });
@@ -137,11 +135,11 @@ describe('versioned seed (D33b)', () => {
     seedVersion: 0,
     seedHash: 'seedhash-v0',
     lists: tinySeed.lists.map((l) => (l.id === 'A' ? { ...l, where: 'Old lodge' } : l)),
-    items: tinySeed.items.map((i) => (i.id === 'A1' ? { ...i, people: 'Guest-Peet' } : i)),
+    items: tinySeed.items.map((i) => (i.id === 'A1' ? { ...i, people: 'Guest Alpha-Beta' } : i)),
   };
   const newSeed: EventSeed = {
     ...tinySeed,
-    items: tinySeed.items.map((i) => (i.id === 'A1' ? { ...i, people: 'Guest' } : i)),
+    items: tinySeed.items.map((i) => (i.id === 'A1' ? { ...i, people: 'Guest Alpha Beta' } : i)),
   };
   const oldDoc = (): CrdtDoc => applySeed(null, oldSeed);
   const newDoc = (): CrdtDoc => applySeed(null, newSeed);
@@ -156,21 +154,21 @@ describe('versioned seed (D33b)', () => {
 
   it('the bug: two seeds sharing one stamp keep the old hyphenated value on the tie-break', () => {
     const tiedNew = applySeed(null, { ...newSeed, seedVersion: 0 });
-    expect(converge(oldDoc(), tiedNew).registers['item/A1/people'].v).toBe('Guest-Peet');
+    expect(converge(oldDoc(), tiedNew).registers['item/A1/people'].v).toBe('Guest Alpha-Beta');
   });
 
   it('a v0 device and a v1 device merge to the v1 value of every changed field, in both orders', () => {
     const merged = converge(oldDoc(), newDoc());
     expect(values(merged)).toEqual(values(newDoc()));
-    expect(merged.registers['item/A1/people']).toEqual({ v: 'Guest', t: SEED_V1 });
+    expect(merged.registers['item/A1/people']).toEqual({ v: 'Guest Alpha Beta', t: SEED_V1 });
     expect(merged.registers['list/A/where']).toEqual({ v: 'Lodge', t: SEED_V1 });
   });
 
   it('a person\'s edit to a seed item beats the v1 seed, in merge and in applySeed', () => {
-    const edited = editItem(oldDoc(), ctxA, 'A1', { people: 'Guest' }).doc;
+    const edited = editItem(oldDoc(), ctxA, 'A1', { people: 'Guest Alpha' }).doc;
     const merged = converge(edited, newDoc());
-    expect(merged.registers['item/A1/people'].v).toBe('Guest');
-    expect(applySeed(edited, newSeed).registers['item/A1/people'].v).toBe('Guest');
+    expect(merged.registers['item/A1/people'].v).toBe('Guest Alpha');
+    expect(applySeed(edited, newSeed).registers['item/A1/people'].v).toBe('Guest Alpha');
   });
 
   it('applySeed v1 over v0 seed registers updates them, keeps registers a person wrote, and adds new keys', () => {
@@ -183,7 +181,7 @@ describe('versioned seed (D33b)', () => {
       items: [...newSeed.items, { id: 'A4', listId: 'A', label: 'Cousins', people: null, order: 4, examplePoseIds: [] }],
     };
     const upgraded = applySeed(doc, withNew);
-    expect(upgraded.registers['item/A1/people']).toEqual({ v: 'Guest', t: SEED_V1 });
+    expect(upgraded.registers['item/A1/people']).toEqual({ v: 'Guest Alpha Beta', t: SEED_V1 });
     expect(upgraded.registers['list/A/where']).toEqual({ v: 'Lodge', t: SEED_V1 });
     expect(upgraded.registers['item/A3/status']).toBe(doc.registers['item/A3/status']);
     expect(upgraded.registers['item/A2/deleted']).toBe(doc.registers['item/A2/deleted']);
@@ -202,25 +200,25 @@ describe('versioned seed (D33b)', () => {
     expect(applySeed(doc, oldSeed).registers).toBe(doc.registers);
   });
 
-  it('relay: an old phone pushing its v0 doc into the v1 doc leaves A12 at the v1 text (real event.json)', () => {
-    const real = JSON.parse(
-      fs.readFileSync(path.join(__dirname, '..', '..', '..', 'content/events/sample-event/event.json'), 'utf8'),
+  it('relay: an old phone pushing its v0 doc into the v1 doc leaves A2 at the v1 text (sample event.json)', () => {
+    const sample = JSON.parse(
+      fs.readFileSync(path.join(__dirname, '..', '..', '..', 'content/events/sample/event.json'), 'utf8'),
     ) as EventSeed;
-    expect(real.seedVersion).toBeGreaterThan(0);
-    expect(real.items.find((i) => i.id === 'A12')?.people).toBe('Guest');
+    expect(sample.seedVersion).toBeGreaterThan(0);
+    expect(sample.items.find((i) => i.id === 'A2')?.people).toBe("Sam's parents");
     const v0: EventSeed = {
-      ...real,
+      ...sample,
       seedVersion: 0,
-      items: real.items.map((i) => (i.id === 'A12' ? { ...i, people: 'Guest-Peet' } : i)),
+      items: sample.items.map((i) => (i.id === 'A2' ? { ...i, people: "Sam's-parents" } : i)),
     };
-    const relayV1 = applySeed(null, real);
+    const relayV1 = applySeed(null, sample);
     const phoneV0 = applySeed(null, v0);
     // mergeIntoDoc is the relay's own merge (server/handler.ts), so this is a PUT from the old phone.
     expect(mergeIntoDoc(relayV1, phoneV0.registers)).toBe(relayV1);
     // The reverse: the relay holds phone D's v0 doc and a v1 phone pushes.
-    expect(mergeIntoDoc(phoneV0, relayV1.registers).registers['item/A12/people'].v).toBe('Guest');
+    expect(mergeIntoDoc(phoneV0, relayV1.registers).registers['item/A2/people'].v).toBe("Sam's parents");
     // A 1.0.2 install over phone D's stored v0 doc upgrades locally too.
-    expect(applySeed(phoneV0, real).registers['item/A12/people'].v).toBe('Guest');
+    expect(applySeed(phoneV0, sample).registers['item/A2/people'].v).toBe("Sam's parents");
   });
 });
 
@@ -608,10 +606,19 @@ describe('pose marks', () => {
 });
 
 describe('payload size', () => {
-  it('a the couple-sized doc with 30 used poses and 30 overrides serializes under 100 KB', () => {
-    const seed = JSON.parse(
-      fs.readFileSync(path.join(__dirname, '../../../content/events/sample-event/event.json'), 'utf8'),
+  it('a full-sized wedding doc (63 shots) with 30 used poses and 30 overrides serializes under 100 KB', () => {
+    const sample = JSON.parse(
+      fs.readFileSync(path.join(__dirname, '../../../content/events/sample/event.json'), 'utf8'),
     ) as EventSeed;
+    const extraItems = Array.from({ length: 63 - sample.items.length }, (_, idx) => ({
+      id: `X${sample.items.length + idx + 1}`,
+      listId: 'X',
+      label: `Extra wedding shot ${idx + 1}`,
+      people: 'Guest A, Guest B, Guest C',
+      order: sample.items.length + idx + 1,
+      examplePoseIds: [],
+    }));
+    const seed: EventSeed = { ...sample, items: [...sample.items, ...extraItems] };
     expect(seed.items).toHaveLength(63);
     let eventDoc = applySeed(null, seed);
     const ids = Array.from({ length: 30 }, (_, i) => `${String(i).padStart(2, '0')}abcdef0123`.slice(0, 12));

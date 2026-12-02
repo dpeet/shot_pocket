@@ -8,7 +8,7 @@ import type { LoadedPack } from '../../pack';
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
 
-/** 'the wedding date' → 'Sat the wedding date'. Hand-formatted from local date parts, because `new Date('the wedding date')` parses as UTC and can land on the 9th. */
+/** '2027-06-12' → 'Sat Jun 12, 2027'. Hand-formatted from local date parts, because `new Date('2027-06-12')` parses as UTC and can land on the 11th. */
 export function formatEventDate(isoDate: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate);
   if (match === null) return isoDate;
@@ -27,7 +27,7 @@ export function usedInPackCount(usedPoseIds: ReadonlySet<string>, manifest: Pack
   return manifest.images.reduce((n, image) => n + (usedPoseIds.has(image.id) ? 1 : 0), 0);
 }
 
-/** 'Sat the wedding date · 28 / 45 shots · 3 poses used' (singular only for exactly one pose); `used` from usedInPackCount. */
+/** 'Sat Jun 12, 2027 · 28 / 45 shots · 3 poses used' (singular only for exactly one pose); `used` from usedInPackCount. */
 export function summaryLine(seed: EventSeed, event: EventView, used: number): string {
   return `${formatEventDate(seed.date)} · ${event.done} / ${event.total} shots · ${used} ${used === 1 ? 'pose' : 'poses'} used`;
 }
@@ -89,7 +89,7 @@ export function resetCopy(kind: 'used' | 'checklist' | 'poseOrder', n: number): 
   if (kind === 'used') {
     return {
       title: `Clear used marks on ${poseCount(n)}?`,
-      message: 'Every pose in the the couple pack becomes unused again, on both phones.',
+      message: 'Every pose in this pack becomes unused again, on both phones.',
       action: 'Clear used poses',
     };
   }

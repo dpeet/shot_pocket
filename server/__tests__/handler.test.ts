@@ -7,14 +7,14 @@ const KEY = 'k'.repeat(40);
 const BASE = 'http://relay.test';
 const stamp = (ms: number, device = 'd-a'): string => `${String(ms).padStart(15, '0')}:00000:${device}`;
 
-function state(event: RegisterMap, poses: RegisterMap = {}, fromDevice = 'd-a', eventId = 'sample-event'): SyncState {
+function state(event: RegisterMap, poses: RegisterMap = {}, fromDevice = 'd-a', eventId = 'event-a'): SyncState {
   return { schemaVersion: 1, eventId, fromDevice, docs: { event: { registers: event }, poses: { registers: poses } } };
 }
 
 const auth = { authorization: `Bearer ${KEY}` };
-const get = (store: Store, eventId = 'sample-event', headers: Record<string, string> = auth) =>
+const get = (store: Store, eventId = 'event-a', headers: Record<string, string> = auth) =>
   handle(new Request(`${BASE}/v1/events/${eventId}/state`, { headers }), store, KEY);
-const put = (store: Store, body: unknown, eventId = 'sample-event', headers: Record<string, string> = auth) =>
+const put = (store: Store, body: unknown, eventId = 'event-a', headers: Record<string, string> = auth) =>
   handle(
     new Request(`${BASE}/v1/events/${eventId}/state`, {
       method: 'PUT',
@@ -29,13 +29,13 @@ const bodyOf = async (response: Response): Promise<SyncState> => (await response
 describe('relay handler', () => {
   describe('auth', () => {
     it('returns 401 without an Authorization header', async () => {
-      expect((await get(createMemoryStore(), 'sample-event', {})).status).toBe(401);
+      expect((await get(createMemoryStore(), 'event-a', {})).status).toBe(401);
     });
     it('returns 401 for a wrong key', async () => {
-      expect((await get(createMemoryStore(), 'sample-event', { authorization: 'Bearer nope' })).status).toBe(401);
+      expect((await get(createMemoryStore(), 'event-a', { authorization: 'Bearer nope' })).status).toBe(401);
     });
     it('returns 401 for a Basic scheme carrying the right key', async () => {
-      expect((await get(createMemoryStore(), 'sample-event', { authorization: `Basic ${KEY}` })).status).toBe(401);
+      expect((await get(createMemoryStore(), 'event-a', { authorization: `Basic ${KEY}` })).status).toBe(401);
     });
     it('checks auth before the eventId and the body', async () => {
       expect((await put(createMemoryStore(), 'not json', '..%2Fx', {})).status).toBe(401);
@@ -72,7 +72,7 @@ describe('relay handler', () => {
     });
     it('returns 413 over 512 KiB from Content-Length before reading the body', async () => {
       const response = await handle(
-        new Request(`${BASE}/v1/events/sample-event/state`, {
+        new Request(`${BASE}/v1/events/event-a/state`, {
           method: 'PUT',
           headers: { ...auth, 'content-length': String(600 * 1024) },
           body: '{}',
@@ -90,7 +90,7 @@ describe('relay handler', () => {
       expect(response.status).toBe(200);
       const body = await bodyOf(response);
       expect(body.fromDevice).toBe('relay');
-      expect(body.eventId).toBe('sample-event');
+      expect(body.eventId).toBe('event-a');
       expect(body.docs).toEqual({ event: { registers: {} }, poses: { registers: {} } });
     });
 
@@ -153,7 +153,7 @@ describe('relay handler', () => {
             };
           },
         });
-        const request = new Request(`${BASE}/v1/events/sample-event/state`, {
+        const request = new Request(`${BASE}/v1/events/event-a/state`, {
           method: 'PUT',
           headers: auth,
           body: stream,
@@ -189,7 +189,7 @@ describe('relay handler', () => {
       expect((await handle(new Request(`${BASE}/nope`, { headers: auth }), createMemoryStore(), KEY)).status).toBe(404);
     });
     it('returns 405 for other methods on the state path', async () => {
-      const response = await handle(new Request(`${BASE}/v1/events/sample-event/state`, { method: 'DELETE', headers: auth }), createMemoryStore(), KEY);
+      const response = await handle(new Request(`${BASE}/v1/events/event-a/state`, { method: 'DELETE', headers: auth }), createMemoryStore(), KEY);
       expect(response.status).toBe(405);
     });
     it('returns 405 for POST /healthz', async () => {

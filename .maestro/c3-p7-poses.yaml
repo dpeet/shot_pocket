@@ -1,3 +1,4 @@
+# Requires a local photo pack (source_images/ + uv run scripts/pack_build.py); skipped when the pack is empty.
 # C3 P7 live check: Poses tab and viewer against canvas Main.dc.html and PoseViewer.dc.html (C3-plan.md "c3-p7-poses.yaml").
 # Chip values come from pack/tags.json on 2026-10-07: "details" has the most poses; reception+romantic is a single-pose pair.
 # Step order follows gate G4: the empty-state step runs before the tag edit, and the restart step resets the chips first.
@@ -12,7 +13,7 @@ appId: com.devonpeet.shotpocket
     timeout: 20000
 - assertVisible:
     id: poses-count
-    text: ".* unused · the couple"
+    text: ".* unused · Sam & Alex"
 - assertVisible: {id: sortable-pose-grid}   # the drag switch defaults on, so the default grid is the sortable one: fails loudly if a flow left the switch off (pose-grid shows instead)
 - takeScreenshot: p7-01-grid
 # 2. filters
@@ -31,7 +32,7 @@ appId: com.devonpeet.shotpocket
     id: btn-shuffle
 - assertVisible:
     id: poses-count
-    text: ".* unused · the couple"
+    text: ".* unused · Sam & Alex"
 - extendedWaitUntil:
     visible: "Shuffled"
     timeout: 5000
@@ -207,5 +208,5 @@ appId: com.devonpeet.shotpocket
     id: viewer-close
 - assertVisible:
     id: poses-count
-    text: ".* unused · the couple"
+    text: ".* unused · Sam & Alex"
 - takeScreenshot: p7-10-restart-grid

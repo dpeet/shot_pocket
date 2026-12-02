@@ -1,7 +1,8 @@
 import { act, renderHook } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { steppingClock, tinySeed } from '../../domain/__fixtures__/domainFixtures';
-import { createDocsStore, uiKey } from '../docsStore';
+import { ACTIVE_EVENT_ID } from '../../pack';
+import { ACTIVE_EVENT_KEY, createDocsStore, uiKey } from '../docsStore';
 import { createMemoryKvStore } from '../kv';
 import {
   DocsProvider,
@@ -13,7 +14,7 @@ import {
 } from '../useDocs';
 
 // The default singleton must never reach the native sqlite module under Jest (S4), so it gets a memory store.
-const mockDefaultKv = createMemoryKvStore();
+let mockDefaultKv = createMemoryKvStore();
 jest.mock('../kv', () => ({
   ...jest.requireActual('../kv'),
   createSqliteKvStore: () => mockDefaultKv,
@@ -81,7 +82,25 @@ describe('no provider', () => {
   it('useDocsStore returns the default singleton built on the (mocked) sqlite kv', async () => {
     const { result } = await renderHook(() => useDocsStore());
     expect(result.current).toBe(getDefaultDocsStore());
-    expect(result.current.getSnapshot().eventId).toBe('sample-event');
+    expect(result.current.getSnapshot().eventId).toBe(ACTIVE_EVENT_ID);
     expect(mockDefaultKv.getItem('app:deviceId')).toMatch(/^d-[0-9a-z]{4}$/);
+  });
+
+  it('falls back to the active event and rewrites the key when the stored active-event id is unknown', () => {
+    const prevKv = mockDefaultKv;
+    const freshKv = createMemoryKvStore();
+    freshKv.setItem(ACTIVE_EVENT_KEY, 'unknown-event-id');
+    mockDefaultKv = freshKv;
+    try {
+      jest.isolateModules(() => {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const isolated = require('../useDocs') as typeof import('../useDocs');
+        const store = isolated.getDefaultDocsStore();
+        expect(store.getSnapshot().eventId).toBe(ACTIVE_EVENT_ID);
+        expect(freshKv.getItem(ACTIVE_EVENT_KEY)).toBe(ACTIVE_EVENT_ID);
+      });
+    } finally {
+      mockDefaultKv = prevKv;
+    }
   });
 });

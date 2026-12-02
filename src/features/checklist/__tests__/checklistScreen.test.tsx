@@ -6,7 +6,7 @@ import { changedKeys } from '../../../domain/crdt';
 import { makeCtx, tinySeed } from '../../../domain/__fixtures__/domainFixtures';
 import { setDeviceName, setStatus } from '../../../domain/eventDoc';
 import type { EventSeed } from '../../../domain/types';
-import { getEventSeed } from '../../../pack';
+import { activeEventSeed } from '../../../pack';
 import { createDocsStore, type DocsStore } from '../../../storage/docsStore';
 import { createMemoryKvStore } from '../../../storage/kv';
 import { DocsProvider } from '../../../storage/useDocs';
@@ -17,10 +17,10 @@ import { pressSwipeAction } from '../__fixtures__/swiftUiMock';
 jest.mock('@expo/ui/swift-ui', () => jest.requireActual('../__fixtures__/swiftUiMock').swiftUi);
 jest.mock('@expo/ui/swift-ui/modifiers', () => jest.requireActual('../__fixtures__/swiftUiMock').modifiers);
 
-const jnSeed = getEventSeed('sample-event');
+const sampleSeed = activeEventSeed;
 
 async function mount(opts: { seed?: EventSeed; prepare?: (store: DocsStore) => void } = {}): Promise<DocsStore> {
-  const store = createDocsStore({ kv: createMemoryKvStore(), seed: opts.seed ?? jnSeed });
+  const store = createDocsStore({ kv: createMemoryKvStore(), seed: opts.seed ?? sampleSeed });
   opts.prepare?.(store);
   await renderRouter(
     {
@@ -61,7 +61,7 @@ describe('overview and focus', () => {
   it('first visit shows four cards and the switcher with All selected, and no hint; the subtitle counts all lists', async () => {
     await mount();
     expect(screen.getByTestId('checklist-title')).toHaveTextContent('Checklist');
-    expect(screen.getByTestId('checklist-subtitle')).toHaveTextContent('0/63 done · the couple');
+    expect(screen.getByTestId('checklist-subtitle')).toHaveTextContent('0/20 done · Sam & Alex');
     expect(screen.queryByTestId('overview-hint')).toBeNull();
     expect(screen.queryByText('Tap a list to focus it')).toBeNull();
     expect(screen.getByTestId('switcher-all').props.accessibilityState.selected).toBe(true);
@@ -75,10 +75,10 @@ describe('overview and focus', () => {
     expect(screen.getByTestId('checklist-title')).toHaveTextContent('List A');
     expect(screen.getByTestId('checklist-subtitle')).toHaveTextContent('Bride-side photos');
     const ids = rowIds();
-    expect(ids.length).toBe(15);
+    expect(ids.length).toBe(5);
     expect(ids.every((id) => /^row-A\d+$/.test(id))).toBe(true);
-    expect(screen.getByTestId('list-progress')).toHaveTextContent('0/15');
-    expect(screen.getByTestId('list-meta')).toHaveTextContent(/1:00 · the venue/);
+    expect(screen.getByTestId('list-progress')).toHaveTextContent('0/5');
+    expect(screen.getByTestId('list-meta')).toHaveTextContent(/1:00 · Lakeside Lodge/);
     expect(screen.queryByTestId('overview-hint')).toBeNull();
     expect(screen.getByTestId('switcher-A').props.accessibilityState.selected).toBe(true);
     expect(store.getSnapshot().ui.focusListId).toBe('A');
@@ -87,8 +87,8 @@ describe('overview and focus', () => {
   it('List C shows its note under the meta line', async () => {
     await mount({ prepare: (s) => focus(s, 'C') });
     expect(screen.getByTestId('checklist-subtitle')).toHaveTextContent('Combined family photos');
-    expect(screen.getByTestId('list-meta')).toHaveTextContent(/4:35 · the venue.*Every photo includes Guest\./);
-    expect(screen.getByTestId('list-progress')).toHaveTextContent('0/10');
+    expect(screen.getByTestId('list-meta')).toHaveTextContent(/4:30 · The Garden Venue.*Every photo includes Sam & Alex\./);
+    expect(screen.getByTestId('list-progress')).toHaveTextContent('0/5');
   });
 
   it('D5: All from the switcher shows the overview with the switcher and no first-visit hint', async () => {
@@ -113,8 +113,8 @@ describe('overview and focus', () => {
         s.actions.setStatus('C2', 'later');
       },
     });
-    expect(within(screen.getByTestId('overview-card-C')).getByText("Next: C3 Bride's parents · 1 waiting")).toBeTruthy();
-    expect(within(screen.getByTestId('overview-card-C')).getByText('1/10')).toBeTruthy();
+    expect(within(screen.getByTestId('overview-card-C')).getByText('Next: C3 Extended family · 1 waiting')).toBeTruthy();
+    expect(within(screen.getByTestId('overview-card-C')).getByText('1/5')).toBeTruthy();
   });
 
   it('focus change clears the toast', async () => {
@@ -133,16 +133,16 @@ describe('row gestures', () => {
     expect(store.getSnapshot().event.itemsById.A1.status).toBe('done');
     expect(toastText()).toBe('A1 done');
     expect(rowLabel('row-A1')).toContain('done, checked on this phone');
-    const struck = isStruck(within(screen.getByTestId('row-A1')).getByText(/Mom/));
+    const struck = isStruck(within(screen.getByTestId('row-A1')).getByText(/Solo portraits/));
     expect(struck).toBe(true);
     expect(within(screen.getByTestId('row-A1')).getByText('sf:checkmark')).toBeTruthy();
-    expect(screen.getByTestId('list-progress')).toHaveTextContent('1/15');
+    expect(screen.getByTestId('list-progress')).toHaveTextContent('1/5');
 
     await press('row-A1');
-    expect(isStruck(within(screen.getByTestId('row-A1')).getByText(/Mom/))).toBe(false);
+    expect(isStruck(within(screen.getByTestId('row-A1')).getByText(/Solo portraits/))).toBe(false);
     expect(store.getSnapshot().event.itemsById.A1.status).toBe('open');
     expect(toastText()).toBe('A1 reopened');
-    expect(screen.getByTestId('list-progress')).toHaveTextContent('0/15');
+    expect(screen.getByTestId('list-progress')).toHaveTextContent('0/5');
   });
 
   it('G5: a new toast replaces the old one and Undo only undoes the latest', async () => {
@@ -184,13 +184,13 @@ describe('row gestures', () => {
 
   it('G3/G5: trailing Delete writes a tombstone, Undo clears it', async () => {
     const store = await mount({ prepare: (s) => focus(s, 'A') });
-    await pressSwipeAction('row-A8', 'Delete');
-    expect(store.getSnapshot().eventDoc.registers['item/A8/deleted'].v).toBe(true);
-    expect(rowIds()).not.toContain('row-A8');
-    expect(toastText()).toBe('Deleted A8 · Brother & parents');
+    await pressSwipeAction('row-A4', 'Delete');
+    expect(store.getSnapshot().eventDoc.registers['item/A4/deleted'].v).toBe(true);
+    expect(rowIds()).not.toContain('row-A4');
+    expect(toastText()).toBe('Deleted A4 · Grandparents');
     await press('toast-undo');
-    expect(rowIds()).toContain('row-A8');
-    expect(store.getSnapshot().eventDoc.registers['item/A8/deleted'].v).toBe(false);
+    expect(rowIds()).toContain('row-A4');
+    expect(store.getSnapshot().eventDoc.registers['item/A4/deleted'].v).toBe(false);
   });
 
   it('G3: the leading group allows a full swipe and the trailing group does not; Delete is outermost', async () => {
@@ -219,13 +219,13 @@ describe('row gestures', () => {
     const store = await mount({ prepare: (s) => focus(s, 'A') });
     const other = makeCtx('d-bbbb', () => Date.now() + 1000);
     let doc = setDeviceName(store.getSnapshot().eventDoc, other, 'Wife').doc;
-    doc = setStatus(doc, other, 'A1', 'done').doc;
+    doc = setStatus(doc, other, 'A2', 'done').doc;
     await act(async () => {
       store.applyRemote({ event: doc.registers, poses: {} });
     });
-    expect(rowLabel('row-A1')).toBe('A1 Mom, Guest, done, checked by W');
-    await press('row-A2');
-    expect(rowLabel('row-A2')).toBe('A2 Dad, Guest, done, checked on this phone');
+    expect(rowLabel('row-A2')).toBe("A2 Parents, Sam's parents, done, checked by W");
+    await press('row-A3');
+    expect(rowLabel('row-A3')).toBe("A3 Siblings, Sam's siblings, done, checked on this phone");
   });
 });
 
@@ -271,15 +271,15 @@ describe('G4 reorder', () => {
     const before = store.getSnapshot().eventDoc.registers;
     await fireEvent(screen.getByTestId('foreach-active'), 'move', [2], 0);
     const after = store.getSnapshot().eventDoc.registers;
-    expect(changedKeys(before, after).filter((k) => !k.endsWith('/deleted'))).toEqual(['item/A2/order']);
-    expect(store.getSnapshot().event.lists.find((l) => l.id === 'A')?.active.slice(0, 3).map((i) => i.id)).toEqual(['A2', 'A0', 'A1']);
-    expect(toastText()).toBe('Moved A2');
-    expect(rowIds().slice(0, 3)).toEqual(['row-A2', 'row-A0', 'row-A1']);
+    expect(changedKeys(before, after).filter((k) => !k.endsWith('/deleted'))).toEqual(['item/A3/order']);
+    expect(store.getSnapshot().event.lists.find((l) => l.id === 'A')?.active.slice(0, 3).map((i) => i.id)).toEqual(['A3', 'A1', 'A2']);
+    expect(toastText()).toBe('Moved A3');
+    expect(rowIds().slice(0, 3)).toEqual(['row-A3', 'row-A1', 'row-A2']);
   });
 
   it('S2: onMove([0], length) moves the first row to the end', async () => {
     const store = await mount({ prepare: (s) => focus(s, 'C') });
-    await fireEvent(screen.getByTestId('foreach-active'), 'move', [0], 10);
+    await fireEvent(screen.getByTestId('foreach-active'), 'move', [0], 5);
     expect(store.getSnapshot().event.lists.find((l) => l.id === 'C')?.active.at(-1)?.id).toBe('C1');
   });
 
@@ -336,7 +336,7 @@ describe('Hide done', () => {
     await act(async () => store.updateUi({ hideDone: true }));
     expect(rowIds()).not.toContain('row-C1');
     expect(rowIds()).toContain('row-C3');
-    expect(screen.getByTestId('list-progress')).toHaveTextContent('2/10');
+    expect(screen.getByTestId('list-progress')).toHaveTextContent('2/5');
     await act(async () => store.updateUi({ hideDone: false }));
     expect(rowIds()).toContain('row-C1');
   });
@@ -417,20 +417,20 @@ describe('Waiting pill and anchor', () => {
       const store = await mount({ prepare: withWaiting });
       const list = screen.getByTestId('native-list');
       await act(async () => {
-        list.props.onMockScrollChange('A5');
-        list.props.onMockScrollChange('A6');
+        list.props.onMockScrollChange('A3');
+        list.props.onMockScrollChange('A4');
         jest.advanceTimersByTime(299);
       });
       expect(store.getSnapshot().ui.checklistAnchorItemId).toBeNull();
       await act(async () => {
         jest.advanceTimersByTime(2);
       });
-      expect(store.getSnapshot().ui.checklistAnchorItemId).toBe('A6');
+      expect(store.getSnapshot().ui.checklistAnchorItemId).toBe('A4');
       await act(async () => {
         list.props.onMockScrollChange('waiting-header');
         jest.advanceTimersByTime(400);
       });
-      expect(store.getSnapshot().ui.checklistAnchorItemId).toBe('A6');
+      expect(store.getSnapshot().ui.checklistAnchorItemId).toBe('A4');
     } finally {
       jest.useRealTimers();
     }
@@ -447,15 +447,15 @@ describe('item sheet', () => {
     expect(screen.getByTestId('item-list-title')).toHaveTextContent('Combined family photos');
     expect(screen.getByTestId('sheet-save').props.accessibilityState.disabled).toBe(true);
 
-    await fireEvent.changeText(screen.getByTestId('item-label'), 'Grandma Guest with all cousins');
+    await fireEvent.changeText(screen.getByTestId('item-label'), 'Grandparents with all cousins');
     expect(screen.getByTestId('sheet-save').props.accessibilityState.disabled).toBe(false);
     await press('sheet-save');
 
     const c = store.getSnapshot().event.lists.find((l) => l.id === 'C');
-    expect(c?.active.at(-1)?.label).toBe('Grandma Guest with all cousins');
+    expect(c?.active.at(-1)?.label).toBe('Grandparents with all cousins');
     expect(store.getSnapshot().ui.hideDone).toBe(false);
     expect(rowIds().at(-1)).toMatch(/^row-u-/);
-    expect(toastText()).toBe('Added Grandma Guest with all cousins');
+    expect(toastText()).toBe('Added Grandparents with all cousins');
     expect(screen.queryByTestId('sheet-item')).toBeNull();
 
     await press('toast-undo');
@@ -475,29 +475,29 @@ describe('item sheet', () => {
     expect(store.getSnapshot().event.lists.find((l) => l.id === 'B')?.active.at(-1)).toMatchObject({ label: 'Cousins', people: 'Sam' });
   });
 
-  it('Add shot from the real overview defaults to X', async () => {
+  it('Add shot from the sample overview defaults to X', async () => {
     await mount();
     await press('btn-add-shot');
     expect(screen.getByTestId('item-list-X').props.accessibilityState.selected).toBe(true);
   });
 
-  it('edit changes only the changed fields and toasts "Saved A7"', async () => {
+  it('edit changes only the changed fields and toasts "Saved A3"', async () => {
     const store = await mount({ prepare: (s) => focus(s, 'A') });
-    await pressSwipeAction('row-A7', 'Edit');
-    expect(within(screen.getByTestId('sheet-item')).getByText('Edit A7')).toBeTruthy();
-    expect(screen.getByTestId('item-label').props.value).toBe('Brother');
+    await pressSwipeAction('row-A3', 'Edit');
+    expect(within(screen.getByTestId('sheet-item')).getByText('Edit A3')).toBeTruthy();
+    expect(screen.getByTestId('item-label').props.value).toBe('Siblings');
     expect(screen.getByTestId('item-list-A').props.accessibilityState.selected).toBe(true);
     const before = store.getSnapshot().eventDoc.registers;
-    await fireEvent.changeText(screen.getByTestId('item-people'), 'Guest and Guest');
+    await fireEvent.changeText(screen.getByTestId('item-people'), 'Guest A and Guest B');
     await press('sheet-save');
-    expect(changedKeys(before, store.getSnapshot().eventDoc.registers)).toEqual(['item/A7/deleted', 'item/A7/people']);
-    expect(rowLabel('row-A7')).toContain('Guest and Guest');
-    expect(toastText()).toBe('Saved A7');
+    expect(changedKeys(before, store.getSnapshot().eventDoc.registers)).toEqual(['item/A3/deleted', 'item/A3/people']);
+    expect(rowLabel('row-A3')).toContain('Guest A and Guest B');
+    expect(toastText()).toBe('Saved A3');
   });
 
   it('saving an edit with nothing changed writes nothing and shows no toast', async () => {
     const store = await mount({ prepare: (s) => focus(s, 'A') });
-    await pressSwipeAction('row-A7', 'Edit');
+    await pressSwipeAction('row-A3', 'Edit');
     const before = store.getSnapshot().eventDoc;
     await press('sheet-save');
     expect(store.getSnapshot().eventDoc).toBe(before);
@@ -507,24 +507,24 @@ describe('item sheet', () => {
 
   it('moving an item to another list puts it at that list end', async () => {
     const store = await mount({ prepare: (s) => focus(s, 'A') });
-    await pressSwipeAction('row-A7', 'Edit');
+    await pressSwipeAction('row-A3', 'Edit');
     await press('item-list-X');
     await press('sheet-save');
-    expect(rowIds()).not.toContain('row-A7');
-    expect(store.getSnapshot().event.lists.find((l) => l.id === 'X')?.active.at(-1)?.id).toBe('A7');
+    expect(rowIds()).not.toContain('row-A3');
+    expect(store.getSnapshot().event.lists.find((l) => l.id === 'X')?.active.at(-1)?.id).toBe('A3');
     await press('switcher-X');
-    expect(rowIds().at(-1)).toBe('row-A7');
+    expect(rowIds().at(-1)).toBe('row-A3');
   });
 
   it('Delete shot in the sheet closes it, tombstones the item and offers Undo', async () => {
     const store = await mount({ prepare: (s) => focus(s, 'A') });
-    await pressSwipeAction('row-A11', 'Edit');
+    await pressSwipeAction('row-A5', 'Edit');
     await press('item-delete');
     expect(screen.queryByTestId('sheet-item')).toBeNull();
-    expect(store.getSnapshot().eventDoc.registers['item/A11/deleted'].v).toBe(true);
-    expect(toastText()).toBe('Deleted A11 · Full family');
+    expect(store.getSnapshot().eventDoc.registers['item/A5/deleted'].v).toBe(true);
+    expect(toastText()).toBe('Deleted A5 · Wedding party');
     await press('toast-undo');
-    expect(rowIds()).toContain('row-A11');
+    expect(rowIds()).toContain('row-A5');
   });
 
   it('the sheet shows no Delete in add mode and Cancel closes without writing', async () => {

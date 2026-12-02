@@ -13,6 +13,7 @@ APP_SUBDIR="${APP_SUBDIR:-app}"
 SIM_DEVICE="${SIM_DEVICE:-iPhone 18 Pro}"
 SIM_RUNTIME="${SIM_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-0}"
 SCHEME_OVERRIDE="${SCHEME:-}"
+SHOTPOCKET_EVENT="${SHOTPOCKET_EVENT:-sample}"
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 VERIFY_DIR="$REPO_DIR/.verify"
@@ -32,6 +33,7 @@ remote() {
     # shellcheck disable=SC2016  # $HOME/$PATH must expand on the Mac, not here
     printf 'set -euo pipefail\nexport PATH="%s/bin:$HOME/.bun/bin:/opt/homebrew/bin:$PATH"\n' "$MAC_ROOT"
     printf 'export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true\n'
+    printf 'export SHOTPOCKET_EVENT=%s\n' "$(q "$SHOTPOCKET_EVENT")"
     printf '%s\n' "$1"
   } | ssh "$MAC_HOST" 'bash -s'
 }
@@ -82,17 +84,32 @@ cmd_sync() {
   src_real="$(realpath "$src")"
   originals="$(realpath -m "$REPO_DIR/source_images")"
   case "$src_real/" in "$originals"/*) die "refusing to sync source_images/ (Devon's originals never leave buildhost): $src" ;; esac
+  local is_repo_sync=0 is_private=0
+  if [ -f "$src/scripts/select-content.ts" ]; then
+    is_repo_sync=1
+    (cd "$src" && SHOTPOCKET_EVENT="$SHOTPOCKET_EVENT" node scripts/select-content.ts)
+    if [ ! -f "$src/content/events/$SHOTPOCKET_EVENT/event.json" ] &&
+      [ -f "$src/content/events/private/$SHOTPOCKET_EVENT/event.json" ]; then
+      is_private=1
+    fi
+  fi
   remote "mkdir -p $(q "$MAC_ROOT/$dest")"
   # source_images/ (Devon's originals) never leave buildhost; pack/ is not excluded because the app bundles it.
   # .env* stays on buildhost unless SYNC_ENV_LOCAL=1, which sends .env.local only (for a build that needs EXPO_PUBLIC_*).
   local filters=()
   [ "${SYNC_ENV_LOCAL:-0}" = 1 ] && filters+=(--include /.env.local)
+  if [ "$is_private" = 0 ]; then
+    filters+=(--exclude /content/events/private)
+  fi
   filters+=(--exclude /node_modules --exclude /ios --exclude /android --exclude .git --exclude .verify --exclude .expo
     --exclude source_images --exclude '.env*')
   # --delete keeps the Mac tree an exact mirror; excluded paths (deps, generated native projects, a previously sent
   # .env.local) are also protected from deletion, so npm install and prebuild output survive a re-sync.
   rsync -a --delete --itemize-changes "${filters[@]}" "${src%/}/" "$MAC_HOST:$MAC_ROOT/$dest/" | tail -n 20
-  log "synced $src -> $MAC_HOST:$MAC_ROOT/$dest (env.local: ${SYNC_ENV_LOCAL:-0})"
+  if [ "$is_repo_sync" = 1 ] && [ "$is_private" = 0 ]; then
+    remote "rm -rf $(q "$MAC_ROOT/$dest/content/events/private")"
+  fi
+  log "synced $src -> $MAC_HOST:$MAC_ROOT/$dest (event: $SHOTPOCKET_EVENT, env.local: ${SYNC_ENV_LOCAL:-0})"
 }
 
 # CocoaPods comes from bundler into MAC_ROOT/.bundle plus a `pod` shim in MAC_ROOT/bin (on remote()'s PATH), because
@@ -120,8 +137,13 @@ cmd_install() {
     grep -q '^min-release-age=' .npmrc 2>/dev/null || { echo 'missing min-release-age in .npmrc' >&2; exit 1; }
     if [ '${FORCE:-0}' != 1 ] && [ -f package-lock.json ] && [ node_modules/.package-lock.json -nt package-lock.json ]; then
       echo 'node_modules is newer than package-lock.json; skipping (FORCE=1 to reinstall)'
+      node scripts/select-content.ts
     elif [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi" 2>&1 |
     tail -n 15
+  local active_id
+  active_id="$(remote "cd $(q "$MAC_APP") && node -e \"const fs = require('node:fs'); const m = fs.readFileSync('content/active-event.ts', 'utf8').match(/ACTIVE_EVENT_ID[^=]*=\\s*['\\\"]([^'\\\"]+)['\\\"]/); if (!m) process.exit(1); console.log(m[1]);\"")"
+  log "active event on $MAC_HOST: $active_id"
+  [ "$active_id" = "$SHOTPOCKET_EVENT" ] || die "expected ACTIVE_EVENT_ID=$SHOTPOCKET_EVENT on $MAC_HOST, got '$active_id'"
   log "install done"
 }
 
@@ -180,12 +202,38 @@ cmd_shot() {
   log "screenshot -> $SHOTS_DIR/$name.png"
 }
 
+# Flows that interact with pose tiles, viewer, or the Poses filter panel (hidden when the pack has zero images).
+flow_needs_poses() {
+  case "$1" in
+    c3-p7-poses | c45-event | poses-zoom | pose-reorder | tile-hold | tile-shots | design-pass-shots | final-shots | panel-grabber)
+      return 0
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+}
+
+pack_image_count() {
+  remote "if [ ! -f $(q "$MAC_APP/pack/manifest.json") ]; then echo 0; exit 0; fi
+    node -e 'const fs = require(\"node:fs\"); try { const m = JSON.parse(fs.readFileSync(process.argv[1], \"utf8\")); console.log(Array.isArray(m.images) ? m.images.length : 0); } catch { console.log(0); }' $(q "$MAC_APP/pack/manifest.json")"
+}
+
 cmd_flow() {
   local flow="${1:-}"
   [ -f "$flow" ] || die "usage: flow <maestro-yaml> (file not found: ${flow:-<none>})"
-  local udid name rdir
-  udid="$(sim_udid)"
+  local name
   name="$(basename "$flow" .yaml)"
+  if flow_needs_poses "$name"; then
+    local image_count
+    image_count="$(pack_image_count)"
+    if [ "${image_count:-0}" -eq 0 ]; then
+      log "skip $name: needs a local photo pack"
+      return 0
+    fi
+  fi
+  local udid rdir
+  udid="$(sim_udid)"
   rdir="$MAC_ROOT/maestro/$name"
   mkdir -p "$SHOTS_DIR" "$LOGS_DIR"
   remote "rm -rf $(q "$rdir") && mkdir -p $(q "$rdir")"
@@ -273,7 +321,7 @@ usage: APP_SUBDIR=<subdir> scripts/verify/mac.sh <command> [args]
   logs [minutes]                 Metro log tail (Debug JS console) + the app's native errors from the simulator log
   reset-app                      uninstall the app (clean first launch after the next build)
   metro <start|stop>             Metro dev server on the Mac (Debug builds only)
-env: MAC_HOST=$MAC_HOST MAC_ROOT=$MAC_ROOT APP_SUBDIR=$APP_SUBDIR SIM_DEVICE="$SIM_DEVICE" SIM_RUNTIME=$SIM_RUNTIME
+env: MAC_HOST=$MAC_HOST MAC_ROOT=$MAC_ROOT APP_SUBDIR=$APP_SUBDIR SIM_DEVICE="$SIM_DEVICE" SIM_RUNTIME=$SIM_RUNTIME SHOTPOCKET_EVENT=$SHOTPOCKET_EVENT
 EOF
   exit 2
 }

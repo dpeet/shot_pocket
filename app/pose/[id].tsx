@@ -23,8 +23,8 @@ import { VIEWER_CHECK_SIZE, darkTokens, type as typeScale } from '../../src/ui/t
 // The viewer is a photo ground, black in both schemes, so it always uses the dark tokens.
 const t = darkTokens;
 const VIEWER_BG = '#000000';
-const EDGE_ZONE = 72;
-const EDGE_ICON = 'rgba(242,240,234,0.55)';
+const SIDE_ZONE = 72;
+const SIDE_ICON = 'rgba(242,240,234,0.55)';
 const NO_FILTER = { moment: null, look: null, hideUsed: false } as const;
 
 export default function PoseViewerScreen() {
@@ -170,7 +170,7 @@ export default function PoseViewerScreen() {
                     accessibilityLabel="Previous pose"
                     onPress={() => goTo(page - 1, true)}
                     style={[styles.zone, styles.zoneLeft]}>
-                    <SymbolView name="chevron.left" tintColor={EDGE_ICON} size={24} weight="semibold" />
+                    <SymbolView name="chevron.left" tintColor={SIDE_ICON} size={24} weight="semibold" />
                   </Pressable>
                   <Pressable
                     testID={page === index ? 'viewer-next-zone' : undefined}
@@ -178,7 +178,7 @@ export default function PoseViewerScreen() {
                     accessibilityLabel="Next pose"
                     onPress={() => goTo(page + 1, true)}
                     style={[styles.zone, styles.zoneRight]}>
-                    <SymbolView name="chevron.right" tintColor={EDGE_ICON} size={24} weight="semibold" />
+                    <SymbolView name="chevron.right" tintColor={SIDE_ICON} size={24} weight="semibold" />
                   </Pressable>
                 </>
               )}
@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
   progressTrack: { height: 3, marginTop: 4, marginHorizontal: 16, borderRadius: 2, backgroundColor: t.fill, overflow: 'hidden' },
   progressFill: { height: 3, backgroundColor: t.text },
   pagerArea: { flex: 1, paddingVertical: 12 },
-  zone: { position: 'absolute', top: 0, bottom: 0, width: EDGE_ZONE, justifyContent: 'center' },
+  zone: { position: 'absolute', top: 0, bottom: 0, width: SIDE_ZONE, justifyContent: 'center' },
   zoneLeft: { left: 0, alignItems: 'flex-start', paddingLeft: 8 },
   zoneRight: { right: 0, alignItems: 'flex-end', paddingRight: 8 },
   bottom: { flexDirection: 'row', alignItems: 'flex-end', gap: 16, paddingLeft: 20, paddingRight: 16 },

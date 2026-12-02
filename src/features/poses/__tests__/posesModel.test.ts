@@ -60,7 +60,7 @@ describe('chip lists', () => {
 
 describe('copy', () => {
   it('formats the count line', () => {
-    expect(countLine(32, 33)).toBe('32/33 unused · the couple');
+    expect(countLine(32, 33)).toBe('32/33 unused · Sam & Alex');
   });
 
   it('labels tiles with the moment and first look', () => {

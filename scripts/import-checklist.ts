@@ -1,40 +1,202 @@
-// Usage: node scripts/import-checklist.ts <checklist.md> <eventId> [extras.md] [--check]
-// Writes content/events/<eventId>/event.json from the the couple markdown plus the hand-authored extras.
+// Usage: node scripts/import-checklist.ts <eventDir> [--check]
+// Writes <eventDir>/event.json from the metadata and markdown sources in <eventDir>.
 // Runs under node type stripping (no node_modules needed), hence the `.ts` import and `import type`.
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildEvent } from '../src/domain/checklistImport.ts';
 import type { EventSeed } from '../src/domain/types';
 
-// One event in v1 and event management is a non-goal, so a fixed map beats parsing the
-// all-caps markdown title (plan D9).
-// seedVersion: bump by one on every content change, because phones only replace seed text written by a lower version
-// (D33b); eventJsonDrift.test.ts pins each version to its seedHash, so a change without a bump fails the gate.
-const EVENT_META: Record<string, { name: string; date: string; seedVersion: number }> = {
-  'sample-event': { name: 'Guest', date: 'the wedding date', seedVersion: 1 },
+type EventMeta = {
+  eventId: string;
+  name: string;
+  date: string;
+  seedVersion: number;
+  sources?: string[];
 };
+
+const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
+const META_FILES = ['meta.json', 'event.meta.json'] as const;
+const USAGE = 'usage: node scripts/import-checklist.ts <eventDir> [--check]';
 
 function fail(message: string): never {
   console.error(message);
   process.exit(1);
 }
 
-const args = process.argv.slice(2);
-const check = args.includes('--check');
-const [mdPath, eventId, extrasPath] = args.filter((arg) => arg !== '--check');
-if (!mdPath || !eventId) {
-  fail('usage: node scripts/import-checklist.ts <checklist.md> <eventId> [extras.md] [--check]');
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
-const meta = EVENT_META[eventId];
-if (!meta) fail(`unknown eventId ${eventId} (known: ${Object.keys(EVENT_META).join(', ')})`);
 
-const parts = [{ md: readFileSync(mdPath, 'utf8'), source: mdPath }];
-if (extrasPath) parts.push({ md: readFileSync(extrasPath, 'utf8'), source: extrasPath });
+function parseMeta(raw: unknown, source: string, fallbackEventId: string): EventMeta {
+  if (!isObject(raw)) fail(`${source}: expected a JSON object`);
+  const eventId = raw.eventId === undefined ? fallbackEventId : raw.eventId;
+  if (typeof eventId !== 'string' || eventId.trim() === '') fail(`${source}: eventId must be a non-empty string`);
+  if (typeof raw.name !== 'string' || raw.name.trim() === '') fail(`${source}: name must be a non-empty string`);
+  if (typeof raw.date !== 'string' || raw.date.trim() === '') fail(`${source}: date must be a non-empty string`);
+  if (typeof raw.seedVersion !== 'number' || !Number.isSafeInteger(raw.seedVersion) || raw.seedVersion < 0) {
+    fail(`${source}: seedVersion must be a non-negative integer`);
+  }
+  let sources: string[] | undefined;
+  if (raw.sources !== undefined) {
+    if (!Array.isArray(raw.sources) || raw.sources.some((s) => typeof s !== 'string' || s.trim() === '')) {
+      fail(`${source}: sources must be an array of non-empty paths`);
+    }
+    sources = raw.sources as string[];
+  }
+  return {
+    eventId: eventId.trim(),
+    name: raw.name,
+    date: raw.date,
+    seedVersion: raw.seedVersion,
+    sources,
+  };
+}
+
+function loadMetaFromDir(eventDir: string, fallbackEventId: string): EventMeta {
+  for (const filename of META_FILES) {
+    const candidate = join(eventDir, filename);
+    if (existsSync(candidate)) {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(readFileSync(candidate, 'utf8'));
+      } catch (error) {
+        fail(`${candidate}: invalid JSON (${error instanceof Error ? error.message : String(error)})`);
+      }
+      return parseMeta(parsed, candidate, fallbackEventId);
+    }
+  }
+  fail(`missing metadata file in ${eventDir} (expected ${META_FILES.join(' or ')})`);
+}
+
+function discoverMarkdownSources(eventDir: string): string[] {
+  const entries = readdirSync(eventDir)
+    .filter((name) => name.endsWith('.md'))
+    .sort((a, b) => {
+      if (a === 'extras.md' && b !== 'extras.md') return 1;
+      if (b === 'extras.md' && a !== 'extras.md') return -1;
+      return a.localeCompare(b);
+    });
+  if (entries.length === 0) fail(`no markdown sources found in ${eventDir}`);
+  return entries.map((name) => join(eventDir, name));
+}
+
+function findGitRoot(startDir: string): string | null {
+  const result = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: startDir, encoding: 'utf8' });
+  if (result.status !== 0) return null;
+  const root = result.stdout.trim();
+  return root === '' ? null : root;
+}
+
+function isUnderDir(parent: string, child: string): boolean {
+  const rel = relative(parent, child);
+  return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel);
+}
+
+function isUnderSubdirOfAnyBase(targetPath: string, bases: string[], subdir: string[]): boolean {
+  for (const base of bases) {
+    if (isUnderDir(join(base, ...subdir), targetPath)) return true;
+    if (existsSync(base)) {
+      if (isUnderDir(join(realpathSync(base), ...subdir), targetPath)) return true;
+    }
+  }
+  return false;
+}
+
+function realpathOfPath(targetPath: string): string {
+  const abs = resolve(targetPath);
+  const missingParts: string[] = [];
+  let cursor = abs;
+  while (!existsSync(cursor)) {
+    const parent = dirname(cursor);
+    if (parent === cursor) return abs;
+    missingParts.unshift(basename(cursor));
+    cursor = parent;
+  }
+  return join(realpathSync(cursor), ...missingParts);
+}
+
+function resolveRealOutPath(realEventDir: string, outPath: string): string {
+  try {
+    return realpathSync(outPath);
+  } catch {
+    return join(realEventDir, 'event.json');
+  }
+}
+
+function assertEventDirAllowed(rawArg: string, eventDir: string): string {
+  const roots = [REPO_ROOT, process.cwd()];
+  const literalCanonicalParent = join(realpathOfPath(dirname(eventDir)), basename(eventDir));
+  if (
+    !isUnderSubdirOfAnyBase(eventDir, roots, ['content', 'events']) &&
+    !isUnderSubdirOfAnyBase(literalCanonicalParent, roots, ['content', 'events'])
+  ) {
+    fail(`event directory must be under content/events/: ${rawArg}`);
+  }
+  if (!existsSync(eventDir) || !statSync(eventDir).isDirectory()) {
+    fail(`event directory not found: ${rawArg}`);
+  }
+  const realEventDir = realpathSync(eventDir);
+  if (!isUnderSubdirOfAnyBase(realEventDir, roots, ['content', 'events'])) {
+    fail(`event directory resolves outside content/events/: ${rawArg}`);
+  }
+  return realEventDir;
+}
+
+function assertPrivateDestinationIgnored(eventDir: string, realEventDir: string, outPath: string): void {
+  const gitRoot = findGitRoot(realEventDir) ?? findGitRoot(eventDir);
+  const bases = [REPO_ROOT, process.cwd(), ...(gitRoot !== null ? [gitRoot] : [])];
+  const literalCanonicalParent = join(realpathOfPath(dirname(eventDir)), basename(eventDir));
+  const isPrivate =
+    isUnderSubdirOfAnyBase(eventDir, bases, ['content', 'events', 'private']) ||
+    isUnderSubdirOfAnyBase(literalCanonicalParent, bases, ['content', 'events', 'private']) ||
+    isUnderSubdirOfAnyBase(realEventDir, bases, ['content', 'events', 'private']);
+  if (!isPrivate) return;
+  if (gitRoot === null) {
+    fail(`refusing to write ${outPath}: destination under content/events/private/ is not inside a git repository`);
+  }
+  const realOutPath = resolveRealOutPath(realEventDir, outPath);
+  const result = spawnSync('git', ['check-ignore', '-q', realOutPath], {
+    cwd: realpathSync(gitRoot),
+    stdio: 'ignore',
+  });
+  if (result.status !== 0) {
+    fail(`refusing to write ${outPath}: destination under content/events/private/ is not gitignored`);
+  }
+}
+
+const args = process.argv.slice(2);
+let check = false;
+const positional: string[] = [];
+for (const arg of args) {
+  if (arg === '--check') check = true;
+  else if (arg.startsWith('-')) fail(USAGE);
+  else positional.push(arg);
+}
+
+if (positional.length !== 1) fail(USAGE);
+
+const eventDir = resolve(positional[0]);
+const realEventDir = assertEventDirAllowed(positional[0], eventDir);
+const outPath = join(eventDir, 'event.json');
+assertPrivateDestinationIgnored(eventDir, realEventDir, outPath);
+
+const meta = loadMetaFromDir(eventDir, basename(eventDir));
+const sourcePaths =
+  meta.sources !== undefined
+    ? meta.sources.map((src) => resolve(eventDir, src))
+    : discoverMarkdownSources(eventDir);
+
+const parts = sourcePaths.map((srcPath) => ({
+  md: readFileSync(srcPath, 'utf8'),
+  source: srcPath,
+}));
 
 let event;
 try {
-  event = buildEvent(eventId, meta, parts);
+  event = buildEvent(meta.eventId, { name: meta.name, date: meta.date }, parts);
 } catch (error) {
   fail(error instanceof Error ? error.message : String(error));
 }
@@ -46,7 +208,6 @@ const { schemaVersion, eventId: id, name, date, lists, items } = event;
 const seed: EventSeed = { schemaVersion, eventId: id, name, date, seedVersion: meta.seedVersion, seedHash, lists, items };
 const text = `${JSON.stringify(seed, null, 2)}\n`;
 
-const outPath = fileURLToPath(new URL(`../content/events/${eventId}/event.json`, import.meta.url));
 if (check) {
   let existing = '';
   try {

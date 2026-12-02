@@ -1,6 +1,6 @@
 import { makeCtx } from '../../../domain/__fixtures__/domainFixtures';
 import { applySeed, projectEvent, setStatus, type EventView, type ItemView, type ListView } from '../../../domain/eventDoc';
-import { getEventSeed } from '../../../pack';
+import { activeEventSeed } from '../../../pack';
 import {
   ALL_LISTS,
   defaultAddListId,
@@ -23,7 +23,7 @@ import {
   waitingScrollTarget,
 } from '../checklistActions';
 
-const seed = getEventSeed('sample-event');
+const seed = activeEventSeed;
 const baseDoc = applySeed(null, seed);
 const SELF = 'd-aaaa';
 const OTHER = 'd-bbbb';
@@ -70,7 +70,7 @@ describe('visibleActive', () => {
 });
 
 describe('mapMove', () => {
-  const list = listOf(view(), 'C'); // C1..C10 in order
+  const list = listOf(view(), 'C'); // C1..C5 in order
   const visible = ids(list.active);
 
   it('onMove([2], 0) moves the third row to the front', () => {
@@ -80,13 +80,13 @@ describe('mapMove', () => {
   it('S2: destination is pre-removal, so moving down by one needs destination + 2 and the end is length', () => {
     expect(mapMove(list, visible, [0], 2)).toEqual({ itemId: 'C1', toIndex: 1 });
     expect(mapMove(list, visible, [0], visible.length)).toEqual({ itemId: 'C1', toIndex: visible.length - 1 });
-    expect(mapMove(list, visible, [4], 7)).toEqual({ itemId: 'C5', toIndex: 6 });
+    expect(mapMove(list, visible, [1], 4)).toEqual({ itemId: 'C2', toIndex: 3 });
   });
 
   it('a drop where the row already is, a multi-row drag and out-of-range input are ignored', () => {
     expect(mapMove(list, visible, [2], 2)).toBeNull();
     expect(mapMove(list, visible, [2], 3)).toBeNull();
-    expect(mapMove(list, visible, [9], visible.length)).toBeNull();
+    expect(mapMove(list, visible, [4], visible.length)).toBeNull();
     expect(mapMove(list, visible, [1, 2], 0)).toBeNull();
     expect(mapMove(list, visible, [], 0)).toBeNull();
     expect(mapMove(list, visible, [20], 0)).toBeNull();
@@ -95,15 +95,15 @@ describe('mapMove', () => {
   });
 
   it('D11: under Hide done the visible neighbour decides, not the native index', () => {
-    // C1 and C2 done and hidden: the native list shows C3..C10, so native index 0 is C3.
+    // C1 and C2 done and hidden: the native list shows C3..C5, so native index 0 is C3.
     const event = withStatus({ C1: 'done', C2: 'done' });
     const c = listOf(event, 'C');
     const shown = ids(visibleActive(c, true));
     expect(shown[0]).toBe('C3');
     // C5 (native 2) dropped before C3 (native 0) lands before C3 in the full section: index 2 (after C1, C2).
     expect(mapMove(c, shown, [2], 0)).toEqual({ itemId: 'C5', toIndex: 2 });
-    // C3 (native 0) dropped at the end lands after C10, the last visible row.
-    expect(mapMove(c, shown, [0], shown.length)).toEqual({ itemId: 'C3', toIndex: 9 });
+    // C3 (native 0) dropped at the end lands after C5, the last visible row.
+    expect(mapMove(c, shown, [0], shown.length)).toEqual({ itemId: 'C3', toIndex: 4 });
     // Dropping C4 before C5 (its own next neighbour) changes nothing.
     expect(mapMove(c, shown, [1], 2)).toBeNull();
   });
@@ -135,7 +135,7 @@ describe('moveStep', () => {
 
   it('both ends return null', () => {
     expect(moveStep(list, 'C1', 'up', false)).toBeNull();
-    expect(moveStep(list, 'C10', 'down', false)).toBeNull();
+    expect(moveStep(list, 'C5', 'down', false)).toBeNull();
   });
 
   it('skips hidden done rows and refuses Waiting rows', () => {
@@ -164,46 +164,46 @@ describe('rowActions', () => {
 describe('displayId and toastText', () => {
   const event = view();
   const c5 = event.itemsById.C5;
-  const user: ItemView = { ...c5, id: 'u-7k2q-lq3k9z', label: 'Grandma Guest with cousins' };
+  const user: ItemView = { ...c5, id: 'u-7k2q-lq3k9z', label: 'Grandparents with cousins' };
 
   it('seed ids show, user ids do not', () => {
     expect(displayId(c5)).toBe('C5');
-    expect(displayId(event.itemsById.A0)).toBe('A0');
+    expect(displayId(event.itemsById.A1)).toBe('A1');
     expect(displayId(user)).toBeNull();
   });
 
   it('follows the D16 copy for seed items', () => {
     expect(toastText('done', c5)).toBe('C5 done');
     expect(toastText('reopened', c5)).toBe('C5 reopened');
-    expect(toastText('later', event.itemsById.C6)).toBe('C6 moved to Waiting');
-    expect(toastText('restored', event.itemsById.C6)).toBe('C6 restored');
-    expect(toastText('deleted', event.itemsById.C8)).toBe('Deleted C8 · Matron of honor & best man');
-    expect(toastText('moved', event.itemsById.C7)).toBe('Moved C7');
-    expect(toastText('saved', event.itemsById.A7)).toBe('Saved A7');
-    expect(toastText('added', user)).toBe('Added Grandma Guest with cousins');
+    expect(toastText('later', event.itemsById.C4)).toBe('C4 moved to Waiting');
+    expect(toastText('restored', event.itemsById.C4)).toBe('C4 restored');
+    expect(toastText('deleted', event.itemsById.C4)).toBe('Deleted C4 · Full wedding party');
+    expect(toastText('moved', event.itemsById.C3)).toBe('Moved C3');
+    expect(toastText('saved', event.itemsById.A2)).toBe('Saved A2');
+    expect(toastText('added', user)).toBe('Added Grandparents with cousins');
   });
 
   it('a user item without a display id uses its label', () => {
-    expect(toastText('done', user)).toBe('Grandma Guest with cousins done');
-    expect(toastText('deleted', user)).toBe('Deleted Grandma Guest with cousins');
+    expect(toastText('done', user)).toBe('Grandparents with cousins done');
+    expect(toastText('deleted', user)).toBe('Deleted Grandparents with cousins');
   });
 });
 
 describe('rowAccessibilityLabel', () => {
-  const base = view().itemsById.C5;
+  const base = view().itemsById.C1;
 
   it('reads id, label, people and status', () => {
-    expect(rowAccessibilityLabel(base, 'active')).toBe('C5 Both sets of parents, Guest, Guest, Guest, Guest, open');
+    expect(rowAccessibilityLabel(base, 'active')).toBe("C1 Both sets of parents, Sam's parents, Alex's parents, open");
   });
 
   it('names the other phone by initial, and this phone as "this phone"', () => {
     const byOther: ItemView = { ...base, status: 'done', statusBy: OTHER, statusInitial: 'W', statusBySelf: false };
     const bySelf: ItemView = { ...base, status: 'done', statusBy: SELF, statusInitial: 'D', statusBySelf: true };
     expect(rowAccessibilityLabel(byOther, 'active')).toBe(
-      'C5 Both sets of parents, Guest, Guest, Guest, Guest, done, checked by W',
+      "C1 Both sets of parents, Sam's parents, Alex's parents, done, checked by W",
     );
     expect(rowAccessibilityLabel(bySelf, 'active')).toBe(
-      'C5 Both sets of parents, Guest, Guest, Guest, Guest, done, checked on this phone',
+      "C1 Both sets of parents, Sam's parents, Alex's parents, done, checked on this phone",
     );
   });
 
@@ -211,26 +211,26 @@ describe('rowAccessibilityLabel', () => {
     const unnamed: ItemView = { ...base, status: 'later', statusBy: OTHER, statusInitial: null, statusBySelf: false };
     expect(rowAccessibilityLabel(unnamed, 'waiting')).toContain('in Waiting, checked on the other phone');
     const noPeople: ItemView = { ...base, people: null };
-    expect(rowAccessibilityLabel(noPeople, 'active')).toBe('C5 Both sets of parents, open');
+    expect(rowAccessibilityLabel(noPeople, 'active')).toBe('C1 Both sets of parents, open');
   });
 });
 
 describe('overviewCard', () => {
   it('shows the next open shot, with a waiting suffix', () => {
-    const event = withStatus({ A0: 'done', A1: 'done', A2: 'done', A3: 'later' });
+    const event = withStatus({ A1: 'done', A2: 'done', A3: 'later' });
     const card = overviewCard(listOf(event, 'A'));
     expect(card.heading).toBe('A · Bride-side photos');
-    expect(card.meta).toBe('1:00 · the venue');
-    expect(card.progress).toBe('3/15');
-    expect(card.pct).toBeCloseTo((3 / 15) * 100);
-    expect(card.next).toBe('Next: A4 Guest grandparents · 1 waiting');
+    expect(card.meta).toBe('1:00 · Lakeside Lodge');
+    expect(card.progress).toBe('2/5');
+    expect(card.pct).toBeCloseTo((2 / 5) * 100);
+    expect(card.next).toBe('Next: A4 Grandparents · 1 waiting');
     expect(card.nextTone).toBe('text');
-    expect(card.aria).toContain('3/15 done');
+    expect(card.aria).toContain('2/5 done');
   });
 
   it('G5: a done C4 does not stay "next"', () => {
     const card = overviewCard(listOf(withStatus({ C1: 'done', C2: 'done', C3: 'done', C4: 'done' }), 'C'));
-    expect(card.next).toBe('Next: C5 Both sets of parents');
+    expect(card.next).toBe('Next: C5 Couple portraits');
   });
 
   it('says "N waiting on someone" in the later tone when only Waiting rows are left', () => {
@@ -246,7 +246,7 @@ describe('overviewCard', () => {
     const c = listOf(view(), 'C');
     const event = withStatus(Object.fromEntries(c.active.map((item) => [item.id, 'done' as const])));
     const card = overviewCard(listOf(event, 'C'));
-    expect(card).toMatchObject({ next: 'All done', nextTone: 'accent', pct: 100, progress: '10/10' });
+    expect(card).toMatchObject({ next: 'All done', nextTone: 'accent', pct: 100, progress: '5/5' });
   });
 
   it('uses the note when a list has no time or place, and no id prefix for user lists', () => {
@@ -260,10 +260,10 @@ describe('overviewCard', () => {
 describe('switcherSegments', () => {
   it('has All plus one segment per list with done/total counts and the selected one flagged', () => {
     const segments = switcherSegments(withStatus({ C1: 'done' }), 'C');
-    expect(segments.map((s) => s.key)).toEqual([ALL_LISTS, 'A', 'B', 'P', 'C', 'X']);
-    expect(segments.map((s) => s.label)).toEqual(['All', 'A', 'B', 'P', 'C', 'X']);
-    expect(segments[0].count).toBe('1/63');
-    expect(segments.find((s) => s.key === 'C')).toMatchObject({ count: '1/10', selected: true });
+    expect(segments.map((s) => s.key)).toEqual([ALL_LISTS, 'A', 'B', 'C', 'X']);
+    expect(segments.map((s) => s.label)).toEqual(['All', 'A', 'B', 'C', 'X']);
+    expect(segments[0].count).toBe('1/20');
+    expect(segments.find((s) => s.key === 'C')).toMatchObject({ count: '1/5', selected: true });
     expect(segments.filter((s) => s.selected)).toHaveLength(1);
   });
 
@@ -279,7 +279,7 @@ describe('switcherSegments', () => {
 });
 
 describe('defaultAddListId', () => {
-  it('G8: the focused list wins; from the overview or first visit the default is X on the real event', () => {
+  it('G8: the focused list wins; from the overview or first visit the default is X on the sample event', () => {
     const event = view();
     expect(defaultAddListId({ kind: 'list', listId: 'B' }, event)).toBe('B');
     expect(defaultAddListId({ kind: 'overview' }, event)).toBe('X');
@@ -301,9 +301,9 @@ describe('mapReorder', () => {
 
   it('reorderable-list reports the final index, so moving down lands after the target and up lands before it', () => {
     expect(mapReorder(list, visible, 0, 1)).toEqual({ itemId: 'C1', toIndex: 1 });
-    expect(mapReorder(list, visible, 4, 6)).toEqual({ itemId: 'C5', toIndex: 6 });
+    expect(mapReorder(list, visible, 1, 3)).toEqual({ itemId: 'C2', toIndex: 3 });
     expect(mapReorder(list, visible, 2, 0)).toEqual({ itemId: 'C3', toIndex: 0 });
-    expect(mapReorder(list, visible, 6, 5)).toEqual({ itemId: 'C7', toIndex: 5 });
+    expect(mapReorder(list, visible, 4, 3)).toEqual({ itemId: 'C5', toIndex: 3 });
   });
 
   it('dropping on the same index changes nothing', () => {
@@ -316,9 +316,9 @@ describe('mapReorder', () => {
 
   it('D11: under Hide done the visible neighbour decides', () => {
     const c = listOf(withStatus({ C1: 'done', C2: 'done' }), 'C');
-    const shown = ids(visibleActive(c, true)); // C3..C10
+    const shown = ids(visibleActive(c, true)); // C3..C5
     expect(mapReorder(c, shown, 2, 0)).toEqual({ itemId: 'C5', toIndex: 2 });
-    expect(mapReorder(c, shown, 0, shown.length - 1)).toEqual({ itemId: 'C3', toIndex: 9 });
+    expect(mapReorder(c, shown, 0, shown.length - 1)).toEqual({ itemId: 'C3', toIndex: 4 });
   });
 });
 

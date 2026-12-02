@@ -1,7 +1,7 @@
 import type { SyncState } from '../../domain/types';
 import { createRelayClient, parseSyncState, readRelayConfig, RELAY_TIMEOUT_MS } from '../relayClient';
 
-const EVENT_ID = 'sample-event';
+const EVENT_ID = 'event-a';
 const URL = 'https://relay.test';
 const KEY = 'super-secret-key-1234567890';
 const STAMP = '000001791000000:00000:d-aaaa';

@@ -61,7 +61,7 @@ export function ItemEditSheet(props: {
           testID="item-label"
           value={draft.label}
           onChangeText={(text) => setDraft((d) => ({ ...d, label: text }))}
-          placeholder="e.g. Grandma Guest with all cousins"
+          placeholder="e.g. Grandparents with all cousins"
           placeholderTextColor={t.textMuted}
           autoFocus={item === null}
           returnKeyType="next"

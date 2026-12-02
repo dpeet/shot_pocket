@@ -1,8 +1,7 @@
 // Thin React hooks over the framework-free docs store (D2). `.ts` rather than `.tsx`, so the provider uses createElement.
 import { createContext, createElement, useContext, useMemo, useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
-import { DEFAULT_EVENT_ID } from '../domain/eventDoc';
 import type { UiState } from '../domain/types';
-import { getEventSeed } from '../pack';
+import { ACTIVE_EVENT_ID, activeEventSeed, getEventSeed } from '../pack';
 import {
   ACTIVE_EVENT_KEY,
   createDocsStore,
@@ -25,17 +24,24 @@ let defaultStore: DocsStore | null = null;
 export function getDefaultDocsStore(): DocsStore {
   if (defaultStore === null) {
     const kv = createSqliteKvStore();
-    let eventId = DEFAULT_EVENT_ID;
+    let storedEventId: string | null = null;
     try {
-      eventId = kv.getItem(ACTIVE_EVENT_KEY) ?? DEFAULT_EVENT_ID;
+      storedEventId = kv.getItem(ACTIVE_EVENT_KEY);
     } catch {
-      // An unreadable active-event key falls back to the default event.
+      // An unreadable active-event key falls back to the active bundled event.
     }
-    let seed;
-    try {
-      seed = getEventSeed(eventId);
-    } catch {
-      seed = getEventSeed(DEFAULT_EVENT_ID);
+    let seed = activeEventSeed;
+    if (storedEventId !== null) {
+      try {
+        seed = getEventSeed(storedEventId);
+      } catch {
+        seed = activeEventSeed;
+        try {
+          kv.setItem(ACTIVE_EVENT_KEY, ACTIVE_EVENT_ID);
+        } catch {
+          // A failed KV rewrite must not block boot; the store still opens on the active event.
+        }
+      }
     }
     defaultStore = createDocsStore({ kv, seed });
   }

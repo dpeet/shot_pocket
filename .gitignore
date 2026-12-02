@@ -7,6 +7,8 @@ source_images/
 .DS_Store
 *.log
 /pack/
+content/events/private/
+content/active-event.ts
 .verify/
 
 .expo/

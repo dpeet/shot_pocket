@@ -79,7 +79,7 @@ describe('useDeviceNamePrompt (D23a)', () => {
 
   it('does not ask when the phone is already named', async () => {
     const store = newStore();
-    store.actions.setDeviceName('Guest');
+    store.actions.setDeviceName('Wren');
     await run(store);
     expect(prompt).not.toHaveBeenCalled();
   });

@@ -7,7 +7,7 @@ import ChecklistScreen from '../../../../app/(tabs)/checklist';
 import { darkTokens } from '../../../ui/theme';
 import { LIST_PAN_AFTER_MS } from '../CustomChecklistList';
 import { LONG_PRESS_MS, ROW_LONG_PRESS_DELAY_MS, ROW_PRESS_DELAY_MS, rowBackground } from '../CustomItemRow';
-import { getEventSeed } from '../../../pack';
+import { activeEventSeed } from '../../../pack';
 import { getDefaultChecklistListModeStore } from '../../../storage/checklistListMode';
 import { createDocsStore, type DocsStore } from '../../../storage/docsStore';
 import { createMemoryKvStore } from '../../../storage/kv';
@@ -18,10 +18,10 @@ import { leadingTranslation, resetSwipeableMock, swipeMethods, swipeableCallback
 jest.mock('react-native-reorderable-list', () => jest.requireActual('../__fixtures__/reorderableMock'));
 jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => jest.requireActual('../__fixtures__/swipeableMock'));
 
-const jnSeed = getEventSeed('sample-event');
+const sampleSeed = activeEventSeed;
 
 async function mount(prepare?: (store: DocsStore) => void): Promise<DocsStore> {
-  const store = createDocsStore({ kv: createMemoryKvStore(), seed: jnSeed });
+  const store = createDocsStore({ kv: createMemoryKvStore(), seed: sampleSeed });
   prepare?.(store);
   await renderRouter(
     {
@@ -100,8 +100,8 @@ describe('custom list rows', () => {
   it('renders the focused list as rows with the canvas ids and a combined VoiceOver label', async () => {
     await mount((s) => focus(s, 'A'));
     expect(screen.getByTestId('custom-list')).toBeTruthy();
-    expect(activeRowIds().length).toBe(15);
-    expect(rowLabel('row-A2')).toBe('A2 Dad, Guest, open');
+    expect(activeRowIds().length).toBe(5);
+    expect(rowLabel('row-A2')).toBe("A2 Parents, Sam's parents, open");
   });
 
   it('G1: tap toggles done and again reverts, with a toast each time', async () => {
@@ -110,7 +110,7 @@ describe('custom list rows', () => {
     expect(store.getSnapshot().event.itemsById.A1.status).toBe('done');
     expect(toastText()).toBe('A1 done');
     expect(rowLabel('row-A1')).toContain('done, checked on this phone');
-    expect(StyleSheet.flatten(within(screen.getByTestId('row-A1')).getByText(/Mom/).props.style).textDecorationLine).toBe('line-through');
+    expect(StyleSheet.flatten(within(screen.getByTestId('row-A1')).getByText(/Solo portraits/).props.style).textDecorationLine).toBe('line-through');
     await press('row-A1');
     expect(store.getSnapshot().event.itemsById.A1.status).toBe('open');
     expect(toastText()).toBe('A1 reopened');
@@ -150,15 +150,15 @@ describe('custom list rows', () => {
 
   it('G3/G5: trailing Delete writes a tombstone, Undo clears it; Edit opens the sheet', async () => {
     const store = await mount((s) => focus(s, 'A'));
-    await pressDrawer('drawer-delete-A8');
-    expect(store.getSnapshot().eventDoc.registers['item/A8/deleted'].v).toBe(true);
-    expect(activeRowIds()).not.toContain('row-A8');
-    expect(toastText()).toBe('Deleted A8 · Brother & parents');
+    await pressDrawer('drawer-delete-A4');
+    expect(store.getSnapshot().eventDoc.registers['item/A4/deleted'].v).toBe(true);
+    expect(activeRowIds()).not.toContain('row-A4');
+    expect(toastText()).toBe('Deleted A4 · Grandparents');
     await press('toast-undo');
-    expect(activeRowIds()).toContain('row-A8');
+    expect(activeRowIds()).toContain('row-A4');
 
-    await pressDrawer('drawer-edit-A7');
-    expect(within(screen.getByTestId('sheet-item')).getByText('Edit A7')).toBeTruthy();
+    await pressDrawer('drawer-edit-A3');
+    expect(within(screen.getByTestId('sheet-item')).getByText('Edit A3')).toBeTruthy();
   });
 
   it('Edit then Delete are the trailing drawer buttons, Edit innermost', async () => {
@@ -320,8 +320,8 @@ describe('drag and reorder', () => {
   it('a reorder event writes exactly one move, with the final index', async () => {
     const store = await mount((s) => focus(s, 'A'));
     await fireEvent(screen.getByTestId('reorderable-list'), 'reorder', { from: 2, to: 0 });
-    expect(store.getSnapshot().event.lists.find((l) => l.id === 'A')?.active.slice(0, 3).map((i) => i.id)).toEqual(['A2', 'A0', 'A1']);
-    expect(toastText()).toBe('Moved A2');
+    expect(store.getSnapshot().event.lists.find((l) => l.id === 'A')?.active.slice(0, 3).map((i) => i.id)).toEqual(['A3', 'A1', 'A2']);
+    expect(toastText()).toBe('Moved A3');
   });
 
   it('a downward move lands after its target', async () => {

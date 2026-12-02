@@ -1,7 +1,7 @@
 // Pure helpers behind the Poses tab, the viewer and the tag sheet, so the copy and the chip logic are testable without rendering.
 import { UNTAGGED, type EffectiveTag, type PoseView, type TagOverride } from '../../domain/poses';
 
-export const EVENT_SHORT_NAME = 'the couple';
+export const EVENT_SHORT_NAME = 'Sam & Alex';
 export const MAX_LOOKS = 3;
 
 /** Lowercase, spaces and "/" become "-": "candid/movement" -> "candid-movement". Used in testIDs. */
@@ -34,7 +34,7 @@ export function lookChips(looks: readonly string[], selected: string | null): Fi
   return chips;
 }
 
-/** "N/M unused · the couple". */
+/** "N/M unused · Sam & Alex". */
 export function countLine(unusedTotal: number, total: number): string {
   return `${unusedTotal}/${total} unused · ${EVENT_SHORT_NAME}`;
 }

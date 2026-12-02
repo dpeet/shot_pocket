@@ -37,7 +37,7 @@ import { stackOffsets } from '../../src/ui/toastLayout';
 import { UndoToast, useUndoToast } from '../../src/ui/UndoToast';
 
 // The canvas shows the short event name; the event doc carries only the long one.
-const EVENT_SHORT_NAME = 'the couple';
+const EVENT_SHORT_NAME = 'Sam & Alex';
 // Measured panel height is the toast's anchor; this is the expanded height (1 border + 24 grabber row + 60 switcher + 8 padding = 93) until onLayout reports.
 const DEFAULT_PANEL_HEIGHT = 93;
 

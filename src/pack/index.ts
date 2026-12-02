@@ -1,7 +1,7 @@
 // Typed loader for the bundled pose pack and the bundled event seed.
 // Metro only bundles pack images reachable from a route, and this module is what pulls pack/images.ts in (S3).
 import type { EventSeed, PackManifest, Tags } from '../domain/types';
-import eventJnJson from '../../content/events/sample-event/event.json';
+import { ACTIVE_EVENT_ID, activeEventSeed } from '../../content/active-event';
 import manifestJson from '../../pack/manifest.json';
 import tagsJson from '../../pack/tags.json';
 import { packImages } from '../../pack/images';
@@ -39,9 +39,9 @@ export function loadPack(manifest: unknown, tags: unknown, images: PackImageSour
 export const pack: LoadedPack = loadPack(manifestJson, tagsJson, packImages);
 for (const problem of pack.problems) console.warn(`pack: ${problem}`);
 
-// One event in v1; a second event would be one more import here.
-const jnSeed = eventJnJson as unknown as EventSeed;
-export const events: Record<string, EventSeed> = { [jnSeed.eventId]: jnSeed };
+export { ACTIVE_EVENT_ID, activeEventSeed };
+
+export const events: Record<string, EventSeed> = { [activeEventSeed.eventId]: activeEventSeed };
 
 export function getEventSeed(eventId: string): EventSeed {
   if (!Object.hasOwn(events, eventId)) throw new Error(`unknown event id: ${eventId}`);

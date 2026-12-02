@@ -48,12 +48,20 @@ export default function PosesScreen() {
     }, [updateUi, showToast, clearToast]),
   );
 
+  const emptyPack = pack.manifest.images.length === 0;
+
   // Cold-start viewer restore: reopen the viewer once, for the pose that was open when the app died.
   const restoreViewerId = useRef(ui.viewerPoseId);
   useEffect(() => {
     const id = restoreViewerId.current;
-    if (id !== null) router.push({ pathname: '/pose/[id]', params: { id } });
-  }, []);
+    restoreViewerId.current = null;
+    if (id === null) return;
+    if (pack.manifest.images.some((image) => image.id === id)) {
+      router.push({ pathname: '/pose/[id]', params: { id } });
+    } else {
+      updateUi({ viewerPoseId: null });
+    }
+  }, [updateUi]);
 
   const view = useMemo(
     () => projectPoses(pack.manifest, pack.tags, posesDoc, event.usedPoseIds, { moment, look, hideUsed: ui.hideUsed }, order),
@@ -137,12 +145,19 @@ export default function PosesScreen() {
     <View testID="screen-poses" style={[styles.screen, { backgroundColor: t.bg, paddingTop: insets.top }]}>
       <ScreenHeader
         title="Poses"
-        subtitle={countLine(view.unusedTotal, view.total)}
-        subtitleTestID="poses-count"
+        subtitle={emptyPack ? '' : countLine(view.unusedTotal, view.total)}
+        subtitleTestID={emptyPack ? undefined : 'poses-count'}
       />
       <ErrorBanner />
       <View style={styles.body}>
-        {view.poses.length > 0 ? (
+        {emptyPack ? (
+          <View testID="poses-empty-pack" style={styles.empty}>
+            <Text style={[styles.emptyTitle, { color: t.text }]}>No pose photos yet</Text>
+            <Text style={[styles.emptyBody, { color: t.textMuted }]}>
+              Add photos to source_images/ and run uv run scripts/pack_build.py to build your pose pack.
+            </Text>
+          </View>
+        ) : view.poses.length > 0 ? (
           dragMode ? (
             <SortablePoseGrid showCaptions={moment === null} poses={view.poses} images={pack.images} generation={generation} onOpen={openPose} onStep={onStep} onDrop={onDrop} />
           ) : (
@@ -162,26 +177,28 @@ export default function PosesScreen() {
         )}
       </View>
       {/* Measured from outside, like the Checklist, so the toast follows the panel as it collapses. */}
-      <View onLayout={(e) => setPanelHeight(e.nativeEvent.layout.height)}>
-        <FilterPanel
-          label="Filters"
-          collapsed={panelCollapsed}
-          onCollapsedChange={setPanelCollapsed}
-          // Shuffle reorders in place and never opens the viewer; tapping again reshuffles (A17).
-          floating={<ShuffleFab onPress={onShuffle} />}>
-          <FilterBar
-            moments={view.moments}
-            looks={view.looks}
-            hasUntagged={view.hasUntagged}
-            moment={moment}
-            look={look}
-            onMoment={(value) => updateUi({ poseFilter: { moment: value, look } })}
-            onLook={(value) => updateUi({ poseFilter: { moment, look: value } })}
-          />
-        </FilterPanel>
-      </View>
+      {emptyPack ? null : (
+        <View onLayout={(e) => setPanelHeight(e.nativeEvent.layout.height)}>
+          <FilterPanel
+            label="Filters"
+            collapsed={panelCollapsed}
+            onCollapsedChange={setPanelCollapsed}
+            // Shuffle reorders in place and never opens the viewer; tapping again reshuffles (A17).
+            floating={<ShuffleFab onPress={onShuffle} />}>
+            <FilterBar
+              moments={view.moments}
+              looks={view.looks}
+              hasUntagged={view.hasUntagged}
+              moment={moment}
+              look={look}
+              onMoment={(value) => updateUi({ poseFilter: { moment: value, look } })}
+              onLook={(value) => updateUi({ poseFilter: { moment, look: value } })}
+            />
+          </FilterPanel>
+        </View>
+      )}
       {/* Above the panel and the Shuffle button that floats over its right end, so the toast never covers either. */}
-      <UndoToast toast={toast.toast} onDismiss={clearToast} bottom={panelHeight + FLOATING_GAP + SHUFFLE_FAB_SIZE + PILL_GAP} />
+      <UndoToast toast={toast.toast} onDismiss={clearToast} bottom={emptyPack ? PILL_GAP : panelHeight + FLOATING_GAP + SHUFFLE_FAB_SIZE + PILL_GAP} />
     </View>
   );
 }

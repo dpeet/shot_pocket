@@ -1,0 +1,204 @@
+{
+  "schemaVersion": 1,
+  "eventId": "sample",
+  "name": "Sam & Alex",
+  "date": "2027-06-12",
+  "seedVersion": 1,
+  "seedHash": "fe7f2c7d45a6f81db66a726dc56c650a5e90bfce0ca16f4054a755ab62eccd84",
+  "lists": [
+    {
+      "id": "A",
+      "title": "Bride-side photos",
+      "when": "1:00",
+      "where": "Lakeside Lodge",
+      "note": null,
+      "order": 1
+    },
+    {
+      "id": "B",
+      "title": "Groom-side photos",
+      "when": "1:45",
+      "where": "Lakeside Lodge",
+      "note": null,
+      "order": 2
+    },
+    {
+      "id": "C",
+      "title": "Combined family photos",
+      "when": "4:30",
+      "where": "The Garden Venue",
+      "note": "Every photo includes Sam & Alex.",
+      "order": 3
+    },
+    {
+      "id": "X",
+      "title": "Details & moments",
+      "when": null,
+      "where": null,
+      "note": "From the day schedule",
+      "order": 4
+    }
+  ],
+  "items": [
+    {
+      "id": "A1",
+      "listId": "A",
+      "label": "Solo portraits",
+      "people": null,
+      "order": 1,
+      "examplePoseIds": []
+    },
+    {
+      "id": "A2",
+      "listId": "A",
+      "label": "Parents",
+      "people": "Sam's parents",
+      "order": 2,
+      "examplePoseIds": []
+    },
+    {
+      "id": "A3",
+      "listId": "A",
+      "label": "Siblings",
+      "people": "Sam's siblings",
+      "order": 3,
+      "examplePoseIds": []
+    },
+    {
+      "id": "A4",
+      "listId": "A",
+      "label": "Grandparents",
+      "people": "Sam's grandparents",
+      "order": 4,
+      "examplePoseIds": []
+    },
+    {
+      "id": "A5",
+      "listId": "A",
+      "label": "Wedding party",
+      "people": "Sam's attendants",
+      "order": 5,
+      "examplePoseIds": []
+    },
+    {
+      "id": "B1",
+      "listId": "B",
+      "label": "Solo portraits",
+      "people": null,
+      "order": 1,
+      "examplePoseIds": []
+    },
+    {
+      "id": "B2",
+      "listId": "B",
+      "label": "Parents",
+      "people": "Alex's parents",
+      "order": 2,
+      "examplePoseIds": []
+    },
+    {
+      "id": "B3",
+      "listId": "B",
+      "label": "Siblings",
+      "people": "Alex's siblings",
+      "order": 3,
+      "examplePoseIds": []
+    },
+    {
+      "id": "B4",
+      "listId": "B",
+      "label": "Best friend",
+      "people": "Alex's best friend",
+      "order": 4,
+      "examplePoseIds": []
+    },
+    {
+      "id": "B5",
+      "listId": "B",
+      "label": "Wedding party",
+      "people": "Alex's attendants",
+      "order": 5,
+      "examplePoseIds": []
+    },
+    {
+      "id": "C1",
+      "listId": "C",
+      "label": "Both sets of parents",
+      "people": "Sam's parents, Alex's parents",
+      "order": 1,
+      "examplePoseIds": []
+    },
+    {
+      "id": "C2",
+      "listId": "C",
+      "label": "Immediate families",
+      "people": "Both families with Sam & Alex",
+      "order": 2,
+      "examplePoseIds": []
+    },
+    {
+      "id": "C3",
+      "listId": "C",
+      "label": "Extended family",
+      "people": "Aunts, uncles, cousins",
+      "order": 3,
+      "examplePoseIds": []
+    },
+    {
+      "id": "C4",
+      "listId": "C",
+      "label": "Full wedding party",
+      "people": "All attendants with Sam & Alex",
+      "order": 4,
+      "examplePoseIds": []
+    },
+    {
+      "id": "C5",
+      "listId": "C",
+      "label": "Couple portraits",
+      "people": "Sam & Alex",
+      "order": 5,
+      "examplePoseIds": []
+    },
+    {
+      "id": "X1",
+      "listId": "X",
+      "label": "Getting-ready details",
+      "people": "dress, suit, rings, invitation",
+      "order": 1,
+      "examplePoseIds": []
+    },
+    {
+      "id": "X2",
+      "listId": "X",
+      "label": "Ceremony entrance",
+      "people": "Sam & Alex, officiant",
+      "order": 2,
+      "examplePoseIds": []
+    },
+    {
+      "id": "X3",
+      "listId": "X",
+      "label": "First dance",
+      "people": "Sam & Alex",
+      "order": 3,
+      "examplePoseIds": []
+    },
+    {
+      "id": "X4",
+      "listId": "X",
+      "label": "Toasts",
+      "people": "Best friend, maid of honor, parents",
+      "order": 4,
+      "examplePoseIds": []
+    },
+    {
+      "id": "X5",
+      "listId": "X",
+      "label": "Cake cutting & send-off",
+      "people": null,
+      "order": 5,
+      "examplePoseIds": []
+    }
+  ]
+}

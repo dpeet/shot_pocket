@@ -15,7 +15,7 @@ type RelayStore = { read(name: string): CrdtDoc | null; write(name: string, doc:
 type Handle = (request: Request, store: RelayStore, key: string) => Promise<Response>;
 const { handle } = jest.requireActual<{ handle: Handle }>('../../../server/handler');
 const { createMemoryStore } = jest.requireActual<{ createMemoryStore: () => RelayStore }>('../../../server/store');
-const seed = jest.requireActual<EventSeed>('../../../content/events/sample-event/event.json');
+const seed = jest.requireActual<EventSeed>('../../../content/events/sample/event.json');
 
 const KEY = 'k'.repeat(40);
 const URL = 'https://relay.test';
@@ -111,14 +111,14 @@ describe('two phones against the real relay handler', () => {
     w.net.online = false;
     d.wall.ms = T0 + 10_000;
     d.store.actions.toggleDone('A1');
-    d.store.actions.deleteItem('A8');
+    d.store.actions.deleteItem('A4');
     d.store.actions.setPoseUsed(POSE_ID, true);
     d.store.actions.setDeviceName('Devon');
     d.store.actions.setStatus('A5', 'later'); // first writer of A5
     w.wall.ms = T0 + 12_000; // 2 s later on the same wall scale, so W wins A5
     w.store.actions.toggleDone('A2');
     w.store.actions.editItem('A3', { label: 'Groom side, W edit' });
-    w.store.actions.setDeviceName('Guest');
+    w.store.actions.setDeviceName('Wren');
     w.store.actions.setStatus('A5', 'done');
     await sleep(40);
     await d.engine.idle();
@@ -139,12 +139,12 @@ describe('two phones against the real relay handler', () => {
     expect(view(d).itemsById.A5.status).toBe('done'); // W's later write
     expect(view(d).itemsById.A2.statusInitial).toBe('W');
     expect(view(w).itemsById.A1.statusInitial).toBe('D');
-    expect(view(d).itemsById.A8).toBeUndefined();
+    expect(view(d).itemsById.A4).toBeUndefined();
     expect(view(w).itemsById.A3.label).toBe('Groom side, W edit');
     expect(view(w).usedPoseIds.has(POSE_ID)).toBe(true);
-    expect(view(d).deviceNames).toEqual({ 'd-aaaa': 'Devon', 'd-bbbb': 'Guest' });
+    expect(view(d).deviceNames).toEqual({ 'd-aaaa': 'Devon', 'd-bbbb': 'Wren' });
     // The relay holds the same converged docs.
-    expect(relay.docs.get('events/sample-event')?.registers).toEqual(d.store.getSyncDocs().event);
+    expect(relay.docs.get(`events/${seed.eventId}`)?.registers).toEqual(d.store.getSyncDocs().event);
   });
 
   it('a wrong key leaves W unauthorized and the relay docs unchanged', async () => {

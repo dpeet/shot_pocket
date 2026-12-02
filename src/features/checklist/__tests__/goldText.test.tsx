@@ -3,7 +3,7 @@ import { renderRouter } from 'expo-router/testing-library';
 import * as ReactNative from 'react-native';
 import { StyleSheet } from 'react-native';
 import ChecklistScreen from '../../../../app/(tabs)/checklist';
-import { getEventSeed } from '../../../pack';
+import { activeEventSeed } from '../../../pack';
 import { getDefaultAppearanceStore } from '../../../storage/appearanceMode';
 import { createDocsStore } from '../../../storage/docsStore';
 import { createMemoryKvStore } from '../../../storage/kv';
@@ -18,12 +18,12 @@ jest.mock('../../../storage/kv', () => {
   return { ...actual, createSqliteKvStore: () => actual.createMemoryKvStore() };
 });
 
-const jnSeed = getEventSeed('sample-event');
+const sampleSeed = activeEventSeed;
 
 /** Mounts the Checklist screen under a forced OS scheme. */
 async function mount(scheme: 'light' | 'dark') {
   jest.spyOn(ReactNative, 'useColorScheme').mockImplementation(() => scheme);
-  const store = createDocsStore({ kv: createMemoryKvStore(), seed: jnSeed });
+  const store = createDocsStore({ kv: createMemoryKvStore(), seed: sampleSeed });
   await renderRouter(
     {
       index: () => (

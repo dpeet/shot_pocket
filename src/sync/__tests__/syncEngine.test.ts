@@ -12,8 +12,8 @@ import { createSyncEngine, isSyncDisabled, PULL_INTERVAL_MS, PUSH_DEBOUNCE_MS, t
 import { createSyncStatus } from '../syncStatus';
 
 // Not `src/pack`: that imports the gitignored pack/ JSON, which the node environment need not load.
-const seed = jest.requireActual<EventSeed>('../../../content/events/sample-event/event.json');
-const EVENT_ID = 'sample-event';
+const seed = jest.requireActual<EventSeed>('../../../content/events/sample/event.json');
+const EVENT_ID = seed.eventId;
 const T0 = 1_791_000_000_000;
 const NOW = 1_791_000_123_456;
 

@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 
 import { TINY_POSE_IDS } from '../../../domain/__fixtures__/domainFixtures';
 import { seededShuffle } from '../../../domain/poses';
+import { pack } from '../../../pack';
 import { createMemoryKvStore } from '../../../storage/kv';
 import { getDefaultPoseDragModeStore } from '../../../storage/poseDragMode';
 import { getDefaultPoseOrderStore } from '../../../storage/poseOrderStore';
@@ -38,7 +39,7 @@ describe('Poses tab', () => {
   it('shows every pose with the count line', async () => {
     await renderPosesApp(makeStore());
     expect(tileIds()).toEqual([A, B, C, D]);
-    expect(countLine()).toBe('4/4 unused · the couple');
+    expect(countLine()).toBe('4/4 unused · Sam & Alex');
   });
 
   it('chip tap filters the grid, All restores it, and a look chip combines', async () => {
@@ -96,7 +97,7 @@ describe('Poses tab', () => {
     const store = makeStore();
     store.actions.setPoseUsed(B, true);
     await renderPosesApp(store);
-    expect(countLine()).toBe('3/4 unused · the couple');
+    expect(countLine()).toBe('3/4 unused · Sam & Alex');
     expect(screen.getByTestId(`pose-tile-${B}`).props.accessibilityLabel).toBe('Pose 2, Details, Editorial, used');
     await act(async () => {
       store.updateUi({ hideUsed: true });
@@ -116,7 +117,7 @@ describe('Poses tab', () => {
     expect(tileIds()).toEqual(expected);
     expect(getDefaultPoseOrderStore().get()).toEqual(expected);
     expect(screen.getByText('Shuffled')).toBeTruthy();
-    expect(countLine()).toBe('4/4 unused · the couple');
+    expect(countLine()).toBe('4/4 unused · Sam & Alex');
   });
 
   it('Shuffle in a filtered view permutes only the visible poses among their own slots', async () => {
@@ -193,7 +194,7 @@ describe('Poses tab', () => {
     first.updateUi({ poseFilter: { moment: 'ceremony', look: null }, hideUsed: true });
     await renderPosesApp(makeStore(kv));
     expect(screen.getByTestId('chip-moment-ceremony')).toBeSelected();
-    expect(countLine()).toBe('4/4 unused · the couple');
+    expect(countLine()).toBe('4/4 unused · Sam & Alex');
     expect(tileIds()).toEqual([C]);
   });
 
@@ -233,5 +234,32 @@ describe('Poses tab', () => {
     store.updateUi({ tab: 'checklist' });
     await renderPosesApp(store);
     expect(store.getSnapshot().ui.tab).toBe('poses');
+  });
+
+  it('shows the empty-pack state and hides filters, Shuffle and count when the pack has no images', async () => {
+    const originalManifest = pack.manifest;
+    pack.manifest = { ...originalManifest, images: [] };
+    try {
+      await renderPosesApp(makeStore());
+      expect(screen.getByTestId('poses-empty-pack')).toBeTruthy();
+      expect(screen.queryByTestId('poses-empty-filter')).toBeNull();
+      expect(screen.queryByTestId('poses-empty')).toBeNull();
+      expect(screen.queryByTestId('filter-panel')).toBeNull();
+      expect(screen.queryByTestId('btn-shuffle')).toBeNull();
+      expect(screen.queryByTestId('poses-count')).toBeNull();
+      expect(screen.getByText(/source_images\//)).toBeTruthy();
+      expect(screen.getByText(/uv run scripts\/pack_build\.py/)).toBeTruthy();
+    } finally {
+      pack.manifest = originalManifest;
+    }
+  });
+
+  it('cold-start viewer restore with an id missing from the pack does not navigate and clears viewerPoseId', async () => {
+    const store = makeStore();
+    store.updateUi({ viewerPoseId: 'missing-pose-id' });
+    await renderPosesApp(store);
+    expect(screen.queryByTestId('screen-viewer')).toBeNull();
+    expect(screen.getByTestId('screen-poses')).toBeTruthy();
+    expect(store.getSnapshot().ui.viewerPoseId).toBeNull();
   });
 });

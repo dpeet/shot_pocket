@@ -27,9 +27,9 @@ describe('formatEventDate', () => {
     else process.env.TZ = original;
   });
 
-  it.each(['America/New_York', 'UTC', 'Pacific/Auckland'])('is Sat the wedding date under TZ=%s', (tz) => {
+  it.each(['America/New_York', 'UTC', 'Pacific/Auckland'])('is Sat Jun 12, 2027 under TZ=%s', (tz) => {
     process.env.TZ = tz;
-    expect(formatEventDate('the wedding date')).toBe('Sat the wedding date');
+    expect(formatEventDate('2027-06-12')).toBe('Sat Jun 12, 2027');
   });
 
   it('formats other dates and passes an unparseable value through', () => {
@@ -39,7 +39,7 @@ describe('formatEventDate', () => {
 });
 
 describe('summaryLine', () => {
-  const seed = { ...tinySeed, date: 'the wedding date' };
+  const seed = { ...tinySeed, date: '2027-06-12' };
 
   it('counts done shots and used poses, singular only for one pose', () => {
     let doc = applySeed(null, seed);
@@ -48,14 +48,14 @@ describe('summaryLine', () => {
       const view = projectEvent(doc, SELF);
       return summaryLine(seed, view, usedInPackCount(view.usedPoseIds, tinyManifest));
     };
-    expect(line()).toBe('Sat the wedding date · 0 / 5 shots · 0 poses used');
+    expect(line()).toBe('Sat Jun 12, 2027 · 0 / 5 shots · 0 poses used');
     doc = toggleDone(doc, ctx, 'A1').doc;
     doc = toggleDone(doc, ctx, 'A2').doc;
     doc = setPoseUsed(doc, ctx, TINY_POSE_IDS[0], true).doc;
-    expect(line()).toBe('Sat the wedding date · 2 / 5 shots · 1 pose used');
+    expect(line()).toBe('Sat Jun 12, 2027 · 2 / 5 shots · 1 pose used');
     doc = setPoseUsed(doc, ctx, TINY_POSE_IDS[1], true).doc;
     doc = setPoseUsed(doc, ctx, TINY_POSE_IDS[2], true).doc;
-    expect(line()).toBe('Sat the wedding date · 2 / 5 shots · 3 poses used');
+    expect(line()).toBe('Sat Jun 12, 2027 · 2 / 5 shots · 3 poses used');
   });
 
   it('counts only used marks on poses in the pack (a pose removed from the pack keeps its mark but is not counted)', () => {
@@ -66,7 +66,7 @@ describe('summaryLine', () => {
     const view = projectEvent(doc, SELF);
     expect(view.usedPoseIds.size).toBe(2);
     expect(usedInPackCount(view.usedPoseIds, tinyManifest)).toBe(1);
-    expect(summaryLine(seed, view, usedInPackCount(view.usedPoseIds, tinyManifest))).toBe('Sat the wedding date · 0 / 5 shots · 1 pose used');
+    expect(summaryLine(seed, view, usedInPackCount(view.usedPoseIds, tinyManifest))).toBe('Sat Jun 12, 2027 · 0 / 5 shots · 1 pose used');
   });
 });
 
@@ -83,13 +83,13 @@ describe('pairedDevice', () => {
     let doc = seeded();
     let wall = 1_791_000_000_000;
     const at = (): number => (wall += 1000);
-    doc = setDeviceName(doc, makeCtx(OTHER, at), 'Guest').doc;
+    doc = setDeviceName(doc, makeCtx(OTHER, at), 'Wren').doc;
     doc = setDeviceName(doc, makeCtx(THIRD, at), 'Expo Go').doc;
     doc = setDeviceName(doc, makeCtx(SELF, at), 'Devon').doc;
     expect(pairedDevice(doc, projectEvent(doc, SELF), SELF)).toEqual({ deviceId: THIRD, name: 'Expo Go', initial: 'E' });
-    // Guest writes again later, so she becomes the partner.
+    // Wren writes again later, so she becomes the partner.
     doc = toggleDone(doc, makeCtx(OTHER, at), 'A1').doc;
-    expect(pairedDevice(doc, projectEvent(doc, SELF), SELF)).toEqual({ deviceId: OTHER, name: 'Guest', initial: 'W' });
+    expect(pairedDevice(doc, projectEvent(doc, SELF), SELF)).toEqual({ deviceId: OTHER, name: 'Wren', initial: 'W' });
   });
 
   it('shows an unnamed device as "Unnamed phone" with a "?" disc', () => {
@@ -100,7 +100,7 @@ describe('pairedDevice', () => {
 
   it('upper-cases the initial of a lower-case name', () => {
     let doc = seeded();
-    doc = setDeviceName(doc, makeCtx(OTHER), 'Guest').doc;
+    doc = setDeviceName(doc, makeCtx(OTHER), 'wren').doc;
     expect(pairedDevice(doc, projectEvent(doc, SELF), SELF)?.initial).toBe('W');
   });
 });
@@ -146,7 +146,7 @@ describe('resetCopy', () => {
   it('matches the A15 strings', () => {
     expect(resetCopy('used', 3)).toEqual({
       title: 'Clear used marks on 3 poses?',
-      message: 'Every pose in the the couple pack becomes unused again, on both phones.',
+      message: 'Every pose in this pack becomes unused again, on both phones.',
       action: 'Clear used poses',
     });
     expect(resetCopy('used', 1).title).toBe('Clear used marks on 1 pose?');

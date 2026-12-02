@@ -2,7 +2,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { useEffect } from 'react';
 import { Appearance } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { DEFAULT_EVENT_ID } from '../src/domain/eventDoc';
+import { ACTIVE_EVENT_ID } from '../src/pack';
 import { useDeviceNamePrompt } from '../src/features/event/useDeviceNamePrompt';
 import { nativeColorScheme, useAppearanceMode } from '../src/storage/appearanceMode';
 import { ACTIVE_EVENT_KEY } from '../src/storage/docsStore';
@@ -29,7 +29,7 @@ export default function RootLayout() {
   useEffect(() => {
     try {
       const kv = createSqliteKvStore();
-      if (kv.getItem(ACTIVE_EVENT_KEY) === null) kv.setItem(ACTIVE_EVENT_KEY, DEFAULT_EVENT_ID);
+      if (kv.getItem(ACTIVE_EVENT_KEY) === null) kv.setItem(ACTIVE_EVENT_KEY, ACTIVE_EVENT_ID);
     } catch (error) {
       console.warn('active event key not written', error);
     }
