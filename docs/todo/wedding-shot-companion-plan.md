@@ -12,8 +12,8 @@ source_images/ (gitignored, HEIC/JPEG/PNG)
   └─ scripts/pack_tag.py ─(SHOTPOCKET_DGX_URL)─► pack/tags.json     (gitignored, rsync to Mac)
 content/events/<id>/{meta.json,schedule.md,extras.md}
   └─ scripts/import-checklist.ts ──► content/events/<id>/event.json
-app/ + src/  (Expo Router, TS) ── git push ──► git pull ─► rsync pack/ ─► expo prebuild ─► expo run:ios --device ──► phone D, phone W
-                                                              --configuration Release (USB)        (offline-first)
+app/ + src/  (Expo Router, TS) ── git push ──► git pull ─► rsync pack/ ─► SHOTPOCKET_EVENT=<id> npm run ios:device ──► phone D, phone W
+                                                              --configuration Release (USB)                     (offline-first)
 server/ (Bun, Docker) ── reuses src/domain/crdt.ts ──► Bun relay ◄── Caddy, public HTTPS ◄── PUT/GET + API key, when either phone has signal
 ```
 

@@ -39,3 +39,4 @@ Shot Pocket: an offline wedding pose book plus shot checklist on Devon's and Dev
 - Real event data (guest names, venues, schedules) never enters tracked files or commit messages; private events live in gitignored `content/events/private/`.
 - A tracked pre-push hook scans every pushed commit against a denylist kept outside the repo; after cloning run `git config core.hooksPath scripts/hooks`, and never push with `--no-verify`, because a blocked push means real data is in a commit.
 - `uv run scripts/scan_public.py tree|history` scans the tracked tree or the full history the same way.
+- When replacing a committed image, add the new blob's hash to `scripts/approved-images.txt` and keep the old one, because the old blob stays in history and the CI history scan rejects every unapproved binary it finds there.
