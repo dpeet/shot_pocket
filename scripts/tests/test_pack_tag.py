@@ -1,4 +1,4 @@
-"""pack_tag.py tests: httpx.MockTransport stands in for the DGX; manifest and webp files live in tmp_path."""
+"""pack_tag.py tests: httpx.MockTransport stands in for a local vision endpoint; manifest and webp files live in tmp_path."""
 
 import json
 from collections.abc import Callable
@@ -11,6 +11,7 @@ import pytest
 MakeImage = Callable[..., Path]
 Handler = Callable[[httpx.Request], httpx.Response]
 
+TEST_URL = "http://vision.test/v1/chat/completions"
 VALID = {"moment": "details", "look": ["classic"], "people_count": 0, "cue": "hand low, ring toward lens"}
 
 
@@ -33,7 +34,10 @@ class Dgx:
         self.client = httpx.Client(transport=httpx.MockTransport(recording))
 
     def run(self, *args: str) -> int:
-        return pack_tag.main([*args], client=self.client, sleep=self.sleeps.append)
+        argv = [*args]
+        if "--url" not in argv:
+            argv = ["--url", TEST_URL, *argv]
+        return pack_tag.main(argv, client=self.client, sleep=self.sleeps.append)
 
 
 @pytest.fixture
@@ -223,10 +227,13 @@ def test_only_unknown_id_is_usage_error(pack: Callable[..., Path]) -> None:
     assert dgx.requests == []
 
 
-def test_init_writes_vocab_without_requests(pack: Callable[..., Path]) -> None:
+def test_init_writes_vocab_without_requests(
+    pack: Callable[..., Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("SHOTPOCKET_DGX_URL", raising=False)
     root = pack()
     dgx = Dgx(lambda _r: reply())
-    assert dgx.run("--pack", str(root), "--init") == 0
+    assert pack_tag.main(["--pack", str(root), "--init"], client=dgx.client, sleep=dgx.sleeps.append) == 0
     assert dgx.requests == []
     assert read_tags(root) == {"schemaVersion": 1, "vocab": pack_tag.default_vocab(), "tags": {}}
 
@@ -326,6 +333,30 @@ def test_missing_webp_is_a_failure_without_a_request(pack: Callable[..., Path]) 
     assert dgx.run("--pack", str(root)) == 1
     assert len(dgx.requests) == 1
     assert list(read_tags(root)["tags"]) == ["bbb"]
+
+
+def test_missing_url_exits_2(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.delenv("SHOTPOCKET_DGX_URL", raising=False)
+    dgx = Dgx(lambda _r: reply())
+    assert (
+        pack_tag.main(["--pack", str(tmp_path / "nowhere")], client=dgx.client, sleep=dgx.sleeps.append)
+        == 2
+    )
+    assert (
+        "error: set SHOTPOCKET_DGX_URL or pass --url (an OpenAI-compatible /v1/chat/completions endpoint)"
+        in capsys.readouterr().err
+    )
+    assert dgx.requests == []
+
+
+def test_url_from_env(pack: Callable[..., Path], monkeypatch: pytest.MonkeyPatch) -> None:
+    root = pack(("aaa",))
+    monkeypatch.setenv("SHOTPOCKET_DGX_URL", "http://env.test/v1/chat/completions")
+    dgx = Dgx(lambda _r: reply())
+    assert pack_tag.main(["--pack", str(root)], client=dgx.client, sleep=dgx.sleeps.append) == 0
+    assert str(dgx.requests[0].url) == "http://env.test/v1/chat/completions"
 
 
 def test_missing_manifest_exits_2(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

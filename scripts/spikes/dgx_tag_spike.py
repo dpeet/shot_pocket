@@ -1,14 +1,14 @@
 # /// script
 # dependencies = ["httpx", "pillow"]
 # ///
-"""Spike: can the DGX auto-vision endpoint tag wedding pose photos into a fixed vocab as JSON?"""
-import base64, io, json, statistics, sys, time
+"""Spike: can a local auto-vision endpoint tag wedding pose photos into a fixed vocab as JSON?"""
+import base64, io, json, os, statistics, sys, time
 from pathlib import Path
 import httpx
 from PIL import Image
 
 HERE = Path(__file__).parent
-URL = "https://example-host.example.invalid:8444/v1/chat/completions"
+URL = os.environ["SHOTPOCKET_DGX_URL"]
 UA = {"User-Agent": "shotpocket-spike/0.1 (homelab)"}
 IMAGES = {  # name -> Commons file title (all CC / PD; licenses recorded in README of report)
     "couple": "A_wedding_couple_at_Paltaniemi_beach,_Kajaani.JPG",

@@ -3,13 +3,13 @@
 # requires-python = ">=3.12"
 # dependencies = ["httpx"]
 # ///
-"""Tag the bundled pose pack through the DGX vision endpoint: pack/manifest.json -> pack/tags.json.
+"""Tag the bundled pose pack through an OpenAI-compatible vision endpoint: pack/manifest.json -> pack/tags.json.
 
 Contract: docs/todo/wedding-shot-companion-plan.md, "Tags"; decisions in docs/complete/pose-pack-pipeline-2026-10.md (C2 D17-D19).
     uv run scripts/pack_tag.py [--pack DIR] [--url URL] [--retag] [--only ID] [--init]
 
-Exit codes: 0 all requested ids tagged or skipped; 1 some ids failed; 2 usage error, missing manifest or
-unknown --only id; 3 DGX unavailable (503 budget spent, or 3 consecutive transport failures).
+Exit codes: 0 all requested ids tagged or skipped; 1 some ids failed; 2 usage error, missing URL or manifest, or
+unknown --only id; 3 vision endpoint unavailable (503 budget spent, or 3 consecutive transport failures).
 """
 
 import argparse
@@ -27,16 +27,15 @@ from pathlib import Path
 import httpx
 
 REPO = Path(__file__).resolve().parent.parent
-DEFAULT_URL = "https://example-host.example.invalid:8444/v1/chat/completions"
-# Hard-coded, no CLI flag: DGX calls must go through the auto preset, so the router picks the resident
-# vision model and the DGX guard hook can parse the id. The resolved model is read back from the response.
+# Default model preset for an OpenAI-compatible router that selects the resident vision model;
+# the resolved model id is read back from the response.
 MODEL = "auto-vision"
 REQUEST_TIMEOUT_S = 120
 MAX_LOOKS = 3
 ATTEMPTS_PER_IMAGE = 2  # one retry for a non-200, an invalid reply or a transport error
 MAX_CONSECUTIVE_TRANSPORT_FAILURES = 3
-# 503 means no vision model is resident (the DGX swaps models on demand). Waits are summed from the sleeps
-# actually taken, not wall clock, so tests are deterministic; 10 minutes covers a model swap.
+# 503 means no vision model is resident (a local vision endpoint may swap models on demand). Waits are summed from the
+# sleeps actually taken, not wall clock, so tests are deterministic; 10 minutes covers a model swap.
 BACKOFF_SLEEPS_S = (5, 15, 45)
 BACKOFF_STEADY_S = 60
 BACKOFF_BUDGET_S = 600
@@ -288,7 +287,9 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--pack", type=Path, default=REPO / "pack")
     parser.add_argument(
-        "--url", default=os.environ.get("SHOTPOCKET_DGX_URL", DEFAULT_URL)
+        "--url",
+        default=os.environ.get("SHOTPOCKET_DGX_URL"),
+        help="OpenAI-compatible /v1/chat/completions endpoint (or set SHOTPOCKET_DGX_URL)",
     )
     parser.add_argument("--retag", action="store_true", help="re-tag AI entries")
     parser.add_argument("--only", metavar="ID", help="tag just this image id (re-tags an AI entry)")
@@ -333,7 +334,10 @@ def run_images(
                 client, args.url, body, doc["vocab"], backoff, sleep
             )
         except DgxUnavailableError as exc:
-            print(f"DGX unavailable: {exc}; tagged {result.tagged} so far", file=sys.stderr)
+            print(
+                f"vision endpoint unavailable: {exc}; tagged {result.tagged} so far",
+                file=sys.stderr,
+            )
             result.exit_code = 3
             return result
         if entry is None:
@@ -341,7 +345,10 @@ def run_images(
             result.failed.append(image_id)
             transport_streak = transport_streak + 1 if transport else 0
             if transport_streak >= MAX_CONSECUTIVE_TRANSPORT_FAILURES:
-                print(f"DGX unreachable: {transport_streak} images failed in a row", file=sys.stderr)
+                print(
+                    f"vision endpoint unreachable: {transport_streak} images failed in a row",
+                    file=sys.stderr,
+                )
                 result.exit_code = 3
                 return result
             continue
@@ -361,6 +368,12 @@ def main(
     sleep: Callable[[float], None] = time.sleep,
 ) -> int:
     args = parse_args(argv)
+    if not args.init and not (args.url and args.url.strip()):
+        print(
+            "error: set SHOTPOCKET_DGX_URL or pass --url (an OpenAI-compatible /v1/chat/completions endpoint)",
+            file=sys.stderr,
+        )
+        return 2
     manifest_path = args.pack / "manifest.json"
     if not manifest_path.is_file():
         print(f"missing {manifest_path}: run scripts/pack_build.py first", file=sys.stderr)

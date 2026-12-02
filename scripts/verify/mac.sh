@@ -1,31 +1,52 @@
 #!/usr/bin/env bash
-# Live-build verification harness: drives Devon's Mac (ssh alias `mac`) from buildhost to build the Expo app, run it in the
-# iOS Simulator, drive it with Maestro, and pull screenshots back to buildhost. See docs/reference/verify-harness.md.
+# Live-build verification harness: drives the Mac (ssh host $MAC_HOST) from the build host to build the Expo app, run it
+# in the iOS Simulator, drive it with Maestro, and pull screenshots back to the build host. See
+# docs/reference/verify-harness.md.
 #
-# The Mac build root is a throwaway tree (default /Users/me/shotpocket-sim/<subdir>), never Devon's git checkout,
-# because `sync` rsyncs buildhost's working tree over it with --delete.
+# The Mac build root is a throwaway tree ($MAC_ROOT/<subdir>), never a git checkout,
+# because `sync` rsyncs the build host's working tree over it with --delete.
 set -euo pipefail
 
-MAC_HOST="${MAC_HOST:-mac}"
-MAC_ROOT="${MAC_ROOT:-/Users/me/shotpocket-sim}"
-APP_SUBDIR="${APP_SUBDIR:-app}"
-# iPhone 18 Pro on the iOS 27.0 runtime because the phones run iOS 27.0.1 and this pair is proven by C0.
-SIM_DEVICE="${SIM_DEVICE:-iPhone 18 Pro}"
-SIM_RUNTIME="${SIM_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-0}"
-SCHEME_OVERRIDE="${SCHEME:-}"
-SHOTPOCKET_EVENT="${SHOTPOCKET_EVENT:-sample}"
-
-REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-VERIFY_DIR="$REPO_DIR/.verify"
-SHOTS_DIR="$VERIFY_DIR/shots"
-LOGS_DIR="$VERIFY_DIR/logs"
-MAC_APP="$MAC_ROOT/$APP_SUBDIR"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 log() { printf '[mac.sh] %s\n' "$*" >&2; }
 die() {
   printf '[mac.sh] ERROR: %s\n' "$*" >&2
   exit 1
 }
+
+# Preserve caller-supplied env vars while allowing scripts/verify/.env to set defaults.
+_env_MAC_HOST="${MAC_HOST-}"
+_env_MAC_ROOT="${MAC_ROOT-}"
+_env_APP_SUBDIR="${APP_SUBDIR-}"
+_env_SIM_DEVICE="${SIM_DEVICE-}"
+_env_SIM_RUNTIME="${SIM_RUNTIME-}"
+_env_SCHEME="${SCHEME-}"
+_env_SHOTPOCKET_EVENT="${SHOTPOCKET_EVENT-}"
+
+if [ -f "$SCRIPT_DIR/.env" ]; then
+  # shellcheck disable=SC1091
+  source "$SCRIPT_DIR/.env"
+fi
+
+MAC_HOST="${_env_MAC_HOST:-${MAC_HOST:-}}"
+MAC_ROOT="${_env_MAC_ROOT:-${MAC_ROOT:-}}"
+APP_SUBDIR="${_env_APP_SUBDIR:-${APP_SUBDIR:-app}}"
+# iPhone 18 Pro on the iOS 27.0 runtime because the phones run iOS 27.0.1 and this pair is proven by C0.
+SIM_DEVICE="${_env_SIM_DEVICE:-${SIM_DEVICE:-iPhone 18 Pro}}"
+SIM_RUNTIME="${_env_SIM_RUNTIME:-${SIM_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-0}}"
+SCHEME_OVERRIDE="${_env_SCHEME:-${SCHEME:-}}"
+SHOTPOCKET_EVENT="${_env_SHOTPOCKET_EVENT:-${SHOTPOCKET_EVENT:-sample}}"
+
+if [ -z "$MAC_HOST" ] || [ -z "$MAC_ROOT" ]; then
+  die "MAC_HOST and MAC_ROOT must be set (via environment or scripts/verify/.env; see scripts/verify/.env.example)"
+fi
+
+VERIFY_DIR="$REPO_DIR/.verify"
+SHOTS_DIR="$VERIFY_DIR/shots"
+LOGS_DIR="$VERIFY_DIR/logs"
+MAC_APP="$MAC_ROOT/$APP_SUBDIR"
 
 # Run a bash script on the Mac. Non-interactive ssh skips ~/.zshrc, so PATH for node/bun/maestro is set here.
 remote() {
@@ -40,8 +61,8 @@ remote() {
 
 q() { printf '%q' "$1"; }
 
-# Mac paths must stay inside MAC_ROOT, because install/build run npm ci, prebuild and pod install there and Devon's real
-# checkout sits one `..` away. MAC_ROOT itself is a deliberate operator override and is not checked.
+# Mac paths must stay inside MAC_ROOT, because install/build run npm ci, prebuild and pod install there and a real
+# checkout may sit nearby. MAC_ROOT itself is a deliberate operator override and is not checked.
 check_subdir() {
   case "$1" in "" | /* | *..*) die "$2 must be a relative path under $MAC_ROOT without '..': '$1'" ;; esac
 }
@@ -83,7 +104,7 @@ cmd_sync() {
   local src_real originals
   src_real="$(realpath "$src")"
   originals="$(realpath -m "$REPO_DIR/source_images")"
-  case "$src_real/" in "$originals"/*) die "refusing to sync source_images/ (Devon's originals never leave buildhost): $src" ;; esac
+  case "$src_real/" in "$originals"/*) die "refusing to sync source_images/ (the owner's originals never leave the build host): $src" ;; esac
   local is_repo_sync=0 is_private=0
   if [ -f "$src/scripts/select-content.ts" ]; then
     is_repo_sync=1
@@ -94,8 +115,8 @@ cmd_sync() {
     fi
   fi
   remote "mkdir -p $(q "$MAC_ROOT/$dest")"
-  # source_images/ (Devon's originals) never leave buildhost; pack/ is not excluded because the app bundles it.
-  # .env* stays on buildhost unless SYNC_ENV_LOCAL=1, which sends .env.local only (for a build that needs EXPO_PUBLIC_*).
+  # source_images/ (the owner's originals) never leave the build host; pack/ is not excluded because the app bundles it.
+  # .env* stays on the build host unless SYNC_ENV_LOCAL=1, which sends .env.local only (for a build that needs EXPO_PUBLIC_*).
   local filters=()
   [ "${SYNC_ENV_LOCAL:-0}" = 1 ] && filters+=(--include /.env.local)
   if [ "$is_private" = 0 ]; then
@@ -131,8 +152,8 @@ SHIM
 cmd_install() {
   ensure_pods
   log "npm install in $MAC_HOST:$MAC_APP (honors the app's .npmrc min-release-age)"
-  # Skip when node_modules already matches the synced lockfile (rsync keeps buildhost's mtimes), because the Mac's
-  # internet is slow and a full npm ci took 9 min in C0. FORCE=1 reinstalls anyway.
+  # Skip when node_modules already matches the synced lockfile (rsync keeps the build host's mtimes), because the Mac's
+  # internet may be slow and a full npm ci took 9 min in C0. FORCE=1 reinstalls anyway.
   remote "cd $(q "$MAC_APP")
     grep -q '^min-release-age=' .npmrc 2>/dev/null || { echo 'missing min-release-age in .npmrc' >&2; exit 1; }
     if [ '${FORCE:-0}' != 1 ] && [ -f package-lock.json ] && [ node_modules/.package-lock.json -nt package-lock.json ]; then
@@ -296,7 +317,7 @@ cmd_metro() {
     stop)
       remote "tmux kill-session -t $session 2>/dev/null || true
         # tmux kill-session can leave the node child listening, so also kill 8081 listeners, but only ones whose cwd is
-        # under MAC_ROOT, because Devon may run his own Metro on 8081 from his checkout.
+        # under MAC_ROOT, in case another Metro is running on 8081 from a separate checkout.
         for pid in \$(lsof -ti tcp:8081 || true); do
           cwd=\$(lsof -a -p \"\$pid\" -d cwd -Fn | sed -n 's/^n//p')
           case \"\$cwd/\" in $(q "$MAC_ROOT")/*) kill \"\$pid\" && echo \"killed metro pid \$pid (\$cwd)\" ;;
@@ -311,7 +332,7 @@ cmd_metro() {
 usage() {
   cat >&2 <<EOF
 usage: APP_SUBDIR=<subdir> scripts/verify/mac.sh <command> [args]
-  sync <local-dir> <mac-subdir>  rsync buildhost dir to $MAC_ROOT/<mac-subdir>; never sends node_modules, ios, android, .git,
+  sync <local-dir> <mac-subdir>  rsync build-host dir to $MAC_ROOT/<mac-subdir>; never sends node_modules, ios, android, .git,
                                  .verify, .expo, source_images, .env* (SYNC_ENV_LOCAL=1 sends .env.local only)
   install                        CocoaPods via bundler + npm ci in the Mac app dir (skipped if lockfile unchanged; FORCE=1)
   build <Debug|Release>          prebuild if needed, xcodebuild for the simulator, install on it
