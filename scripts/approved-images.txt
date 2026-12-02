@@ -1,0 +1,8 @@
+# Approved binary blob SHA-1s allowed in git history and pushes.
+# Regenerate or inspect with: git ls-files -s assets/images
+5ffefc5bb57a3d7b39ec6ff4e96979226522cc49 # assets/images/android-icon-background.png
+3a9e5016dca4804f37ba410ba49e70055e1ccad2 # assets/images/android-icon-foreground.png
+77484ebdbca253297baea4a7d416233aa47a45c0 # assets/images/android-icon-monochrome.png
+408bd746615785760b09e6f23fa8378d3e614331 # assets/images/favicon.png
+0b6537fbc68681423acf008a2a843396644e4df1 # assets/images/icon.png
+3ebf1be64df7eb1836967454407714032c4a9dd3 # assets/images/splash-icon.png

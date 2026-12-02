@@ -34,3 +34,6 @@ Shot Pocket: an offline wedding pose book plus shot checklist on Devon's and Dev
 
 - Agents share `main`, so run `git status` first and stage explicit paths rather than `-A`. Push after a change passes its gates and review (Devon D1: push at chunk boundaries after review).
 - Every phone build bumps the patch of `expo.version` (Friday's is 1.0.0) and `ios.buildNumber` by one in `app.json`, so both phones show the same "App build" (the Event row shows only the version, e.g. 0.0.3).
+- Real event data (guest names, venues, schedules) never enters tracked files or commit messages; private events live in gitignored `content/events/private/`.
+- A tracked pre-push hook scans every pushed commit against a denylist kept outside the repo; after cloning run `git config core.hooksPath scripts/hooks`, and never push with `--no-verify`, because a blocked push means real data is in a commit.
+- `uv run scripts/scan_public.py tree|history` scans the tracked tree or the full history the same way.
