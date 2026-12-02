@@ -31,3 +31,8 @@ Sample wedding shot list for Shot Pocket (fictional couple and venues).
 - [ ] **C3** · Extended family: Aunts, uncles, cousins
 - [ ] **C4** · Full wedding party: All attendants with Sam & Alex
 - [ ] **C5** · Couple portraits: Sam & Alex
+- [ ] **C6** · Grandparents: Sam's grandparents, Alex's grandparents
+- [ ] **C7** · Siblings & partners: Sam's siblings, Alex's siblings
+- [ ] **C8** · Sam's extended family: Sam's aunts, uncles, cousins
+- [ ] **C9** · Alex's extended family: Alex's aunts, uncles, cousins
+- [ ] **C10** · Friends group: College friends, hometown friends

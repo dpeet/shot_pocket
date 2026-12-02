@@ -22,6 +22,7 @@ it('sample event.json matches its checklist sources (import-checklist --check)',
 // meta.json, rerun the importer, and add the new version → seedHash pair below.
 const SEED_HASH_BY_VERSION: Record<number, string> = {
   1: 'fe7f2c7d45a6f81db66a726dc56c650a5e90bfce0ca16f4054a755ab62eccd84',
+  2: 'f267751139c0ce9f0af6437525734af3b1595887a970936158ca4c24352ab7a7',
 };
 
 it('sample event.json seedVersion is pinned to its seedHash, so content cannot change without a version bump', () => {

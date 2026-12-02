@@ -3,8 +3,8 @@
   "eventId": "sample",
   "name": "Sam & Alex",
   "date": "2027-06-12",
-  "seedVersion": 1,
-  "seedHash": "fe7f2c7d45a6f81db66a726dc56c650a5e90bfce0ca16f4054a755ab62eccd84",
+  "seedVersion": 2,
+  "seedHash": "f267751139c0ce9f0af6437525734af3b1595887a970936158ca4c24352ab7a7",
   "lists": [
     {
       "id": "A",
@@ -158,6 +158,46 @@
       "label": "Couple portraits",
       "people": "Sam & Alex",
       "order": 5,
+      "examplePoseIds": []
+    },
+    {
+      "id": "C6",
+      "listId": "C",
+      "label": "Grandparents",
+      "people": "Sam's grandparents, Alex's grandparents",
+      "order": 6,
+      "examplePoseIds": []
+    },
+    {
+      "id": "C7",
+      "listId": "C",
+      "label": "Siblings & partners",
+      "people": "Sam's siblings, Alex's siblings",
+      "order": 7,
+      "examplePoseIds": []
+    },
+    {
+      "id": "C8",
+      "listId": "C",
+      "label": "Sam's extended family",
+      "people": "Sam's aunts, uncles, cousins",
+      "order": 8,
+      "examplePoseIds": []
+    },
+    {
+      "id": "C9",
+      "listId": "C",
+      "label": "Alex's extended family",
+      "people": "Alex's aunts, uncles, cousins",
+      "order": 9,
+      "examplePoseIds": []
+    },
+    {
+      "id": "C10",
+      "listId": "C",
+      "label": "Friends group",
+      "people": "College friends, hometown friends",
+      "order": 10,
       "examplePoseIds": []
     },
     {

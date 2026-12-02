@@ -77,6 +77,6 @@ describe('the bundled pack', () => {
   it('ships a valid sample event seed regardless of which event is selected', () => {
     expect(sampleSeed.eventId).toBe('sample');
     expect(sampleSeed.lists.map((list) => list.id)).toEqual(['A', 'B', 'C', 'X']);
-    expect(sampleSeed.items).toHaveLength(20);
+    expect(sampleSeed.items).toHaveLength(25);
   });
 });

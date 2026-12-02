@@ -21,7 +21,7 @@ appId: com.devonpeet.shotpocket
     text: "Checklist"
 - assertVisible:
     id: checklist-subtitle
-    text: "0/20 done · Sam & Alex"
+    text: "0/25 done · Sam & Alex"
 - assertVisible:
     id: overview-card-C
 - assertNotVisible: "Tap a list to focus it"
@@ -38,7 +38,7 @@ appId: com.devonpeet.shotpocket
 - assertVisible: "Every photo includes Sam & Alex."
 - assertVisible:
     id: list-progress
-    text: "0/5"
+    text: "0/10"
 - takeScreenshot: p8-02-focus-C
 # 3. G1 taps
 - tapOn: {id: row-C1}
@@ -93,20 +93,49 @@ appId: com.devonpeet.shotpocket
     id: row-C4
     above: {id: row-C5}
 - takeScreenshot: p8-06-restore
-# 7. Waiting pill on list A (5 rows)
+# 7. Waiting pill on list C (10 rows, so Waiting starts off screen), then switch to list A. Reselect C first, because
+# step 6's restore removed the Waiting section while its header was on screen, no false visibility report reaches the
+# screen, and its waitingHeaderVisible flag stays true (no pill) until a list switch resets it (app bug, confirmed in the simulator).
 - tapOn: {id: switcher-A}
+- tapOn: {id: switcher-C}
 - assertNotVisible: {id: toast}
+- scrollUntilVisible:
+    element: {id: row-C1}
+    direction: UP
 - swipe:
-    from: {id: row-A2}
+    from: {id: row-C4}
     direction: RIGHT
     duration: 300
 - runFlow:
     when:
-      notVisible: "A2 moved to Waiting"
+      notVisible: "C4 moved to Waiting"
     commands:
       - tapOn: "Later"
-- assertVisible: {id: waiting-header}
+- assertVisible: {id: waiting-pill}
 - takeScreenshot: p8-07-pill
+# The pill's jump is a known no-op on SwiftUI List (scrollPosition ignored; C3 plan G4 decision), so scroll by hand
+# and check the pill hides once the Waiting header is on screen.
+- tapOn: {id: waiting-pill}
+- scrollUntilVisible:
+    element: {id: waiting-header}
+- assertNotVisible: {id: waiting-pill}
+- takeScreenshot: p8-07-pill-gone
+- scrollUntilVisible:
+    element: {id: row-C4}
+    direction: DOWN
+    centerElement: true
+- swipe:
+    from: {id: row-C4}
+    direction: RIGHT
+    duration: 300
+- runFlow:
+    when:
+      notVisible: "C4 restored"
+    commands:
+      - tapOn: "Restore"
+- assertVisible: "C4 restored"
+- tapOn: {id: switcher-A}
+- assertNotVisible: {id: toast}
 # 8. G3 reveal, full left does not delete, delete + undo
 - scrollUntilVisible:
     element: {id: row-A1}
@@ -206,7 +235,7 @@ appId: com.devonpeet.shotpocket
 - tapOn: {id: switcher-all}
 - assertVisible: {id: overview-card-C}
 - assertVisible: {id: switcher-all}
-# The card is one accessibility element ("C · …, 2/6 done, Next: C3 …"), so the match needs a leading wildcard.
+# The card is one accessibility element ("C · …, 2/11 done, Next: C3 …"), so the match needs a leading wildcard.
 - assertVisible: ".*Next: C3.*"
 - takeScreenshot: p8-15-all
 # 16. resume without a kill (lock/unlock proxy)
@@ -239,5 +268,5 @@ appId: com.devonpeet.shotpocket
     element: {text: "Grandparents with all cousins.*"}
 - assertVisible:
     id: list-progress
-    text: "2/6"
+    text: "2/11"
 - takeScreenshot: p8-17-restart

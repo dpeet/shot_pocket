@@ -18,9 +18,9 @@ const count = (parsed: typeof main, listId: string) =>
   parsed.items.filter((candidate) => candidate.listId === listId).length;
 
 describe('parseChecklist on the sample schedule', () => {
-  it('finds 15 appendix items split A=5, B=5, C=5', () => {
-    expect(main.items).toHaveLength(15);
-    expect([count(main, 'A'), count(main, 'B'), count(main, 'C')]).toEqual([5, 5, 5]);
+  it('finds 20 appendix items split A=5, B=5, C=10', () => {
+    expect(main.items).toHaveLength(20);
+    expect([count(main, 'A'), count(main, 'B'), count(main, 'C')]).toEqual([5, 5, 10]);
     expect(main.lists.map((l) => l.id)).toEqual(['A', 'B', 'C']);
   });
 
@@ -97,8 +97,8 @@ describe('buildEvent', () => {
     { md: extrasMd, source: 'extras.md' },
   ]);
 
-  it('totals 20 items and orders the lists A, B, C, X', () => {
-    expect(event.items).toHaveLength(20);
+  it('totals 25 items and orders the lists A, B, C, X', () => {
+    expect(event.items).toHaveLength(25);
     expect(event.lists.map((l) => [l.id, l.order])).toEqual([
       ['A', 1],
       ['B', 2],

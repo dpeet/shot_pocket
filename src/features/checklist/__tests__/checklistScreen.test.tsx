@@ -65,7 +65,7 @@ describe('overview and focus', () => {
   it('first visit shows four cards and the switcher with All selected, and no hint; the subtitle counts all lists', async () => {
     await mount();
     expect(screen.getByTestId('checklist-title')).toHaveTextContent('Checklist');
-    expect(screen.getByTestId('checklist-subtitle')).toHaveTextContent('0/20 done · Sam & Alex');
+    expect(screen.getByTestId('checklist-subtitle')).toHaveTextContent('0/25 done · Sam & Alex');
     expect(screen.queryByTestId('overview-hint')).toBeNull();
     expect(screen.queryByText('Tap a list to focus it')).toBeNull();
     expect(screen.getByTestId('switcher-all').props.accessibilityState.selected).toBe(true);
@@ -92,7 +92,7 @@ describe('overview and focus', () => {
     await mount({ prepare: (s) => focus(s, 'C') });
     expect(screen.getByTestId('checklist-subtitle')).toHaveTextContent('Combined family photos');
     expect(screen.getByTestId('list-meta')).toHaveTextContent(/4:30 · The Garden Venue.*Every photo includes Sam & Alex\./);
-    expect(screen.getByTestId('list-progress')).toHaveTextContent('0/5');
+    expect(screen.getByTestId('list-progress')).toHaveTextContent('0/10');
   });
 
   it('D5: All from the switcher shows the overview with the switcher and no first-visit hint', async () => {
@@ -118,7 +118,7 @@ describe('overview and focus', () => {
       },
     });
     expect(within(screen.getByTestId('overview-card-C')).getByText('Next: C3 Extended family · 1 waiting')).toBeTruthy();
-    expect(within(screen.getByTestId('overview-card-C')).getByText('1/5')).toBeTruthy();
+    expect(within(screen.getByTestId('overview-card-C')).getByText('1/10')).toBeTruthy();
   });
 
   it('focus change clears the toast', async () => {
@@ -283,7 +283,7 @@ describe('G4 reorder', () => {
 
   it('S2: onMove([0], length) moves the first row to the end', async () => {
     const store = await mount({ prepare: (s) => focus(s, 'C') });
-    await fireEvent(screen.getByTestId('foreach-active'), 'move', [0], 5);
+    await fireEvent(screen.getByTestId('foreach-active'), 'move', [0], 10);
     expect(store.getSnapshot().event.lists.find((l) => l.id === 'C')?.active.at(-1)?.id).toBe('C1');
   });
 
@@ -340,7 +340,7 @@ describe('Hide done', () => {
     await act(async () => store.updateUi({ hideDone: true }));
     expect(rowIds()).not.toContain('row-C1');
     expect(rowIds()).toContain('row-C3');
-    expect(screen.getByTestId('list-progress')).toHaveTextContent('2/5');
+    expect(screen.getByTestId('list-progress')).toHaveTextContent('2/10');
     await act(async () => store.updateUi({ hideDone: false }));
     expect(rowIds()).toContain('row-C1');
   });
