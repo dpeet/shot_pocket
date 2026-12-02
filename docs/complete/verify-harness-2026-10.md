@@ -12,7 +12,7 @@ related:
 
 # Live verification harness (Mac simulator + Maestro)
 
-`scripts/verify/mac.sh` drives the Mac from the build host over ssh: sync a tree, install, build Debug or Release with prebuild + `xcodebuild`, launch, screenshot, run Maestro flows, read logs and reset the app, on an iPhone 18 Pro / iOS 27.0 simulator (C0, `e677757`). The how-to, commands, timings and Maestro facts live in [docs/reference/verify-harness.md](../reference/verify-harness.md); this doc keeps the why.
+`scripts/verify/mac.sh` drives the Mac from the build host over ssh: sync a tree, install, build Debug or Release with prebuild + `xcodebuild`, launch, screenshot, run Maestro flows, read logs and reset the app, on an iPhone 18 Pro / iOS 27.0 simulator (C0, `0bc89a3`). The how-to, commands, timings and Maestro facts live in [docs/reference/verify-harness.md](../reference/verify-harness.md); this doc keeps the why.
 
 ## Why
 

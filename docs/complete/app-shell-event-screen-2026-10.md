@@ -12,7 +12,7 @@ related:
 
 # App shell and Event screen (scaffold, integration, release build)
 
-The Expo SDK 57 two-tab scaffold with its toolchain and gates (P1, `95dca31`) and the integration pass: Event screen, per-screen storage banner, device-name prompt, tab restore, icon, splash and build number (P9, `7292444`).
+The Expo SDK 57 two-tab scaffold with its toolchain and gates (P1, `aa8da7a`) and the integration pass: Event screen, per-screen storage banner, device-name prompt, tab restore, icon, splash and build number (P9, `9a8437d`).
 
 ## Why
 

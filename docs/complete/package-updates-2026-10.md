@@ -11,7 +11,7 @@ related: []
 
 # Dependency updates: quiet `npm ci` and take the SDK 57 patches
 
-`npm ci` printed a peer-dependency conflict, an install-scripts warning, 10 deprecation lines and 66 audit findings. This pass removed the first two, took every SDK 57 patch release, and checked every major upgrade against the SDK 57 peer ranges. It shipped in phone build 2 (`1a873cc`).
+`npm ci` printed a peer-dependency conflict, an install-scripts warning, 10 deprecation lines and 66 audit findings. This pass removed the first two, took every SDK 57 patch release, and checked every major upgrade against the SDK 57 peer ranges. It shipped in phone build 2 (`88ca280`).
 
 ## Why
 
@@ -22,8 +22,8 @@ related: []
 
 ## What shipped
 
-- `8c5872d`: `test-renderer` `^1.3.0` → `~1.2.0` (its react-reconciler 0.34 peers react ^19.3.0; 1.2.0 uses 0.33, which accepts ^19.2.0, and still satisfies @testing-library/react-native 14). `allowScripts` in package.json approves `fsevents` and `unrs-resolver` by name, with no version pin, so patch updates stay approved.
-- `d94ddad`: SDK 57 patches, which change native modules: expo 57.0.27, @expo/ui 57.0.22, expo-router 57.0.25, expo-sqlite 57.0.4, expo-linking 57.0.12, expo-constants 57.0.21. Transitive moves: expo-modules-core, expo-asset, expo-modules-autolinking, babel-preset-expo. After this, `npx expo install --check` exits 0. `expo install --fix` also added `expo-sqlite` to the app.json plugins; we reverted that as an unrequested native-config change.
+- `7fc176e`: `test-renderer` `^1.3.0` → `~1.2.0` (its react-reconciler 0.34 peers react ^19.3.0; 1.2.0 uses 0.33, which accepts ^19.2.0, and still satisfies @testing-library/react-native 14). `allowScripts` in package.json approves `fsevents` and `unrs-resolver` by name, with no version pin, so patch updates stay approved.
+- `db8d870`: SDK 57 patches, which change native modules: expo 57.0.27, @expo/ui 57.0.22, expo-router 57.0.25, expo-sqlite 57.0.4, expo-linking 57.0.12, expo-constants 57.0.21. Transitive moves: expo-modules-core, expo-asset, expo-modules-autolinking, babel-preset-expo. After this, `npx expo install --check` exits 0. `expo install --fix` also added `expo-sqlite` to the app.json plugins; we reverted that as an unrequested native-config change.
 - Verified 2026-10-08: lint, typecheck and `npm test` (428/428) pass, along with `expo install --check`, and the full real-app Maestro suite passed via `scripts/verify/mac.sh`.
 
 ## Not updated, and why (checked 2026-10-08 against registry peer ranges, not by install)

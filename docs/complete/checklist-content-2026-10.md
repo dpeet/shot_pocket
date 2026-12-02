@@ -12,7 +12,7 @@ related:
 
 # Checklist content (importer, event.json, extras)
 
-The shot list for the original wedding (October 2026) is parsed from a markdown schedule plus a hand-authored `extras.md` into `event.json`: 63 items in lists A 15, B 11, P 15, C 10, X 12 (45 in P5, `c857805`; P and the private dance added 2026-10-09, D32a). The public repo ships a fictional sample event under `content/events/sample/`, while private events live under gitignored `content/events/private/`. Contract: the spec's "Event and checklist" section.
+The shot list for the original wedding (October 2026) is parsed from a markdown schedule plus a hand-authored `extras.md` into `event.json`: 63 items in lists A 15, B 11, P 15, C 10, X 12 (45 in P5, `1fc091f`; P and the private dance added 2026-10-09, D32a). The public repo ships a fictional sample event under `content/events/sample/`, while private events live under gitignored `content/events/private/`. Contract: the spec's "Event and checklist" section.
 
 ## Why
 

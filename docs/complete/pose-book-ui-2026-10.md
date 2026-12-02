@@ -12,7 +12,7 @@ related:
 
 # Pose book UI (Poses tab, viewer, tag edit, shared UI base)
 
-The Poses tab and the full-screen viewer per canvas `Main.dc.html` and `PoseViewer.dc.html`, built on the shared-state store, plus the shared UI base the other screens use (P7, `be9cb1e`). Design rules: the spec's "Design rules for code".
+The Poses tab and the full-screen viewer per canvas `Main.dc.html` and `PoseViewer.dc.html`, built on the shared-state store, plus the shared UI base the other screens use (P7, `324b32e`). Design rules: the spec's "Design rules for code".
 
 ## Why
 

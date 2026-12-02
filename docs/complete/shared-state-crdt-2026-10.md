@@ -12,7 +12,7 @@ related:
 
 # Shared state (HLC, CRDT, event and poses docs, storage)
 
-The shared-state core both phones and the relay stand on: a hybrid logical clock, a per-field last-writer-wins register CRDT, the event and poses document commands and projections, a synchronous kv adapter, one app-wide docs store with React hooks, and the typed pack loader (P6: core `d15eb0f`, rest `f1ce922`). Contract: the spec's "Shared state — CRDT register maps".
+The shared-state core both phones and the relay stand on: a hybrid logical clock, a per-field last-writer-wins register CRDT, the event and poses document commands and projections, a synchronous kv adapter, one app-wide docs store with React hooks, and the typed pack loader (P6: core `bb74783`, rest `8148633`). Contract: the spec's "Shared state — CRDT register maps".
 
 ## Why
 

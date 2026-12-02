@@ -13,7 +13,7 @@ related:
 
 # Sync (Bun relay, deploy, client auto-sync)
 
-Both phones converge automatically through a small Bun relay (`EXPO_PUBLIC_SHOTPOCKET_RELAY_URL`): the relay server and its Docker deploy (P11, `04cd48b`) and the client loop (P14, `25f7909`). Contract and engine rules: the spec's "Sync design".
+Both phones converge automatically through a small Bun relay (`EXPO_PUBLIC_SHOTPOCKET_RELAY_URL`): the relay server and its Docker deploy (P11, `221c65c`) and the client loop (P14, `8394ae1`). Contract and engine rules: the spec's "Sync design".
 
 ## Why
 

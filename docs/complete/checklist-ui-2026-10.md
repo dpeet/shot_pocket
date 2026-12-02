@@ -12,7 +12,7 @@ related:
 
 # Checklist UI (focus mode, G1–G5 on a native SwiftUI List)
 
-The Checklist tab per canvas `Checklist.dc.html`, `ChecklistEdit.dc.html` and the prototype overview: overview cards, focus mode on one list with its progress, gestures G1–G5 on an `@expo/ui` SwiftUI `List`, the Waiting group and pill, item and list edit sheets, and VoiceOver row actions (P8, `f4fb83f`). Design rules: the spec's "Design rules for code".
+The Checklist tab per canvas `Checklist.dc.html`, `ChecklistEdit.dc.html` and the prototype overview: overview cards, focus mode on one list with its progress, gestures G1–G5 on an `@expo/ui` SwiftUI `List`, the Waiting group and pill, item and list edit sheets, and VoiceOver row actions (P8, `7699d54`). Design rules: the spec's "Design rules for code".
 
 ## Why
 

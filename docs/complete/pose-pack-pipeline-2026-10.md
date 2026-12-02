@@ -12,7 +12,7 @@ related:
 
 # Pose pack pipeline (normalize + vision-model tagging)
 
-Two local Python scripts turn Devon's `source_images/` into the gitignored `pack/` that the app bundles: `scripts/pack_build.py` (P3, `d6e3b5e`) normalizes images and writes the manifest, and `scripts/pack_tag.py` (P4, `95c66c4`) tags them through a local vision endpoint (`SHOTPOCKET_DGX_URL`). Contracts: the spec's "Pack manifest" and "Tags" sections.
+Two local Python scripts turn Devon's `source_images/` into the gitignored `pack/` that the app bundles: `scripts/pack_build.py` (P3, `fb823e2`) normalizes images and writes the manifest, and `scripts/pack_tag.py` (P4, `7163145`) tags them through a local vision endpoint (`SHOTPOCKET_DGX_URL`). Contracts: the spec's "Pack manifest" and "Tags" sections.
 
 ## Why
 
