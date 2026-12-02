@@ -13,3 +13,4 @@ bdc8fa92668b1063f036991bab2e41e4d9b76a9f # docs/images/checklist.jpg (README scr
 02d89d2652dd725545a8fd1f3497e9929716e612 # docs/images/event.jpg (README screenshot)
 d62457dbbb6366bba5d338d80a3127ba7a2b63c5 # docs/images/pose-viewer.jpg (README screenshot)
 5b77393f8028c67e34f71f3c8547d61752377c8d # docs/images/poses-grid.jpg (README screenshot)
+1f67b31f48ca34ae83c8624a819c66feb200e6f6 # docs/images/checklist.jpg (earlier README screenshot, still in history)
