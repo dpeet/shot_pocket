@@ -378,6 +378,17 @@ describe('Waiting pill and anchor', () => {
     expect(screen.getByTestId('native-list').props.mockScrollState.get()).toBe('waiting-header');
   });
 
+  it('returns after the last Waiting row is restored while its header is on screen and another row is deferred', async () => {
+    await mount({ prepare: withWaiting });
+    await fireEvent(screen.getByTestId('waiting-header'), 'mockAppear');
+    await waitFor(() => expect(screen.queryByTestId('waiting-pill')).toBeNull());
+    // The Waiting Section unmounts while visible, and SwiftUI sends no onDisappear for it.
+    await pressSwipeAction('row-A2', 'Restore');
+    expect(screen.queryByTestId('waiting-header')).toBeNull();
+    await pressSwipeAction('row-A3', 'Later');
+    expect(screen.getByTestId('waiting-pill')).toBeTruthy();
+  });
+
   it('is absent without Waiting rows', async () => {
     await mount({ prepare: (s) => focus(s, 'A') });
     expect(screen.queryByTestId('waiting-pill')).toBeNull();

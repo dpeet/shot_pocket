@@ -93,12 +93,11 @@ appId: com.devonpeet.shotpocket
     id: row-C4
     above: {id: row-C5}
 - takeScreenshot: p8-06-restore
-# 7. Waiting pill on list C (10 rows, so Waiting starts off screen), then switch to list A. Reselect C first, because
-# step 6's restore removed the Waiting section while its header was on screen, no false visibility report reaches the
-# screen, and its waitingHeaderVisible flag stays true (no pill) until a list switch resets it (app bug, confirmed in the simulator).
-- tapOn: {id: switcher-A}
-- tapOn: {id: switcher-C}
-- assertNotVisible: {id: toast}
+# 7. Waiting pill on list C (10 rows, so Waiting starts off screen), then switch to list A. Step 6's restore removed the
+# Waiting section while its header was on screen, so this also proves the pill returns without a list switch.
+- extendedWaitUntil:
+    notVisible: {id: toast}
+    timeout: 8000
 - scrollUntilVisible:
     element: {id: row-C1}
     direction: UP

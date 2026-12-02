@@ -191,6 +191,8 @@ export default function ChecklistScreen(): ReactElement {
   }
 
   const waitingCount = focusedList === null ? 0 : focusedList.waiting.length;
+  // Reset during render, because the native Waiting Section unmounts with its last row and SwiftUI sends no onDisappear for it.
+  if (waitingCount === 0 && waitingHeaderVisible) setWaitingHeaderVisible(false);
   const showPill = waitingCount > 0 && !waitingHeaderVisible;
   const onPanelLayout = (e: LayoutChangeEvent): void => setPanelHeight(Math.round(e.nativeEvent.layout.height));
 
