@@ -2,8 +2,10 @@ import { tinyManifest, tinyTags } from '../../../domain/__fixtures__/domainFixtu
 import { emptyDoc } from '../../../domain/crdt';
 import { POSES_DOC_ID, UNTAGGED, projectPoses, type EffectiveTag } from '../../../domain/poses';
 import {
+  EVENT_SHORT_NAME,
   countLine,
   draftFromTag,
+  eventShortName,
   lookChips,
   momentChips,
   movedAnnouncement,
@@ -59,8 +61,19 @@ describe('chip lists', () => {
 });
 
 describe('copy', () => {
+  it('derives the short event name from the seed name', () => {
+    expect(eventShortName('Sam & Alex')).toBe('Sam & Alex');
+    expect(eventShortName("Sam & Alex's Wedding")).toBe('Sam & Alex');
+    expect(eventShortName('Sam & Alex’s Wedding')).toBe('Sam & Alex');
+    expect(eventShortName('Sam & Alex Wedding')).toBe('Sam & Alex');
+    expect(eventShortName('Sam & Alex — October 2026')).toBe('Sam & Alex');
+    expect(eventShortName('Wedding')).toBe('Wedding');
+  });
+
   it('formats the count line', () => {
-    expect(countLine(32, 33)).toBe('32/33 unused · Sam & Alex');
+    expect(countLine(32, 33, 'Sam & Alex')).toBe('32/33 unused · Sam & Alex');
+    expect(countLine(32, 33, 'Ada & Grace')).toBe('32/33 unused · Ada & Grace');
+    expect(countLine(32, 33)).toBe(`32/33 unused · ${EVENT_SHORT_NAME}`);
   });
 
   it('labels tiles with the moment and first look', () => {

@@ -1,7 +1,8 @@
 import { act, screen } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import ChecklistScreen from '../../../../app/(tabs)/checklist';
-import { activeEventSeed } from '../../../pack';
+import sampleEventJson from '../../../../content/events/sample/event.json';
+import type { EventSeed } from '../../../domain/types';
 import { getDefaultChecklistListModeStore } from '../../../storage/checklistListMode';
 import { createDocsStore } from '../../../storage/docsStore';
 import { createMemoryKvStore } from '../../../storage/kv';
@@ -19,9 +20,10 @@ jest.mock('../../../storage/kv', () => {
   return { ...actual, createSqliteKvStore: () => actual.createMemoryKvStore() };
 });
 
+const sampleSeed = sampleEventJson as unknown as EventSeed;
 
 async function mountFocusedOnC(): Promise<void> {
-  const store = createDocsStore({ kv: createMemoryKvStore(), seed: activeEventSeed });
+  const store = createDocsStore({ kv: createMemoryKvStore(), seed: sampleSeed });
   store.updateUi({ focusListId: 'C' });
   await renderRouter(
     {

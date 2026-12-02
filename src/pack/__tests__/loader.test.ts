@@ -1,6 +1,10 @@
+import sampleEventJson from '../../../content/events/sample/event.json';
 import { packImages } from '../../../pack/images';
 import { TINY_POSE_IDS, tinyManifest, tinyTags } from '../../domain/__fixtures__/domainFixtures';
+import type { EventSeed } from '../../domain/types';
 import { ACTIVE_EVENT_ID, activeEventSeed, getEventSeed, loadPack, pack } from '../index';
+
+const sampleSeed = sampleEventJson as unknown as EventSeed;
 
 const manifest = tinyManifest;
 const tags = tinyTags;
@@ -68,5 +72,11 @@ describe('the bundled pack', () => {
     expect(getEventSeed(ACTIVE_EVENT_ID)).toBe(activeEventSeed);
     expect(getEventSeed(ACTIVE_EVENT_ID).items.length).toBeGreaterThan(0);
     expect(() => getEventSeed('nope')).toThrow(/unknown event/);
+  });
+
+  it('ships a valid sample event seed regardless of which event is selected', () => {
+    expect(sampleSeed.eventId).toBe('sample');
+    expect(sampleSeed.lists.map((list) => list.id)).toEqual(['A', 'B', 'C', 'X']);
+    expect(sampleSeed.items).toHaveLength(20);
   });
 });

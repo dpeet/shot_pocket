@@ -52,11 +52,13 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "postinstall": "node scripts/select-content.ts",
+    "postinstall": "node scripts/select-content.ts && (if [ \"$(git rev-parse --is-inside-work-tree 2>/dev/null)\" = true ]; then git config core.hooksPath scripts/hooks; fi || true)",
     "prestart": "node scripts/select-content.ts",
     "start": "expo start",
     "preios": "node scripts/select-content.ts",
     "ios": "expo start --ios",
+    "preios:device": "node scripts/select-content.ts",
+    "ios:device": "expo run:ios --device",
     "preweb": "node scripts/select-content.ts",
     "web": "expo start --web",
     "prelint": "node scripts/select-content.ts",

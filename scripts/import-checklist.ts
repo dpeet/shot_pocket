@@ -19,6 +19,7 @@ type EventMeta = {
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const META_FILES = ['meta.json', 'event.meta.json'] as const;
+const EVENT_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
 const USAGE = 'usage: node scripts/import-checklist.ts <eventDir> [--check]';
 
 function fail(message: string): never {
@@ -30,10 +31,16 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function parseMeta(raw: unknown, source: string, fallbackEventId: string): EventMeta {
+function parseMeta(raw: unknown, source: string, dirName: string): EventMeta {
   if (!isObject(raw)) fail(`${source}: expected a JSON object`);
-  const eventId = raw.eventId === undefined ? fallbackEventId : raw.eventId;
+  const eventId = raw.eventId === undefined ? dirName : raw.eventId;
   if (typeof eventId !== 'string' || eventId.trim() === '') fail(`${source}: eventId must be a non-empty string`);
+  if (!EVENT_ID_PATTERN.test(eventId)) {
+    fail(`${source}: eventId ${JSON.stringify(eventId)} must match ^[a-z0-9-]{1,64}$`);
+  }
+  if (eventId !== dirName) {
+    fail(`${source}: eventId ${JSON.stringify(eventId)} must match directory name ${JSON.stringify(dirName)}`);
+  }
   if (typeof raw.name !== 'string' || raw.name.trim() === '') fail(`${source}: name must be a non-empty string`);
   if (typeof raw.date !== 'string' || raw.date.trim() === '') fail(`${source}: date must be a non-empty string`);
   if (typeof raw.seedVersion !== 'number' || !Number.isSafeInteger(raw.seedVersion) || raw.seedVersion < 0) {
@@ -47,7 +54,7 @@ function parseMeta(raw: unknown, source: string, fallbackEventId: string): Event
     sources = raw.sources as string[];
   }
   return {
-    eventId: eventId.trim(),
+    eventId,
     name: raw.name,
     date: raw.date,
     seedVersion: raw.seedVersion,
@@ -126,9 +133,23 @@ function resolveRealOutPath(realEventDir: string, outPath: string): string {
   }
 }
 
+function isSameDirOfAnyBase(targetPath: string, bases: string[], subdir: string[]): boolean {
+  for (const base of bases) {
+    if (relative(join(base, ...subdir), targetPath) === '') return true;
+    if (existsSync(base) && relative(join(realpathSync(base), ...subdir), targetPath) === '') return true;
+  }
+  return false;
+}
+
 function assertEventDirAllowed(rawArg: string, eventDir: string): string {
   const roots = [REPO_ROOT, process.cwd()];
   const literalCanonicalParent = join(realpathOfPath(dirname(eventDir)), basename(eventDir));
+  if (
+    isSameDirOfAnyBase(eventDir, roots, ['content', 'events', 'private']) ||
+    isSameDirOfAnyBase(literalCanonicalParent, roots, ['content', 'events', 'private'])
+  ) {
+    fail(`event directory cannot be content/events/private itself; use a subdirectory under content/events/private/: ${rawArg}`);
+  }
   if (
     !isUnderSubdirOfAnyBase(eventDir, roots, ['content', 'events']) &&
     !isUnderSubdirOfAnyBase(literalCanonicalParent, roots, ['content', 'events'])
@@ -139,6 +160,9 @@ function assertEventDirAllowed(rawArg: string, eventDir: string): string {
     fail(`event directory not found: ${rawArg}`);
   }
   const realEventDir = realpathSync(eventDir);
+  if (isSameDirOfAnyBase(realEventDir, roots, ['content', 'events', 'private'])) {
+    fail(`event directory resolves to content/events/private itself; use a subdirectory under content/events/private/: ${rawArg}`);
+  }
   if (!isUnderSubdirOfAnyBase(realEventDir, roots, ['content', 'events'])) {
     fail(`event directory resolves outside content/events/: ${rawArg}`);
   }

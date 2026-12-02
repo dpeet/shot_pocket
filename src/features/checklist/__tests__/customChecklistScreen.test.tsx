@@ -4,10 +4,11 @@ import { act, fireEvent, screen, userEvent, waitFor, within } from '@testing-lib
 import { renderRouter } from 'expo-router/testing-library';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 import ChecklistScreen from '../../../../app/(tabs)/checklist';
+import sampleEventJson from '../../../../content/events/sample/event.json';
+import type { EventSeed } from '../../../domain/types';
 import { darkTokens } from '../../../ui/theme';
 import { LIST_PAN_AFTER_MS } from '../CustomChecklistList';
 import { LONG_PRESS_MS, ROW_LONG_PRESS_DELAY_MS, ROW_PRESS_DELAY_MS, rowBackground } from '../CustomItemRow';
-import { activeEventSeed } from '../../../pack';
 import { getDefaultChecklistListModeStore } from '../../../storage/checklistListMode';
 import { createDocsStore, type DocsStore } from '../../../storage/docsStore';
 import { createMemoryKvStore } from '../../../storage/kv';
@@ -18,7 +19,7 @@ import { leadingTranslation, resetSwipeableMock, swipeMethods, swipeableCallback
 jest.mock('react-native-reorderable-list', () => jest.requireActual('../__fixtures__/reorderableMock'));
 jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => jest.requireActual('../__fixtures__/swipeableMock'));
 
-const sampleSeed = activeEventSeed;
+const sampleSeed = sampleEventJson as unknown as EventSeed;
 
 async function mount(prepare?: (store: DocsStore) => void): Promise<DocsStore> {
   const store = createDocsStore({ kv: createMemoryKvStore(), seed: sampleSeed });

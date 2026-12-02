@@ -1,6 +1,7 @@
+import sampleEventJson from '../../../../content/events/sample/event.json';
 import { makeCtx } from '../../../domain/__fixtures__/domainFixtures';
 import { applySeed, projectEvent, setStatus, type EventView, type ItemView, type ListView } from '../../../domain/eventDoc';
-import { activeEventSeed } from '../../../pack';
+import type { EventSeed } from '../../../domain/types';
 import {
   ALL_LISTS,
   defaultAddListId,
@@ -23,7 +24,7 @@ import {
   waitingScrollTarget,
 } from '../checklistActions';
 
-const seed = activeEventSeed;
+const seed = sampleEventJson as unknown as EventSeed;
 const baseDoc = applySeed(null, seed);
 const SELF = 'd-aaaa';
 const OTHER = 'd-bbbb';

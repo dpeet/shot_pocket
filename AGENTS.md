@@ -21,6 +21,8 @@ Shot Pocket: an offline wedding pose book plus shot checklist on Devon's and Dev
 ## Event and pack selection
 
 - `scripts/select-content.ts` (run on `postinstall` and npm `pre*` hooks) writes gitignored `content/active-event.ts` for `SHOTPOCKET_EVENT` (default `sample`, searched in `content/events/<id>/` then gitignored `content/events/private/<id>/`) and creates an empty `pack/` when none exists.
+- Build for a phone with `SHOTPOCKET_EVENT=<id> npm run ios:device`, never a bare `npx expo run:ios`, because Expo CLI runs no npm hook and would bundle whichever event was selected last; `app.config.ts` enforces this by failing any Expo command whose `SHOTPOCKET_EVENT` differs from the generated `content/active-event.ts`.
+- Tests assert the sample event's content by importing `content/events/sample/event.json` directly, never `activeEventSeed`, so `npm test` passes whichever event is selected.
 - Regenerate an event's `event.json` from its `meta.json` and markdown sources with `node scripts/import-checklist.ts <eventDir>`.
 - Pose photos live in gitignored `source_images/`: run `uv run scripts/pack_build.py` to build `pack/` (WebP images, `manifest.json`, `images.ts`), and optionally `SHOTPOCKET_DGX_URL=<url> uv run scripts/pack_tag.py` to auto-tag them through any OpenAI-compatible vision endpoint (`--init` writes a vocab-only `tags.json`).
 - Host-specific notes live in a gitignored `CLAUDE.local.md`.

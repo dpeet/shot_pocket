@@ -47,13 +47,21 @@ jobs:
       - name: Python tests
         run: uv run --with pytest --with pillow --with pillow-heif --with httpx pytest scripts/tests
 
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Secret scan (gitleaks)
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   history-scan:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout full history
@@ -67,6 +75,7 @@ jobs:
       - name: Scan git history against denylist
         env:
           DENYLIST_CONTENT: ${{ secrets.SHOTPOCKET_DENYLIST }}
+          SCAN_PUBLIC_REDACT: "1"
         run: |
           set -euo pipefail
           if [ -z "$DENYLIST_CONTENT" ]; then

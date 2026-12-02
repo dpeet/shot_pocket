@@ -2,11 +2,11 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-
 import { renderRouter } from 'expo-router/testing-library';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 import ChecklistScreen from '../../../../app/(tabs)/checklist';
+import sampleEventJson from '../../../../content/events/sample/event.json';
 import { changedKeys } from '../../../domain/crdt';
 import { makeCtx, tinySeed } from '../../../domain/__fixtures__/domainFixtures';
 import { setDeviceName, setStatus } from '../../../domain/eventDoc';
 import type { EventSeed } from '../../../domain/types';
-import { activeEventSeed } from '../../../pack';
 import { createDocsStore, type DocsStore } from '../../../storage/docsStore';
 import { createMemoryKvStore } from '../../../storage/kv';
 import { DocsProvider } from '../../../storage/useDocs';
@@ -14,10 +14,14 @@ import { getDefaultFilterPanelStore } from '../../../ui/FilterPanelStore';
 import { ALL_LISTS } from '../checklistActions';
 import { pressSwipeAction } from '../__fixtures__/swiftUiMock';
 
+jest.mock('../../../pack', () => {
+  const seed = jest.requireActual('../../../../content/events/sample/event.json') as EventSeed;
+  return { ...jest.requireActual('../../../pack'), ACTIVE_EVENT_ID: seed.eventId, activeEventSeed: seed };
+});
 jest.mock('@expo/ui/swift-ui', () => jest.requireActual('../__fixtures__/swiftUiMock').swiftUi);
 jest.mock('@expo/ui/swift-ui/modifiers', () => jest.requireActual('../__fixtures__/swiftUiMock').modifiers);
 
-const sampleSeed = activeEventSeed;
+const sampleSeed = sampleEventJson as unknown as EventSeed;
 
 async function mount(opts: { seed?: EventSeed; prepare?: (store: DocsStore) => void } = {}): Promise<DocsStore> {
   const store = createDocsStore({ kv: createMemoryKvStore(), seed: opts.seed ?? sampleSeed });

@@ -6,6 +6,7 @@ import { AccessibilityInfo, StyleSheet, View, type LayoutChangeEvent } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Undo } from '../../src/domain/crdt';
 import type { ItemPatch } from '../../src/domain/eventDoc';
+import type { EventSeed } from '../../src/domain/types';
 import {
   ALL_LISTS,
   defaultAddListId,
@@ -24,6 +25,8 @@ import { ListMetaHeader, REORDER_FALLBACK } from '../../src/features/checklist/L
 import { ListSwitcher } from '../../src/features/checklist/ListSwitcher';
 import { OverviewCards } from '../../src/features/checklist/OverviewCards';
 import { WaitingPill } from '../../src/features/checklist/WaitingPill';
+import { eventShortName } from '../../src/features/poses/posesModel';
+import { activeEventSeed } from '../../src/pack';
 import { useChecklistListMode } from '../../src/storage/checklistListMode';
 import { useDocs, useDocsStore } from '../../src/storage/useDocs';
 import { ErrorBanner } from '../../src/ui/ErrorBanner';
@@ -36,8 +39,6 @@ import { space, useTheme } from '../../src/ui/theme';
 import { stackOffsets } from '../../src/ui/toastLayout';
 import { UndoToast, useUndoToast } from '../../src/ui/UndoToast';
 
-// The canvas shows the short event name; the event doc carries only the long one.
-const EVENT_SHORT_NAME = 'Sam & Alex';
 // Measured panel height is the toast's anchor; this is the expanded height (1 border + 24 grabber row + 60 switcher + 8 padding = 93) until onLayout reports.
 const DEFAULT_PANEL_HEIGHT = 93;
 
@@ -179,12 +180,14 @@ export default function ChecklistScreen(): ReactElement {
   };
 
   // --- header ---
+  const activeSeed = activeEventSeed as EventSeed | undefined;
+  const shortName = activeSeed === undefined ? '' : eventShortName(activeSeed.name);
   let title = 'Checklist';
-  let subtitle = `${event.done}/${event.total} done · ${EVENT_SHORT_NAME}`;
+  let subtitle = shortName === '' ? `${event.done}/${event.total} done` : `${event.done}/${event.total} done · ${shortName}`;
   if (focusedList !== null) {
     const seed = isSeedListId(focusedList.id);
     title = seed ? `List ${focusedList.id}` : focusedList.title;
-    subtitle = seed ? focusedList.title : `${EVENT_SHORT_NAME} · custom list`;
+    subtitle = seed ? focusedList.title : shortName === '' ? 'Custom list' : `${shortName} · custom list`;
   }
 
   const waitingCount = focusedList === null ? 0 : focusedList.waiting.length;

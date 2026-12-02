@@ -103,4 +103,58 @@ describe('import-checklist private destination guard', () => {
     expect(refused.stderr).toMatch(/not inside a git repository/i);
     expect(existsSync(outPath)).toBe(false);
   });
+
+  it('rejects the literal content/events/private directory itself', () => {
+    const root = makeTempDir();
+    const gitInit = spawnSync('git', ['init', '-q'], { cwd: root, encoding: 'utf8' });
+    expect(gitInit.status).toBe(0);
+    writeFileSync(join(root, '.gitignore'), 'content/events/private/\n', 'utf8');
+
+    const privateRoot = join(root, 'content', 'events', 'private');
+    const outPath = join(privateRoot, 'event.json');
+    writeSyntheticEventSources(privateRoot, 'private');
+
+    const refused = spawnSync(process.execPath, [importerPath, privateRoot], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+    expect(refused.status).not.toBe(0);
+    expect(refused.stderr).toMatch(/content\/events\/private/i);
+    expect(existsSync(outPath)).toBe(false);
+  });
+
+  it('validates meta.eventId against ^[a-z0-9-]{1,64}$ and rejects mismatches with the directory name', () => {
+    const root = makeTempDir();
+
+    const invalidDir = join(root, 'content', 'events', 'Bad_Event');
+    writeSyntheticEventSources(invalidDir, 'Bad_Event');
+    const badChars = spawnSync(process.execPath, [importerPath, invalidDir], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+    expect(badChars.status).not.toBe(0);
+    expect(badChars.stderr).toMatch(/\^\[a-z0-9-\]\{1,64\}\$/);
+    expect(existsSync(join(invalidDir, 'event.json'))).toBe(false);
+
+    const tooLongId = 'a'.repeat(65);
+    const tooLongDir = join(root, 'content', 'events', tooLongId);
+    writeSyntheticEventSources(tooLongDir, tooLongId);
+    const tooLong = spawnSync(process.execPath, [importerPath, tooLongDir], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+    expect(tooLong.status).not.toBe(0);
+    expect(tooLong.stderr).toMatch(/\^\[a-z0-9-\]\{1,64\}\$/);
+    expect(existsSync(join(tooLongDir, 'event.json'))).toBe(false);
+
+    const mismatchDir = join(root, 'content', 'events', 'event-a');
+    writeSyntheticEventSources(mismatchDir, 'event-b');
+    const mismatch = spawnSync(process.execPath, [importerPath, mismatchDir], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+    expect(mismatch.status).not.toBe(0);
+    expect(mismatch.stderr).toMatch(/directory name/i);
+    expect(existsSync(join(mismatchDir, 'event.json'))).toBe(false);
+  });
 });

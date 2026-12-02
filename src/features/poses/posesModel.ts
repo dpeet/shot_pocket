@@ -1,7 +1,21 @@
 // Pure helpers behind the Poses tab, the viewer and the tag sheet, so the copy and the chip logic are testable without rendering.
 import { UNTAGGED, type EffectiveTag, type PoseView, type TagOverride } from '../../domain/poses';
+import type { EventSeed } from '../../domain/types';
+import { activeEventSeed } from '../../pack';
 
-export const EVENT_SHORT_NAME = 'Sam & Alex';
+/** Short event name for one-line subtitles: strips a trailing "'s Wedding" / " Wedding" or " — …" suffix when present. */
+export function eventShortName(name: string): string {
+  const trimmed = name.trim();
+  const short = trimmed
+    .replace(/\s+[—–-]\s+.*$/, '')
+    .replace(/(?:['’]s)?\s+wedding$/i, '')
+    .trim();
+  return short === '' ? trimmed : short;
+}
+
+// `activeEventSeed` is absent only when a screen test mocks `src/pack` with `fixturePack`.
+const activeSeed = activeEventSeed as EventSeed | undefined;
+export const EVENT_SHORT_NAME: string = activeSeed === undefined ? 'Sam & Alex' : eventShortName(activeSeed.name);
 export const MAX_LOOKS = 3;
 
 /** Lowercase, spaces and "/" become "-": "candid/movement" -> "candid-movement". Used in testIDs. */
@@ -34,9 +48,9 @@ export function lookChips(looks: readonly string[], selected: string | null): Fi
   return chips;
 }
 
-/** "N/M unused · Sam & Alex". */
-export function countLine(unusedTotal: number, total: number): string {
-  return `${unusedTotal}/${total} unused · ${EVENT_SHORT_NAME}`;
+/** "N/M unused · <eventName>". */
+export function countLine(unusedTotal: number, total: number, eventName: string = EVENT_SHORT_NAME): string {
+  return `${unusedTotal}/${total} unused · ${eventName}`;
 }
 
 /** A new shuffle seed is always non-zero, because 0 means "not shuffled". */
