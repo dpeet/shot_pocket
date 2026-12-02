@@ -7,7 +7,6 @@ effort: med
 risk: med
 depends_on: []
 related:
-  - docs/todo/phone-experience-review.md
   - docs/todo/custom-checklist-list.md
   - docs/research/design-audit-2026-10-09.md
   - docs/reference/verify-harness.md
@@ -19,8 +18,8 @@ Long-press a pose tile on the Poses grid and drag it to a new place; the order i
 
 ## Why
 
-- **Why it matters:** the pack order is the order the poses were shot or exported, not the order Devon wants to work through them on the day; dragging the ones he plans to use to the top makes the grid a run sheet (`phone-experience-review.md` item 24).
-- **Why now:** Devon, 2026-10-09: build it now, for the the couple wedding on the wedding date. The drag grid is the default (D5); the `FlatList` grid stays one switch away.
+- **Why it matters:** the pack order is the order the poses were shot or exported, not the order Devon wants to work through them on the day; dragging the ones he plans to use to the top makes the grid a run sheet.
+- **Why now:** Devon, 2026-10-09: build it now, for the original wedding (October 2026). The drag grid is the default (D5); the `FlatList` grid stays one switch away.
 - **Settled — per phone, not synced (Devon 2026-10-09).** Each photographer keeps their own run order; syncing would need a CRDT list type the relay does not have.
 - **Settled — library `react-native-sortables` 1.10.1 `Sortable.Grid`,** because it is the only maintained grid sorter with Reanimated 4.5 / worklets 0.10 support (1.10.0, PR #566), it is pure JS (no pods, verified from the tarball: no podspec or native sources; npm also installs its optional dependency `react-native-haptic-feedback`, which has a podspec, but Expo's autolinking follows only `dependencies` and non-optional peers, and `npx expo-modules-autolinking react-native-config --platform ios` lists no haptic module after the install, checked 2026-10-09; `hapticsEnabled` stays false so the library never loads it) and Uniswap ships it in a 2-column grid (`apps/mobile/src/components/explore/FavoriteTokensGrid.tsx`). Rejected: `react-native-reorderable-list` (hard-codes `numColumns={1}`, `ReorderableListCore.tsx:1156`); `react-native-reanimated-dnd` 2.0.0 (open drop-drift bug #86 in long grids, no drag-delay prop #91); a hand-rolled Reanimated grid (~150 lines of new gesture code, porting Candillon's Chrome demo off removed APIs, a day before the wedding).
 - **Settled — the order lives in its own kv key `app:poseOrder` (JSON array of pose ids), not in `UiState`,** because `isUiState` (`src/storage/docsStore.ts:113-129`) rejects a stored object missing a new field and would reset tab, filters and `viewerPoseId` on upgrade; and global rather than per event, because the pose pool (`poses:doc:v1`) and the pack are app-wide. Pattern: `createDeviceChoiceStore` (`src/storage/checklistListMode.ts`). The store reads synchronously, so the grid and the viewer's open-time snapshot always see the same order.
@@ -84,7 +83,7 @@ Long-press a pose tile on the Poses grid and drag it to a new place; the order i
 
 ### Phase 3: Flows and screenshots
 
-Simulator "iPhone 18 Pro (reorder)" (UDID 427C8AC1-DDE8-4585-8279-48C9D48A407D, iOS 27.0), harness from buildhost worktree `/srv/apps/git/shot_pocket_reorder` with `SIM_DEVICE="iPhone 18 Pro (reorder)" APP_SUBDIR=reorder`.
+Simulator "iPhone 18 Pro (reorder)" (UDID 427C8AC1-DDE8-4585-8279-48C9D48A407D, iOS 27.0), harness from a separate worktree on the build host with `SIM_DEVICE="iPhone 18 Pro (reorder)" APP_SUBDIR=reorder`.
 
 - [x] 3.1 (Passed first run 2026-10-09 on the reorder simulator, a 12 s swipe per drag; reset lives in `subflows/reset-pose-order.yaml`. The "hidden pose did not move" check is left to the Jest test and the pr-03/pr-04 screenshots, because Maestro cannot read the full order) `.maestro/pose-reorder.yaml`: starts from a known state (Reset pose order, switch on via `subflows/toggle-setting.yaml` with `SETTING: setting-pose-drag`) and ends in `onFlowComplete` with the switch off and the order reset, so no other flow inherits a moved tile or the sortable grid. Drag tile 1 one slot right (a short target, because Maestro's swipe moves from touch-down: the duration is budgeted at ≤ 15 pt/s against the 10 pt fail offset and the hold delay, recalibrated from a hierarchy dump), assert the moved pose's label starts "Pose 2", open it and assert "2 / 33"; filter by a moment and drag, clear the filter and check a hidden pose did not move; Shuffle then drag clears the Shuffle selected state; Reset pose order on the Event screen restores the first tile; screenshots of the lifted tile in light and dark for D4 (taken mid-drag with the simulator tool if Maestro cannot hold).
 - [x] 3.2 `c3-p7-poses.yaml` asserts `pose-grid` (the FlatList) is visible at its start, so it fails loudly if the switch leaked on.

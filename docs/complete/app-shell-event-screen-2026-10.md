@@ -8,17 +8,16 @@ risk: med
 depends_on: []
 related:
   - docs/todo/wedding-shot-companion-plan.md
-  - docs/MVP_Test_Runbook.md
 ---
 
 # App shell and Event screen (scaffold, integration, release build)
 
-The Expo SDK 57 two-tab scaffold with its toolchain and gates (P1, `95dca31`) and the integration pass: Event screen, per-screen storage banner, device-name prompt, tab restore, icon, splash and build number (P9, `7292444`). The phone install itself is open in [device-install-and-rehearsal](../todo/device-install-and-rehearsal.md).
+The Expo SDK 57 two-tab scaffold with its toolchain and gates (P1, `95dca31`) and the integration pass: Event screen, per-screen storage banner, device-name prompt, tab restore, icon, splash and build number (P9, `7292444`).
 
 ## Why
 
 - **Why it mattered:** everything ships as one Release build installed over USB on both phones, offline from the first launch; the Event screen is the one place sync, storage and build state are visible.
-- **Settled — Expo (React Native, TypeScript) for Saturday (PRD D11)**, because the gate loop runs on buildhost where the agents work; Swift would serialize every compile through the Mac.
+- **Settled — Expo (React Native, TypeScript) for Saturday (PRD D11)**, because the gate loop runs on the build host where the agents work; Swift would serialize every compile through the Mac.
 - **Settled — the storage banner takes its space from the middle and never moves the tabs (Devon D7):** "the tabs should be at the bottom, so no we don't want the not saving banner to push everything _including_ the tabs down. it should take space from the list views in the middle". So each screen renders the banner in flow under its header (Poses, Checklist, viewer, Event); a root-level banner was rejected. System red on the action sheet, the App build row and the generated icon were also accepted by Devon.
 - **Settled — ask "Name this phone" once on first launch**, because the first letter is the who-checked marker and only the person holding the phone knows whether it is D or W (iOS reports every device name as "iPhone"); while a setter is unnamed, rows show no disc rather than an empty ring that reads as a bug.
 - **Settled — `ios.buildNumber` goes up by one for every phone build, shown as "App build 1.0.0 (N)"**, so Devon can see both phones run the same build during a fix-forward loop.
@@ -35,12 +34,12 @@ The Expo SDK 57 two-tab scaffold with its toolchain and gates (P1, `95dca31`) an
 - `app/_layout.tsx` (root `Stack`, token navigation theme, `useAutoSync()`, the warning haptic hook, the device-name prompt, `app:activeEventId` default), `app/index.tsx` (redirects to the last tab), `app/(tabs)/_layout.tsx`, `app/event.tsx` (Event, Sync, On this phone and Reset cards with their captions).
 - `src/features/event/eventModel.ts` (summary line, paired device, pack stats, reset copy, device-name rules), `src/features/event/useDeviceNamePrompt.ts`, `src/ui/ErrorBanner.tsx` (banner + `useStorageAlertHaptic`), `assets/images/icon.png`, `assets/images/splash-icon.png`.
 - Tests: `src/__tests__/smoke.test.tsx`, `src/features/event/__tests__/`, `src/ui/__tests__/ErrorBanner.test.tsx`; Maestro `.maestro/c1-tabs.yaml` and `.maestro/c45-event.yaml` (Event screen, both resets with sheet, toast and Undo).
-- Live-verified 2026-10-08 on a Release simulator build with Metro stopped: scene manifest present, both tabs, a fresh install shows the name prompt, tab restore after relaunch, the forced banner on all four screens with the bottom controls pixel-identical to the healthy state, and a first launch showing "33 of 33 unused · the couple" and "the couple · 0/45 done" with cards A 14, B 11, C 9, X 11.
+- Live-verified 2026-10-08 on a Release simulator build with Metro stopped: scene manifest present, both tabs, a fresh install shows the name prompt, tab restore after relaunch, the forced banner on all four screens with the bottom controls pixel-identical to the healthy state, and a first launch showing all 33 unused poses and 0/45 done across cards A 14, B 11, C 9, X 11 for the original wedding (October 2026).
 
 ## How to run and verify
 
-- Gates on buildhost: `npm run lint`, `npm run typecheck`, `npm test` (they need `pack/`; see `AGENTS.md`). `CI=1 npx expo export -p ios --output-dir <scratch>` proves Metro bundles every pack asset (66 = 2 × 33) without a Mac.
-- Simulator: `docs/reference/verify-harness.md`. Phones: `docs/MVP_Test_Runbook.md`. Bump `ios.buildNumber` in `app.json` for every fix build.
+- Gates on the build host: `npm run lint`, `npm run typecheck`, `npm test` (`npm ci` generates an empty pack if `pack/` is absent; see `AGENTS.md`). `CI=1 npx expo export -p ios --output-dir <scratch>` proves Metro bundles every pack asset (66 = 2 × 33 with a local pack) without a Mac.
+- Simulator: `docs/reference/verify-harness.md`. Bump `expo.version` and `ios.buildNumber` in `app.json` for every phone fix build.
 
 ## Gotchas
 

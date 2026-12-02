@@ -1,6 +1,6 @@
 # shot_pocket
 
-Shot Pocket: an offline wedding pose book plus shot checklist on Devon's and Devon's wife's iPhones, first used at the the couple wedding (the wedding date). Expo SDK 57 (React Native 0.86, TypeScript) app plus a Bun sync relay on buildhost. All code is built; what remains is on the phones.
+Shot Pocket: an offline wedding pose book plus shot checklist on Devon's and Devon's wife's iPhones, first used at the original wedding (October 2026). Expo SDK 57 (React Native 0.86, TypeScript) app plus a Bun sync relay and Python pose-pack scripts.
 
 ## Docs
 
@@ -8,27 +8,27 @@ Shot Pocket: an offline wedding pose book plus shot checklist on Devon's and Dev
 - Spec (architecture, data contracts, CRDT keys and HLC format, relay contract, design rules and tokens, cut line): `docs/todo/wedding-shot-companion-plan.md`
 - Open work: `docs/todo/INDEX.md` and the todos it lists.
 - What was built, where, how to verify, and why (one doc per area): `docs/complete/` — `pose-pack-pipeline`, `checklist-content`, `shared-state-crdt`, `pose-book-ui`, `checklist-ui`, `relay-sync`, `app-shell-event-screen`, `verify-harness`, `package-updates` (each `-2026-10.md`).
-- Phone install, review, rehearsal and fallback (Devon, by hand): `docs/MVP_Test_Runbook.md`
-- Simulator verification harness (`scripts/verify/mac.sh` + Maestro): `docs/reference/verify-harness.md`. Per fix, run only the flows that cover what the change touched; run the full suite once before a phone build (Devon D11, 2026-10-08), because the full suite takes about 11 min and re-running it after every batch made each fix round trip 45–60 min.
-- Asking Devon a visual question (Devon 2026-10-08): for something already built, attach a simulator screenshot or video of each option; for a "what to build" fork, draw the options on design canvas v13 (below) and update the canvas once decided, because he can't judge a layout from prose and the canvas is the screen spec.
-- Reference: `docs/reference/the couple Wedding Schedule and Shots.md` (checklist source), `docs/reference/jn-fallback-note.txt` (Apple Note fallback), `docs/research/`, design canvas v13 (approved screen spec, read with the Artifact tool): https://claude.ai/artifact/canvas-id
+- Simulator verification harness (`scripts/verify/mac.sh` + Maestro, configured via `scripts/verify/.env` copied from `scripts/verify/.env.example`): `docs/reference/verify-harness.md`. Per fix, run only the flows that cover what the change touched; run the full suite once before a phone build (Devon D11, 2026-10-08), because the full suite takes about 11 min.
+- Asking Devon a visual question (Devon 2026-10-08): for something already built, attach a simulator screenshot or video of each option; for a "what to build" fork, mock up the options visually, because he can't judge a layout from prose.
+- Research notes: `docs/research/`.
 
 ## Code layout
 
-- Routes live in `app/` (not the template's `src/app/`); `src/` holds domain (`src/domain`), storage, sync, pack loader, features and UI; `server/` is the relay. Use relative imports, because Jest has no mapper for an `@/` alias.
+- Routes live in `app/` (not the template's `src/app/`); `src/` holds domain (`src/domain`), storage, sync, pack loader, features and UI; `server/` is the Bun sync relay; `content/events/sample/` holds the fictional sample event. Use relative imports, because Jest has no mapper for an `@/` alias.
 - Expo SDK 57 docs: fetch https://docs.expo.dev/versions/v57.0.0/ instead of trusting memory.
 - npm has `min-release-age=3`; add Expo packages with `npm install <pkg>@~57.0.0`, because `npx expo install` asks for the newest patch and fails under the cooldown.
 
+## Event and pack selection
+
+- `scripts/select-content.ts` (run on `postinstall` and npm `pre*` hooks) writes gitignored `content/active-event.ts` for `SHOTPOCKET_EVENT` (default `sample`, searched in `content/events/<id>/` then gitignored `content/events/private/<id>/`) and creates an empty `pack/` when none exists.
+- Regenerate an event's `event.json` from its `meta.json` and markdown sources with `node scripts/import-checklist.ts <eventDir>`.
+- Pose photos live in gitignored `source_images/`: run `uv run scripts/pack_build.py` to build `pack/` (WebP images, `manifest.json`, `images.ts`), and optionally `SHOTPOCKET_DGX_URL=<url> uv run scripts/pack_tag.py` to auto-tag them through any OpenAI-compatible vision endpoint (`--init` writes a vocab-only `tags.json`).
+- Host-specific notes live in a gitignored `CLAUDE.local.md`.
+
 ## Gates (run from the repo root; all must exit 0)
 
-- TypeScript: `npm run lint`, `npm run typecheck` (app and `server/`), `npm test`. They need `pack/` (manifest.json, images.ts, tags.json); a fresh buildhost clone runs `uv run scripts/pack_build.py && uv run scripts/pack_tag.py --init` first.
+- TypeScript: `npm run lint`, `npm run typecheck` (app and `server/`), `npm test`. On a fresh clone, `npm ci` runs `scripts/select-content.ts` to select `sample` and generate an empty `pack/`, so no local photos are needed.
 - Python: `uvx ruff check scripts/ --extend-exclude scripts/spikes`, `uvx --with pillow --with pillow-heif --with httpx --with pytest ty check scripts/`, `uv run --with pytest --with pillow --with pillow-heif --with httpx pytest scripts/tests`.
-
-## Which host does what
-
-- **buildhost (Linux, agents' home):** holds `source_images/` (Devon's originals, gitignored, never leave buildhost) and runs the pack pipelines `scripts/pack_build.py` and `scripts/pack_tag.py`; calls the DGX vision endpoint (tailnet-only, verified from buildhost); runs the relay Docker compose at `/srv/apps/docker/shotpocket-relay/` (its `.env` holds the API key) behind Caddy at `https://relay.example.com`; drives the simulator harness over ssh.
-- **Devon's Mac (`ssh mac`):** Xcode builds, the iOS Simulator harness and USB device installs (`~/git_repos/personal/shot_pocket`, whose gitignored `.env.local` holds the relay URL and key). `pack/` is gitignored, so after any pack or tag change rsync it from buildhost (command in the runbook) before building.
-- **Only on buildhost:** rebuilding or retagging the pack, redeploying the relay, and reading the relay key. An agent on the Mac runs those over `ssh buildhost` (non-interactive works, verified 2026-10-08), because `source_images/`, the compose and the key exist only there; e.g. refresh the Mac's pack with `ssh buildhost "rsync -a --delete /srv/apps/git/shot_pocket/pack/ mac:/Users/me/git_repos/personal/shot_pocket/pack/"`, and pull on buildhost first if the pipelines changed.
 
 ## Git
 

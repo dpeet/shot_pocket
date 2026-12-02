@@ -8,12 +8,11 @@ risk: med
 depends_on: []
 related:
   - docs/todo/wedding-shot-companion-plan.md
-  - docs/todo/phone-experience-review.md
 ---
 
 # Checklist UI (focus mode, G1–G5 on a native SwiftUI List)
 
-The Checklist tab per canvas `Checklist.dc.html`, `ChecklistEdit.dc.html` and the prototype overview: overview cards, focus mode on one list with its progress, gestures G1–G5 on an `@expo/ui` SwiftUI `List`, the Waiting group and pill, item and list edit sheets, and VoiceOver row actions (P8, `f4fb83f`). Design rules: the spec's "Design rules for code"; open device checks: [phone-experience-review](../todo/phone-experience-review.md).
+The Checklist tab per canvas `Checklist.dc.html`, `ChecklistEdit.dc.html` and the prototype overview: overview cards, focus mode on one list with its progress, gestures G1–G5 on an `@expo/ui` SwiftUI `List`, the Waiting group and pill, item and list edit sheets, and VoiceOver row actions (P8, `f4fb83f`). Design rules: the spec's "Design rules for code".
 
 ## Why
 
@@ -28,7 +27,7 @@ The Checklist tab per canvas `Checklist.dc.html`, `ChecklistEdit.dc.html` and th
 - **Settled — `focusListId` `'__all__'` = overview chosen from the switcher, `null` = first-ever visit**, because the overview needs both states and the UI-state wire type was frozen.
 - **Settled — drag mapping honours Hide done**, translating visible indices to "insert before neighbour X" before the store's `moveItem`.
 - **Settled — the focused list's meta band (time · place, note, progress) is fixed above the list**, so progress is always visible; a small deviation from the canvas, which scrolls it.
-- **Settled — rows are SwiftUI primitives, not hosted RN views**, and seed rows show their the couple id muted before the label while user-added rows show none.
+- **Settled — rows are SwiftUI primitives, not hosted RN views**, and seed rows show their seed id muted before the label while user-added rows show none.
 - **Settled — user-created lists shipped** ("New list" under the overview cards, long-press a card to edit; delete only when empty), first on the cut line if trouble appears.
 - **Settled — toast copy follows the prototype plus the every-state-change rule:** "C5 done", "C5 reopened", "C6 moved to Waiting", "C6 restored", "Deleted C8 · …", "Moved C7", "Saved C7", "Added …".
 
@@ -41,7 +40,7 @@ The Checklist tab per canvas `Checklist.dc.html`, `ChecklistEdit.dc.html` and th
 ## How to verify
 
 - `npm test`; live: `scripts/verify/mac.sh flow .maestro/c3-p8-checklist.yaml` after `mac.sh reset-app` and a Release build. Passed 2026-10-07, screenshots compared with the canvas.
-- Device-only (simulator touch is not a finger): real full swipes, VoiceOver actions, haptics, drag feel and lock → Camera → unlock are in [phone-experience-review](../todo/phone-experience-review.md).
+- Device-only (simulator touch is not a finger): real full swipes, VoiceOver actions, haptics, drag feel and lock → Camera → unlock are checked on physical phones.
 
 ## Gotchas
 

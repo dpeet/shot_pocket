@@ -5,8 +5,7 @@ updated: 2026-10-08
 impact: med
 effort: low
 risk: low
-depends_on:
-  - device-install-and-rehearsal.md
+depends_on: []
 related:
   - docs/todo/wedding-shot-companion.md
   - docs/research/native-vs-expo-and-sync.md
@@ -14,7 +13,7 @@ related:
 
 # After the wedding
 
-Decide what Shot Pocket becomes after the couple, and catch up the dependency floats deferred by the build-week cooldown. The product options (D12 iCloud vs relay then Swift vs Expo, event management, pack download, a richer tag vocabulary, peer-to-peer, `reorderable()`) are the PRD's "After the wedding" section, which stays their one home.
+Decide what Shot Pocket becomes after the original wedding (October 2026), and catch up the dependency floats deferred by the build-week cooldown. The product options (D12 iCloud vs relay then Swift vs Expo, event management, pack download, a richer tag vocabulary, peer-to-peer, `reorderable()`) are the PRD's "After the wedding" section, which stays their one home.
 
 ## Why
 

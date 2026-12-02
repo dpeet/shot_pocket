@@ -1,10 +1,10 @@
 # Wedding shot companion — PRD
 
-**Status:** built 2026-10-07/08 (every area live-verified in the iOS Simulator); the device install, phone review and rehearsal are open in [INDEX](INDEX.md) · **First event:** the the couple (Guest) wedding, Saturday the wedding date · **Spec:** [architecture, contracts and design rules](wedding-shot-companion-plan.md) · **Screens:** [design canvas v13](https://claude.ai/artifact/canvas-id) is the approved screen spec; this PRD does not restate layouts.
+**Status:** built 2026-10-07/08 (every area live-verified in the iOS Simulator and used at the wedding); follow-ups live in [INDEX](INDEX.md) · **First event:** the original wedding (October 2026) · **Spec:** [architecture, contracts and design rules](wedding-shot-companion-plan.md) · **Screens:** design canvas v13 is the approved screen spec; this PRD does not restate layouts.
 
 ## Who it's for and the problem
 
-Devon is a semi-pro / hobbyist photographer with aphantasia who shoots friends-and-family events with a Canon R6 III / R6 I / RP and a DJI Mavic 3; Devon's wife Guest sometimes shoots alongside. At the venue they use their iPhones one-handed, often with a camera in the other hand, in sunlight, with bad or no signal. The cameras and drone are context only; nothing integrates directly with them.
+Devon is a semi-pro / hobbyist photographer with aphantasia who shoots friends-and-family events with a Canon R6 III / R6 I / RP and a DJI Mavic 3; Devon's wife sometimes shoots alongside. At the venue they use their iPhones one-handed, often with a camera in the other hand, in sunlight, with bad or no signal. The cameras and drone are context only; nothing integrates directly with them.
 
 At these weddings, Notes/Docs and memory fail in two ways:
 
@@ -34,11 +34,11 @@ A phone companion that stays in flow during the day: an offline pose book plus a
 - Fast check-off that survives lock → pocket → unlock without losing place.
 - Defer a shot to later and bring it back; add, edit, reorder and delete shots offline, with undo instead of confirms for single items.
 - ~~Optional example pose images per item.~~ Cut for Saturday (Devon D5, 2026-10-07): no v1 screen can set them.
-- Content: family groupings and the detail and moment shots the couple cares about, seeded from the [the couple schedule](../reference/the couple%20Wedding%20Schedule%20and%20Shots.md).
+- Content: family groupings and the detail and moment shots the couple cares about, seeded from the event's markdown schedule and extras.
 
 ### Two-phone sync
 
-- Checks, list and item edits, used marks, tag overrides and device names sync between Devon's and Guest's phones automatically: no sync button, no pending count.
+- Checks, list and item edits, used marks, tag overrides and device names sync between Devon's and Devon's wife's phones automatically: no sync button, no pending count.
 - Phones not syncing while neither has signal is expected; they merge correctly when either gets signal, with the later tap winning per field.
 - Each phone shows who checked a row (D or W): on first launch each phone asks "Name this phone" once, the first letter of the name is its marker, and the name stays editable on the Event screen.
 
@@ -50,19 +50,19 @@ A phone companion that stays in flow during the day: an offline pose book plus a
 ## Settled decisions
 
 - **Platform: two iPhones on iOS 27.0.1, USB Release install from Devon's Mac**, because both users are on iPhone, Devon already has an Apple developer account, and USB avoids TestFlight on the critical path (TestFlight optional).
-- **D11 — Expo (React Native, TypeScript) for Saturday**, because the whole gate loop runs on buildhost where the agents work, while Swift would serialize every compile through the Mac.
+- **D11 — Expo (React Native, TypeScript) for Saturday**, because the whole gate loop runs on the build host where the agents work, while Swift would serialize every compile through the Mac.
 - **Pose pack and checklist seed bundled into the binary**, because it is the only way "fully offline" holds from the first launch with no install-time download; EAS Update is rejected because it routes assets through Expo's servers and needs network to fetch.
-- **AI tagging on the local DGX vision model**, because tagging every image by hand is the largest hidden job before Saturday, and wrong tags can be fixed in-app.
+- **AI tagging on a local vision endpoint (`SHOTPOCKET_DGX_URL`)**, because tagging every image by hand is the largest hidden job before Saturday, and wrong tags can be fixed in-app.
 - **Tag vocabulary: 8 moments, 5 looks to start**, expanded later from the real image set.
 - **Shared state is a CRDT** (per-field last-writer-wins registers with a hybrid logical clock and tombstones), because it makes "diverge offline, merge later" safe in any order.
 - **Server-only sync through a homelab relay** on public HTTPS behind Caddy with one shared API key, because live sync with zero signal is not needed, it is about a day of work, and neither phone needs Tailscale; the key is extractable from the app, which is accepted because the blast radius is someone editing a wedding checklist.
 - **No peer-to-peer sync**, because server-only meets the need and iOS suspends local P2P sessions when the app backgrounds.
 - **Homelab is the only server; no user accounts.**
-- **One event in v1, keyed by event id** (`sample-event`), with per-event used marks and checklist and a shared pose pool, because Saturday needs one event and keying by id avoids a migration later.
+- **One event in v1, keyed by event id** (default `sample`, or a private event id via `SHOTPOCKET_EVENT`), with per-event used marks and checklist and a shared pose pool, because Saturday needs one event and keying by id avoids a migration later.
 - **Design (canvas v13, approved):** black-and-gold dark-first theme, thumb-zone controls, gestures G1–G5, confirms only for whole-event resets with Undo everywhere else, VoiceOver row actions as the accessible path; the rules code must enforce are in the spec's Design rules.
 - **Native SwiftUI list look (Devon D4):** "lets stay with the native list until we test it at the end to make sure it's acceptable": the system lift preview, white swipe-button text and a count-only Waiting pill (SwiftUI `List` ignores scroll position) ship pending Devon's phone review.
 - **The storage banner never moves the tabs (Devon D7):** "it should take space from the list views in the middle", so it sits under each screen's header.
-- **Saturday fallback (O1):** if the app fails, Devon shoots from an Apple Note holding `docs/reference/jn-fallback-note.txt` plus a Photos album of poses.
+- **Saturday fallback (O1):** if the app fails, Devon shoots from an Apple Note holding a plain-text copy of the shot list plus a Photos album of poses.
 
 ## Non-goals
 
@@ -80,7 +80,7 @@ After the wedding:
 1. The pose book and checklist both did the jobs above offline, on both phones.
 2. Opening the companion between shots felt natural — Devon never preferred falling back to Notes because this got in the way.
 
-The Friday airplane-mode rehearsal (P10 in [the MVP test runbook](../MVP_Test_Runbook.md)) is the pre-wedding check of both.
+The Friday airplane-mode rehearsal (P10) is the pre-wedding check of both.
 
 ## After the wedding
 

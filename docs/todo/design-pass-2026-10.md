@@ -9,7 +9,6 @@ depends_on: []
 related:
   - docs/research/design-audit-2026-10-09.md
   - docs/todo/pose-grid-reorder.md
-  - docs/todo/phone-experience-review.md
 ---
 
 # Design pass (elevation, shared components, polish)
@@ -51,7 +50,7 @@ Built (2026-10-09): `Press` (every pressable; 100 ms ease-out, surface to `fill`
 - [x] 2.3 Pressed states on the remaining Pressables (overview cards, reset rows, toast Undo, pill, sheet buttons). Pose tiles get theirs in batch 5.
 
 ### Batch 3: Polish
-Pending after batches 1-3 landed in code (2026-10-09): the simulator pass (commits are not on buildhost yet, because buildhost's checkout holds untracked copies of the panel builder's `.maestro/panel-grabber*.yaml` and the merge was blocked by the permission gate), the dark and light screenshots of every screen, and the three 3.2 header shots; the canvas update to the shipped look follows those.
+Pending after batches 1-3 landed in code (2026-10-09): the simulator pass (commits are not on the build host yet, because the build host's checkout holds untracked copies of the panel builder's `.maestro/panel-grabber*.yaml` and the merge was blocked by the permission gate), the dark and light screenshots of every screen, and the three 3.2 header shots; the canvas update to the shipped look follows those.
 - [x] 3.1 DP11: 16 pt gutters for surfaces, 20 pt only for list-row content and header text.
 - [x] 3.2 (DP13: kept as-is, Devon 2026-10-09) DP13: screenshot the header as-is and with the controls nudged to the title's ink centre (down ~2.3 pt) and to its cap height, for Devon to pick; apply his pick.
 - [x] 3.3 D18: unmarking from the viewer stays in the viewer (marking used still returns to the grid with Undo); update the viewer tests and `c3-p7-poses` if it asserts this.

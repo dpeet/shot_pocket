@@ -6,8 +6,7 @@ impact: low
 effort: low
 risk: med
 depends_on: []
-related:
-  - docs/todo/phone-experience-review.md
+related: []
 ---
 
 # Dependency updates: quiet `npm ci` and take the SDK 57 patches
@@ -16,7 +15,7 @@ related:
 
 ## Why
 
-- **Why it mattered:** the noise buried real warnings in every `npm ci` on the Mac and buildhost, and Devon prefers staying as close to latest as compatibility allows.
+- **Why it mattered:** the noise buried real warnings in every `npm ci` on the Mac and the build host, and Devon prefers staying as close to latest as compatibility allows.
 - **Settled — fix the peer conflict from the test side:** we pinned `test-renderer` `~1.2.0` rather than bumping react to 19.3, because SDK 57 pins react 19.2.3 and test-renderer is dev-only.
 - **Settled — keep the cooldown, bypass it per command:** `.npmrc` keeps `min-release-age=7` as the default safety net. The SDK 57 patches (published 2026-10-06) were taken with `npm_config_min_release_age=0` on the install command only, by Devon's call on 2026-10-08.
 - **Settled — non-breaking audit fixes only:** every fix `npm audit` offers for the remaining findings is a semver-major or a downgrade of expo, react-native or jest, and all of them sit in build and test tooling, not the app bundle.

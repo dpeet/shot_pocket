@@ -1,20 +1,20 @@
 # Shot Pocket spec — architecture, data contracts, sync and design rules
 
-The durable spec for the app as built (Expo SDK 57 app on two iPhones, Bun relay on buildhost). It was the build plan for the the couple wedding (the wedding date); the phases, schedule and gate logs are retired, and what each area built, where it lives and why lives in the completed docs under `docs/complete/` (indexed from `AGENTS.md`). **Inputs:** [PRD](wedding-shot-companion.md) (requirements and settled product decisions), [the couple schedule and shots](../reference/the couple%20Wedding%20Schedule%20and%20Shots.md), [design canvas v13](https://claude.ai/artifact/canvas-id) (approved screen spec; where this doc differs, this doc wins), [native vs Expo and sync research](../research/native-vs-expo-and-sync.md), [list-view patterns research](../research/list-view-patterns.md).
+The durable spec for the app as built (Expo SDK 57 app on two iPhones, Bun sync relay). Originally the build plan for the original wedding (October 2026); the phases, schedule and gate logs are retired, and what each area built, where it lives and why lives in the completed docs under `docs/complete/` (indexed from `AGENTS.md`). **Inputs:** [PRD](wedding-shot-companion.md) (requirements and settled product decisions), [native vs Expo and sync research](../research/native-vs-expo-and-sync.md), [list-view patterns research](../research/list-view-patterns.md).
 
 ## Architecture
 
 ```
-buildhost (Linux)                                         Devon's Mac                      iPhones (x2)
+Build host (Linux)                                   The Mac                          iPhones (x2)
 source_images/ (gitignored, HEIC/JPEG/PNG)
   └─ scripts/pack_build.py ──► pack/img/*.webp, pack/thumb/*.webp,
                                pack/manifest.json, pack/images.ts   (gitignored, rsync to Mac)
-  └─ scripts/pack_tag.py ─(DGX auto-vision)─► pack/tags.json         (gitignored, rsync to Mac)
-docs/reference/the couple….md
-  └─ scripts/import-checklist.ts ──► content/events/sample-event/event.json (committed)
+  └─ scripts/pack_tag.py ─(SHOTPOCKET_DGX_URL)─► pack/tags.json     (gitignored, rsync to Mac)
+content/events/<id>/{meta.json,schedule.md,extras.md}
+  └─ scripts/import-checklist.ts ──► content/events/<id>/event.json
 app/ + src/  (Expo Router, TS) ── git push ──► git pull ─► rsync pack/ ─► expo prebuild ─► expo run:ios --device ──► phone D, phone W
                                                               --configuration Release (USB)        (offline-first)
-server/ (Bun, Docker) ── reuses src/domain/crdt.ts ──► relay on buildhost ◄── Caddy, public HTTPS ◄── PUT/GET + API key, when either phone has signal
+server/ (Bun, Docker) ── reuses src/domain/crdt.ts ──► Bun relay ◄── Caddy, public HTTPS ◄── PUT/GET + API key, when either phone has signal
 ```
 
 - **Pack and checklist seed are bundled in the binary:** Metro static `require` of each webp (via the generated `pack/images.ts`), JSON imported as modules. Any content change (new images, re-tags) needs a new Mac build and USB install; the in-app tag edit covers Saturday. The manifest contract is shaped so a later homelab download into `Paths.document` drops in without schema changes.
@@ -27,7 +27,7 @@ server/ (Bun, Docker) ── reuses src/domain/crdt.ts ──► relay on buildh
 
 ## Design rules for code
 
-Design canvas v13 is the screen spec; the rules below are the ones code enforces. A-numbers are the canvas handles. Items marked **(review)** are open for Devon's phone review in [phone-experience-review](phone-experience-review.md).
+Design canvas v13 is the screen spec; the rules below are the ones code enforces. A-numbers are the canvas handles. Items marked **(review)** note checks deferred to physical phone testing.
 
 - **Theme (A1):** black and gold, dark-first, following iOS appearance; tokens in `src/ui/theme.ts`.
 - **Thumb zone (A2, A13):** primary controls (tab bar, list switcher, filter chips) sit at the bottom. "Add shot" and the settings gear sit top right, vertically centred against the title block on both tabs; the subtitle wraps rather than truncating.
@@ -51,7 +51,7 @@ Design canvas v13 is the screen spec; the rules below are the ones code enforces
 - **Who checked (A10):** done and Later rows show a 22 pt disc at the trailing edge with the initial of the phone that last set the status; this phone is a hollow ring with a muted letter, the other phone a filled disc with a bright letter. No disc while the setter is unnamed. The initial is in the row's accessibility label.
 - **Device name:** a first-launch native "Name this phone" prompt (asked once per device) and an editable field on the Event screen; the first letter is the who-checked marker.
 - **Overview (A11):** "All" is an overview of list cards (title, time · place, `done/total`, progress bar, next unchecked shot or "N waiting on someone" / "All done", "· N waiting" suffix). The first visit lands on the overview with "Tap a list to focus it" and no switcher; later visits reopen the last focused list.
-- **Event screen:** "Sat the wedding date · N/45 shots · N poses used" (only poses in the pack count); "Shared with" the paired phone; one quiet "Last synced 4:52 PM · 14 min ago" line plus "· no signal" when offline; device name; Pose pack, Pack built, Saving OK/Failing, App build; then the two resets. No sync button or pending count anywhere, and nothing about sync on other screens. "Last synced" turns red only for a rejected key, other 4xx, missing config or a storage-disabled sync.
+- **Event screen:** `"<event date> · N/M shots · N poses used"` (only poses in the pack count); "Shared with" the paired phone; one quiet "Last synced 4:52 PM · 14 min ago" line plus "· no signal" when offline; device name; Pose pack, Pack built, Saving OK/Failing, App build; then the two resets. No sync button or pending count anywhere, and nothing about sync on other screens. "Last synced" turns red only for a rejected key, other 4xx, missing config or a storage-disabled sync.
 - **Storage banner (Devon D7):** a red "Not saving — screenshot this" card that never auto-dismisses, rendered in flow under each screen's header (Poses, Checklist, viewer, Event), so it takes space from the middle content and never moves the tab bar or bottom controls **(review: placement)**.
 - **Hide done:** applies to the focused list only and sits directly below the switcher.
 
@@ -82,7 +82,7 @@ System font (SF Pro) only; dark is the designed default and follows iOS appearan
 - **Type scale (SF Pro, points; Dynamic Type up to xxxLarge):** large title 34/700 · viewer cue 20/500 · primary button 19/700 · row label 17/600 · body and chip 15/500–600 · meta and tag 13/500 · tab label 11/600.
 - **Spacing and radii:** spacing 4 · 8 · 12 · 16 · 20 · 24 · 32; screen gutter 16 (lists 20); pose grid 3 columns, 6 gap, 12 gutter, 3:4 tiles; radii chip 22, tile 10, input and segment 12, card 14, primary button 16, sheet 14 top.
 - **Touch:** pressed state is one step lighter (surface to raised) for 120 ms; selected chip or segment is gold fill with ink text, unselected is bg fill with a 1 px line border.
-- **Header count lines (count first, x/y; Devon chose this on 2026-10-08, D1):** Poses "N/M unused · the couple", with "· shuffled" appended while a shuffle is active; Checklist overview "N/M done · the couple".
+- **Header count lines (count first, x/y; Devon chose this on 2026-10-08, D1):** Poses `"N/M unused · <event>"`, with "· shuffled" appended while a shuffle is active; Checklist overview `"N/M done · <event>"`.
 - **Viewer:** 72 pt left and right edge tap zones also page (inside each page, so they don't swallow swipes); 3 pt progress bar; the viewer stays black in light mode.
 
 ## Data contracts
@@ -137,7 +137,7 @@ System font (SF Pro) only; dark is the designed default and follows iOS appearan
 }
 ```
 
-- `moment` is exactly one vocab value; `looks` is 0–3 vocab values; `peopleCount` is metadata only (not a filter); `cue` is optional text shown under the full image; `model` is whatever the DGX router reports, not assumed.
+- `moment` is exactly one vocab value; `looks` is 0–3 vocab values; `peopleCount` is metadata only (not a filter); `cue` is optional text shown under the full image; `model` is whatever the vision endpoint reports, not assumed.
 - `source` is `"ai"` or `"manual"`; a rerun of `pack_tag.py` never overwrites a `"manual"` entry and skips tagged ids unless `--retag`.
 - Manifest images with no tag entry show under "Untagged" (a chip shown only when such poses exist) and stay in the unfiltered pool. Tag entries for ids not in the manifest are kept and ignored.
 - The vocab lives in this file, so the app's filter chips come from `vocab` and a vocabulary change is a data change. `pack_tag.py --init` writes a vocab-only file, because tsc, Jest and Metro all import it.
@@ -145,27 +145,27 @@ System font (SF Pro) only; dark is the designed default and follows iOS appearan
 
 ### Event and checklist — `content/events/<eventId>/event.json` (written by `import-checklist.ts`)
 
-Each the couple appendix becomes a first-class **list** (the unit of focus mode): A → "Bride-side photos", B → "Groom-side photos", C → "Combined family photos", X → "Details & moments" (titles from a fixed map in the importer, not the longer appendix headings). The importer parses each `# **APPENDIX A/B/C: …**` heading into a list, the following `**H:MM** at [Place](…)` line into `when`/`where`, any text after it into `note`, and each `- [ ] **A12** · Label: People` bullet into an item keeping the the couple id. List X is hand-authored in `content/events/sample-event/extras.md` under a `# X` heading with the same bullet syntax. Appendix D and the schedule body are not checklist items.
+Each schedule appendix becomes a first-class **list** (the unit of focus mode): A → "Bride-side photos", B → "Groom-side photos", C → "Combined family photos", X → "Details & moments" (titles from a fixed map in the importer, not the longer appendix headings). The importer reads `meta.json` and the markdown files in `<eventDir>` (such as `schedule.md` and `extras.md`), parsing each `# **APPENDIX A/B/C: …**` heading into a list, the following `**H:MM** at [Place](…)` line into `when`/`where`, any text after it into `note`, and each `- [ ] **A12** · Label: People` bullet into an item keeping the seed id. List X is hand-authored in `extras.md` under a `# X` heading with the same bullet syntax. Appendix D and the schedule body are not checklist items. The repo bundles the sample event at `content/events/sample/`; private events live in gitignored `content/events/private/<id>/`.
 
 ```json
 {
   "schemaVersion": 1,
-  "eventId": "sample-event",
-  "name": "Guest",
-  "date": "the wedding date",
+  "eventId": "sample",
+  "name": "Sam & Alex",
+  "date": "2027-06-12",
   "seedHash": "<sha256 hex of this file minus seedHash>",
   "lists": [
-    { "id": "A", "title": "Bride-side photos", "when": "1:00", "where": "the venue", "note": null, "order": 1 },
-    { "id": "C", "title": "Combined family photos", "when": "4:35", "where": "the venue", "note": "Every photo includes Guest.", "order": 3 },
+    { "id": "A", "title": "Bride-side photos", "when": "1:00", "where": "The venue", "note": null, "order": 1 },
+    { "id": "C", "title": "Combined family photos", "when": "4:35", "where": "The ceremony site", "note": "Every photo includes the couple.", "order": 3 },
     { "id": "X", "title": "Details & moments", "when": null, "where": null, "note": "From the day schedule", "order": 4 }
   ],
   "items": [
-    { "id": "A12", "listId": "A", "label": "Matron of honor", "people": "Guest-Peet", "order": 12, "examplePoseIds": [] }
+    { "id": "A12", "listId": "A", "label": "Maid of honor", "people": "Jordan & Casey", "order": 12, "examplePoseIds": [] }
   ]
 }
 ```
 
-- Counts: A 14 (A0–A13), B 11 (B0–B10), C 9 (C1–C9), X 11 (X1–X11), total 45. `order` is the id's numeric suffix; `label` is the text before the first `:` and `people` the text after it (null with no colon).
+- Original wedding seed counts: A 14 (A0–A13), B 11 (B0–B10), C 9 (C1–C9), X 11 (X1–X11), total 45 (later expanded to 63 with list P). `order` is the id's numeric suffix; `label` is the text before the first `:` and `people` the text after it (null with no colon).
 - `examplePoseIds` stays `[]` (example thumbnails were cut, Devon D5).
 - The importer fails loudly (non-zero exit, `<source>:<line>: <reason>`) on a duplicate id or list heading, a bullet outside a list, an unrecognized line inside a list, an id whose letter differs from its list, an empty list, or zero items.
 
@@ -176,12 +176,12 @@ Shared state is a state-based CRDT: a flat map from a field key to a last-writer
 ```json
 {
   "schemaVersion": 2,
-  "docId": "event:sample-event",
+  "docId": "event:sample",
   "seedHash": "…",
   "registers": {
     "list/A/title":      { "v": "Bride-side photos", "t": "000000000000000:00000:seed" },
     "item/A12/status":   { "v": "done",            "t": "001791652323000:00000:d-7k2q" },
-    "item/u-7k2q-lq3k9z/label":   { "v": "Grandma Guest with all cousins", "t": "001791652400000:00001:d-7k2q" },
+    "item/u-7k2q-lq3k9z/label":   { "v": "Grandma with all cousins", "t": "001791652400000:00001:d-7k2q" },
     "item/u-7k2q-lq3k9z/deleted": { "v": false,    "t": "001791652400000:00002:d-7k2q" },
     "pose/3f9c2a7b1e04/used":     { "v": true,     "t": "001791660000000:00000:d-m3xa" }
   }
@@ -204,7 +204,7 @@ Shared state is a state-based CRDT: a flat map from a field key to a last-writer
 
 ## Sync design
 
-Sync is server-only and automatic: each phone works on its own copy, and the CRDT merge makes the order and repetition of exchanges irrelevant. Each exchange carries full state (a seeded the couple body is about 23 KB).
+Sync is server-only and automatic: each phone works on its own copy, and the CRDT merge makes the order and repetition of exchanges irrelevant. Each exchange carries full state (a seeded 45-item body is about 23 KB).
 
 ### Relay endpoint contract (v1)
 
@@ -212,7 +212,7 @@ Sync is server-only and automatic: each phone works on its own copy, and the CRD
 GET  /healthz                         → 200 "ok"            (no auth, no data)
 GET  /v1/events/{eventId}/state       → 200 SyncState        (empty registers if the event has no file yet)
 PUT  /v1/events/{eventId}/state       body SyncState → server merges into stored state, persists, → 200 merged SyncState
-SyncState = { "schemaVersion": 1, "eventId": "sample-event", "fromDevice": "d-7k2q",
+SyncState = { "schemaVersion": 1, "eventId": "sample", "fromDevice": "d-7k2q",
               "docs": { "event": { "registers": { …key: { "v": …, "t": "…" } } }, "poses": { "registers": { … } } } }
 Errors: 401 missing/wrong key · 400 bad eventId (^[a-z0-9-]{1,64}$), bad JSON, schemaVersion, a register without a valid t, or a body eventId missing or different from the path · 413 body > 512 KiB · 500 storage failure (logged)
 ```
@@ -236,7 +236,7 @@ PUT is idempotent (merge), so retries and duplicate pushes are harmless and the 
 1. Example pose thumbnails on checklist items. **Cut (Devon D5, 2026-10-07).**
 2. User-created lists (keep editing items in A, B, C, X).
 3. Shuffle.
-4. In-app tag edit (fall back to `"source": "manual"` entries in `tags.json` on buildhost before the last build).
+4. In-app tag edit (fall back to `"source": "manual"` entries in `tags.json` on the build host before the last build).
 5. Who-checked D/W markers.
 6. G2 Later/Waiting (keep G1 tap and G5 delete/undo).
 7. Automatic relay sync (client, then server); the CRDT model stays, so the transport can return without a migration.
@@ -248,7 +248,7 @@ PUT is idempotent (merge), so retries and duplicate pushes are harmless and the 
 ## Edge and error paths
 
 - Empty `source_images/` or all unreadable → `pack_build.py` exits non-zero; one unreadable file is skipped and counted.
-- DGX 503 / partial tagging → backoff, partial `tags.json` kept, non-zero exit; untagged images still show under "Untagged".
+- Vision endpoint 503 / partial tagging → backoff, partial `tags.json` kept, non-zero exit; untagged images still show under "Untagged".
 - Filter yields nothing → "No unused poses here" with a "Show used" button.
 - Storage throws or JSON is corrupt → visible banner, corrupt copy kept, seed restart; never silent.
 - New build with a changed seed → append-only merge; with a changed pack → unknown used ids kept but not counted or shown.

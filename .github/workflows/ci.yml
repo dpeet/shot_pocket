@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Python lint
+        run: uvx ruff check scripts/ --extend-exclude scripts/spikes
+
+      - name: Python typecheck
+        run: uvx --with pillow --with pillow-heif --with httpx --with pytest ty check scripts/
+
+      - name: Python tests
+        run: uv run --with pytest --with pillow --with pillow-heif --with httpx pytest scripts/tests
+
+      - name: Secret scan (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  history-scan:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Scan git history against denylist
+        env:
+          DENYLIST_CONTENT: ${{ secrets.SHOTPOCKET_DENYLIST }}
+        run: |
+          set -euo pipefail
+          if [ -z "$DENYLIST_CONTENT" ]; then
+            echo "SHOTPOCKET_DENYLIST secret is empty or not configured" >&2
+            exit 1
+          fi
+          tmpfile=$(mktemp)
+          trap 'rm -f "$tmpfile"' EXIT
+          chmod 600 "$tmpfile"
+          printf '%s\n' "$DENYLIST_CONTENT" > "$tmpfile"
+          SHOTPOCKET_DENYLIST="$tmpfile" uv run scripts/scan_public.py history

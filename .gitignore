@@ -24,3 +24,4 @@ __pycache__/
 
 # agent worktrees (Claude Code isolation)
 .claude/worktrees/
+CLAUDE.local.md
